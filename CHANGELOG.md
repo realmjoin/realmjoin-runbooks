@@ -7,6 +7,19 @@
   - Names that already fit the template keep their digits, so random names stay stable between runs
   - Add parameter **KeepNamePattern**: devices whose current name matches one of these patterns (`*` as wildcard, `%GROUPTAG%` for the group tag of the device) keep their name
   - Change the default of **SerialTruncation** to keep the start of the serial number; scheduled runs without an explicit value can produce different names, so run a dry run first
+- Add **Get SharePoint Tenant Settings** Runbook in Org/Collab (v1.0.0)
+  - Lists all SharePoint and OneDrive tenant settings with Get-PnPTenant; nothing is changed
+  - Groups the settings into General, Sharing, Access and security, Information protection, Storage and versioning, OneDrive and sync, Copilot and AI, and Features and display
+  - Shows enum values by name and lists the settings in the Output Data tab; settings without a category are listed under Other, never left out
+- Add **Set SharePoint SiteCollection Settings** Runbook in Org/Collab (v1.0.0)
+  - Changes the settings of a site collection or OneDrive given by its URL with Set-PnPTenantSite
+  - Changes a single setting or any combination of the 22 supported settings in one run; settings that are not filled in keep their current value
+  - Covers lock state, sharing, link and guest expiration, storage quota, title, site collection administrators, sensitivity label, Copilot and search restrictions and more
+  - Shows the value before and after the change for every changed setting
+- Add **Get SharePoint SiteCollection Settings** Runbook in Org/Collab (v1.0.0)
+  - Lists all settings of a site collection or OneDrive given by its URL with Get-PnPTenantSite; nothing is changed
+  - Groups the settings into General, Sharing, Access and security, Storage and versioning, and Pages and display
+  - Shows enum values by name and lists the settings in the Output Data tab; settings without a category are listed under Other, never left out
 
 ## 2026-11-25
 
