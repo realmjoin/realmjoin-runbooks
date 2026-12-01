@@ -59,6 +59,15 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Teams](#group-teams)
     - [Archive Team](#group-teams-archive-team)
 - [Organization](#organization)
+  - [Agent-Identity](#organization-agent-identity)
+    - [Add Or Remove Sponsor Owner](#organization-agent-identity-add-or-remove-sponsor-owner)
+    - [Create Blueprint](#organization-agent-identity-create-blueprint)
+    - [Create Identity](#organization-agent-identity-create-identity)
+    - [Report CA Targets (Scheduled)](#organization-agent-identity-report-ca-targets-scheduled)
+    - [Report Inventory (Scheduled)](#organization-agent-identity-report-inventory-scheduled)
+    - [Report Signins (Scheduled)](#organization-agent-identity-report-signins-scheduled)
+    - [Report Sponsors (Scheduled)](#organization-agent-identity-report-sponsors-scheduled)
+    - [Transfer Sponsorships](#organization-agent-identity-transfer-sponsorships)
   - [Applications](#organization-applications)
     - [Add Application Registration](#organization-applications-add-application-registration)
     - [Add GSA Application Registration](#organization-applications-add-gsa-application-registration)
@@ -80,6 +89,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Add Device Via Corporate Identifier](#organization-devices-add-device-via-corporate-identifier)
     - [Auto Approve Driver Updates (Scheduled)](#organization-devices-auto-approve-driver-updates-scheduled)
     - [Cleanup Autopilot Devices (Scheduled)](#organization-devices-cleanup-autopilot-devices-scheduled)
+    - [Cleanup Duplicate Intune Devices (Scheduled)](#organization-devices-cleanup-duplicate-intune-devices-scheduled)
     - [Create Endpoint Analytics Baseline](#organization-devices-create-endpoint-analytics-baseline)
     - [Dedup Device Names (Scheduled)](#organization-devices-dedup-device-names-scheduled)
     - [Delete Stale Devices (Scheduled)](#organization-devices-delete-stale-devices-scheduled)
@@ -713,6 +723,141 @@ Archive the team of this group
 
 <a name='organization'></a>
 # Organization
+<a name='organization-agent-identity'></a>
+## Agent-Identity
+
+<a name='organization-agent-identity-add-or-remove-sponsor-owner'></a>
+
+### Add Or Remove Sponsor Owner
+Add or remove sponsors or owners on agent identities and blueprints
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| TargetKind | ✓ | String | Target resource type: Identity or Blueprint. |
+| TargetObjectId | ✓ | String | Object ID of the target service principal (Identity) or application (Blueprint). |
+| Relationship | ✓ | String | Relationship to change: Sponsor or Owner. |
+| Action | ✓ | String | Operation to perform: Add or Remove. |
+| DirectoryObjectIds | ✓ | String | Comma-separated directory object IDs to add or remove. |
+| CallerName | ✓ | String | Name of the user or system that started the runbook. Used for auditing. |
+
+<a name='organization-agent-identity-create-blueprint'></a>
+
+### Create Blueprint
+Create an Entra agent identity blueprint and its principal
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| DisplayName | ✓ | String | Display name for the new agent identity blueprint. |
+| SponsorObjectIds | ✓ | String | Comma-separated directory object IDs of user or supported group sponsors. At least one is required. |
+| OwnerObjectIds |  | String | Optional comma-separated user or service principal object IDs to assign as owners. Groups aren't accepted as owners. |
+| ManagerApplicationAppIds |  | String | Optional comma-separated application (client) IDs that manage the blueprint. Agent ID stores these as a GUID collection, not as directory-object references. |
+| Tags |  | String | Optional comma-separated blueprint tags. |
+| Description |  | String | Optional blueprint description. |
+| MaxRetryAttempts |  | Int32 | Maximum attempts while waiting for the blueprint to become visible to blueprint-principal creation. |
+| CallerName | ✓ | String | Name of the user or system that started the runbook. Used for auditing. |
+
+<a name='organization-agent-identity-create-identity'></a>
+
+### Create Identity
+Create an Entra agent identity from a blueprint
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| BlueprintAppId | ✓ | String | Application (client) ID of the selected agent identity blueprint. |
+| SponsorObjectIds | ✓ | String | Comma-separated user or supported group object IDs. At least one sponsor is required. |
+| OwnerObjectIds |  | String | Optional comma-separated user or service principal object IDs. Groups aren't accepted as owners. |
+| DisplayName |  | String | Optional display name for the agent identity. If omitted, the runbook uses the validated blueprint's display name. |
+| Tags |  | String | Optional comma-separated tags for the agent identity. |
+| MaxRetryAttempts |  | Int32 | Maximum creation attempts while blueprint data propagates. |
+| CallerName | ✓ | String | Name of the user or system that started the runbook. Used for auditing. |
+
+<a name='organization-agent-identity-report-ca-targets-scheduled'></a>
+
+### Report CA Targets (Scheduled)
+Report Conditional Access targeting of Entra agent identities
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| IncludeDisabledPolicies |  | Boolean | Include disabled policies as informational, non-enforced coverage. |
+| EmailTo |  | String | Optional comma- or semicolon-separated recipients for the report. |
+| EmailFrom |  | String | Sender mailbox from the RJReport.EmailSender tenant setting. Required only when EmailTo is set. |
+| BrandingHeaderImageUrl |  | String | Header image URL for report emails. |
+| BrandingFooterImageUrl |  | String | Footer image URL for report emails. |
+| BrandingFooterLink |  | String | Destination link for the report email footer. |
+| BrandingAccentColor |  | String | Accent color for report emails. |
+| BrandingTextColor |  | String | Text color for report emails. |
+| CallerName | ✓ | String | Name of the caller. This mandatory hidden parameter is used for auditing. |
+
+<a name='organization-agent-identity-report-inventory-scheduled'></a>
+
+### Report Inventory (Scheduled)
+Inventory Entra agent identities, blueprints and agent users
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| BlueprintQuotaWarningPercent |  | Int32 | Percentage of the documented app-only 250-per-blueprint constraint at which to warn. |
+| IncludeCustomSecurityAttributes |  | Boolean | Request customSecurityAttributes. Disable if the managed identity lacks that separate permission. |
+| EmailTo |  | String | Optional comma- or semicolon-separated recipients for the report. |
+| EmailFrom |  | String | Sender mailbox from the RJReport.EmailSender tenant setting. Required only when EmailTo is set. |
+| BrandingHeaderImageUrl |  | String | Header image URL for report emails. |
+| BrandingFooterImageUrl |  | String | Footer image URL for report emails. |
+| BrandingFooterLink |  | String | Destination link for the report email footer. |
+| BrandingAccentColor |  | String | Accent color for report emails. |
+| BrandingTextColor |  | String | Text color for report emails. |
+| CallerName | ✓ | String | Name of the caller. This mandatory hidden parameter is used for auditing. |
+
+<a name='organization-agent-identity-report-signins-scheduled'></a>
+
+### Report Signins (Scheduled)
+Report retained Entra agent identity sign-in events
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| LookbackHours |  | Int32 | UTC lookback window in hours. |
+| MaxEvents |  | Int32 | Maximum events retained in the report; collection stops at the cap. |
+| EmailTo |  | String | Optional comma- or semicolon-separated recipients for the report. |
+| EmailFrom |  | String | Sender mailbox from the RJReport.EmailSender tenant setting. Required only when EmailTo is set. |
+| BrandingHeaderImageUrl |  | String | Header image URL for report emails. |
+| BrandingFooterImageUrl |  | String | Footer image URL for report emails. |
+| BrandingFooterLink |  | String | Destination link for the report email footer. |
+| BrandingAccentColor |  | String | Accent color for report emails. |
+| BrandingTextColor |  | String | Text color for report emails. |
+| CallerName | ✓ | String | Name of the caller. This mandatory hidden parameter is used for auditing. |
+
+<a name='organization-agent-identity-report-sponsors-scheduled'></a>
+
+### Report Sponsors (Scheduled)
+Report missing, disabled or guest sponsors of agent identities
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| IncludeBlueprints |  | Boolean | Include agent identity blueprints as well as agent identities. |
+| EmailTo |  | String | Optional comma- or semicolon-separated recipients for the report. |
+| EmailFrom |  | String | Sender mailbox from the RJReport.EmailSender tenant setting. Required only when EmailTo is set. |
+| BrandingHeaderImageUrl |  | String | Header image URL for report emails. |
+| BrandingFooterImageUrl |  | String | Footer image URL for report emails. |
+| BrandingFooterLink |  | String | Destination link for the report email footer. |
+| BrandingAccentColor |  | String | Accent color for report emails. |
+| BrandingTextColor |  | String | Text color for report emails. |
+| CallerName | ✓ | String | Name of the caller. This mandatory hidden parameter is used for auditing. |
+
+<a name='organization-agent-identity-transfer-sponsorships'></a>
+
+### Transfer Sponsorships
+Transfer direct agent identity and blueprint sponsorships
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| SourceUserObjectId | ✓ | String | Object ID of the user whose sponsorship references are being transferred. |
+| TargetUserObjectId | ✓ | String | Object ID of the user receiving sponsorship references. |
+| SelectedTargetObjectIds |  | String | Optional comma-separated Agent Identity or blueprint object IDs. Leave empty to consider all discovered references. |
+| Execute |  | Boolean | When false, produces a report only. Set true to request changes. |
+| ConfirmExecute |  | Boolean | Second interlock that must be true with Execute. |
+| MaxChanges |  | Int32 | Maximum number of objects changed in one execution. |
+| CallerName | ✓ | String | Name of the user or system that started the runbook. Used for auditing. |
+
+[Back to the RealmJoin runbook parameter overview](#table-of-contents)
+
 <a name='organization-applications'></a>
 ## Applications
 
@@ -1060,6 +1205,7 @@ Approve pending driver updates in Intune driver update policies
 |-----------|----------|------|-------------|
 | PolicyNames |  | String | Only these driver update policies, separated by commas. Leave empty for all policies. |
 | PolicyIds |  | String | Only these policy IDs, separated by commas. Leave empty for all policies. |
+| DriverCategory |  | String | Which driver list of the policy to approve from. "Recommended drivers" are the updates Windows Update offers by default, "Other drivers" are firmware, optional and superseded updates, "All drivers" takes every driver. |
 | DriverDisplayNamePattern |  | String | Only drivers whose name matches this pattern; wildcards such as * are allowed. |
 | DriverClass |  | String | Only these driver classes, separated by commas, for example Bluetooth,Networking,Firmware. |
 | DriverManufacturer |  | String | Only drivers from this manufacturer. |
@@ -1105,6 +1251,40 @@ Remove orphaned and never-enrolled Autopilot registrations
 | BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
 | BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
 | BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
+| CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-devices-cleanup-duplicate-intune-devices-scheduled'></a>
+
+### Cleanup Duplicate Intune Devices (Scheduled)
+Remove duplicate Intune devices, keeping the most recently synced
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| WhatIfMode |  | Boolean | List duplicate devices without deleting them. Disable to actually delete the older duplicate records. |
+| IncludeWindows |  | Boolean | Include Windows devices in the duplicate detection. |
+| IncludeMacOS |  | Boolean | Include macOS devices in the duplicate detection. |
+| IncludeIOS |  | Boolean | Include iOS and iPadOS devices in the duplicate detection. |
+| IncludeAndroid |  | Boolean | Include Android devices in the duplicate detection. |
+| DeviceNamePrefix |  | String | Check only devices whose name starts with this prefix. Leave empty to check all device names. |
+| IncludeSerialNumbers |  | String | Check only devices with one of these serial numbers (comma-separated). Leave empty to check all serial numbers. |
+| ExcludeSerialNumbers |  | String | Skip devices with any of these serial numbers (comma-separated). Leave empty to exclude none. |
+| MinimumDaysSinceLastSync |  | Int32 | An older duplicate record is deleted only when its last sync is at least this many days ago. For a record that never synced, its enrollment date counts instead. The kept record is not subject to this limit. |
+| MaxDevicesToRemove |  | Int32 | Whole-run deletion cap. When more than this many devices would be deleted in a single run, nothing is removed and the affected records are listed as "Would not be deleted (limit exceeded)". |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| SendEmailReport |  | Boolean | Send the report to the recipient email address when duplicates are or would be removed. |
+| EmailTo |  | String | Send the report to these addresses. Separate several with commas; each recipient gets a separate email. |
 | ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
 | CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
 | ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
@@ -1307,12 +1487,13 @@ Wipe and clean up several devices at once
 <a name='organization-devices-rename-devices-by-group-tag-scheduled'></a>
 
 ### Rename Devices By Group Tag (Scheduled)
-Name Autopilot devices after their group tag and serial number
+Name Autopilot devices by group tag and serial number or random digits
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
-| NameTemplate |  | String | Pattern of the computer name. %GROUPTAG% is replaced by the Autopilot group tag and %SERIAL% by the serial number; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement. |
-| SerialTruncation |  | String | Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. Keeping the end matches what Autopilot itself does with %SERIAL%. |
+| NameTemplate |  | String | Pattern of the computer name. %GROUPTAG% is replaced by the group tag, %SERIAL% by the serial number and %RAND:3% by three random digits; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement. |
+| SerialTruncation |  | String | Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. |
+| KeepNamePattern |  | String | Devices whose current name matches one of these comma-separated patterns keep it; %GROUPTAG% is the group tag of the device and * matches any characters, for example %GROUPTAG%NB*. Leave empty to rename every name that does not fit the template. |
 | GroupTagFilter |  | String | Only devices with one of these Autopilot group tags, separated by commas; SITE1* matches every tag that starts with SITE1. Leave empty for all devices that have a group tag. |
 | GroupTagExcludeFilter |  | String | Devices with one of these Autopilot group tags are left alone, separated by commas; KIOSK* matches every tag that starts with KIOSK. Applied after the group tag filter. Leave empty to exclude nothing. |
 | RenameEnrolledDevices |  | Boolean | Also rename devices that are already enrolled in Intune. When off, only the Autopilot record is updated and the name is applied at the next Autopilot deployment. |
@@ -3043,14 +3224,14 @@ Grant or remove full access to this user's mailbox
 <a name='user-mail-delegate-send-as'></a>
 
 ### Delegate Send As
-Grant or remove Send As permission on this user's mailbox
+Grant or revoke Exchange SendAs permission on a mailbox for one or more delegates
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
-| UserName | ✓ | String | User principal name of the user the runbook acts on. Set by the portal from the selected user. |
-| delegateTo | ✓ | String | Person who gets or loses the Send As permission. |
-| Remove |  | Boolean | Whether the permission is removed instead of granted. Set by the "Action" choice. |
-| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+| UserName | ✓ | String | User principal name of the mailbox owner. |
+| delegateTo | ✓ | String Array | One or more users to whom you want to grant or revoke SendAs permission. You can select multiple delegates to apply the same action to all of them simultaneously. |
+| Remove |  | Boolean | If set to true, the script will revoke SendAs permission from the selected delegates. If false, it will grant SendAs permission. |
+| CallerName | ✓ | String | Name of the user or system that started the runbook. Tracked for auditing purposes. |
 
 <a name='user-mail-delegate-send-on-behalf'></a>
 

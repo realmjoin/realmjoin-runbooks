@@ -60,6 +60,15 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Teams](#group-teams)
       - [Archive Team](#archive-team)
 - [Org](#org)
+  - [Agent-Identity](#org-agent-identity)
+      - [Add Or Remove Sponsor Owner](#add-or-remove-sponsor-owner)
+      - [Create Blueprint](#create-blueprint)
+      - [Create Identity](#create-identity)
+      - [Report CA Targets (Scheduled)](#report-ca-targets-(scheduled))
+      - [Report Inventory (Scheduled)](#report-inventory-(scheduled))
+      - [Report Signins (Scheduled)](#report-signins-(scheduled))
+      - [Report Sponsors (Scheduled)](#report-sponsors-(scheduled))
+      - [Transfer Sponsorships](#transfer-sponsorships)
   - [Applications](#org-applications)
       - [Add Application Registration](#add-application-registration)
       - [Add GSA Application Registration](#add-gsa-application-registration)
@@ -81,6 +90,7 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Add Device Via Corporate Identifier](#add-device-via-corporate-identifier)
       - [Auto Approve Driver Updates (Scheduled)](#auto-approve-driver-updates-(scheduled))
       - [Cleanup Autopilot Devices (Scheduled)](#cleanup-autopilot-devices-(scheduled))
+      - [Cleanup Duplicate Intune Devices (Scheduled)](#cleanup-duplicate-intune-devices-(scheduled))
       - [Create Endpoint Analytics Baseline](#create-endpoint-analytics-baseline)
       - [Dedup Device Names (Scheduled)](#dedup-device-names-(scheduled))
       - [Delete Stale Devices (Scheduled)](#delete-stale-devices-(scheduled))
@@ -1275,6 +1285,604 @@ Group \ Teams \ Archive Team
 <a name='org'></a>
 
 # Org
+<a name='org-agent-identity'></a>
+
+## Agent-Identity
+<a name='org-agent-identity-add-or-remove-sponsor-owner'></a>
+
+### Add Or Remove Sponsor Owner
+#### Add or remove sponsors or owners on agent identities and blueprints
+
+#### Description
+
+Revalidates the typed target and every directory object, enforces owner and sponsor object-type restrictions, checks sponsor-group eligibility, and changes the selected relationship through the current v1.0 typed cast endpoint.
+
+#### Where to find
+
+Org \ Agent Identity \ Add Or Remove Sponsor Owner
+
+## Usage guidance
+
+Changes sponsor or owner relationships on an Agent Identity or blueprint.
+
+## How it works
+
+Select the target kind, relationship, action, and directory object IDs. The target is revalidated through its v1.0 typed cast. Owners may be users or service principals but never groups. Sponsors may be users or eligible groups; group eligibility is checked before a relationship is changed. Removing the final sponsor is refused.
+
+Already-applied additions and already-absent removals return `NoChange`.
+
+## Access requirements
+
+- `AgentIdentity.ReadWrite.All`
+- `AgentIdentityBlueprint.Read.All`
+- `Application.ReadWrite.All`
+- `Directory.Read.All`
+
+Microsoft Graph currently documents `Application.ReadWrite.All` for Agent Identity Blueprint sponsor and owner relationship writes. The narrower blueprint permission is used for typed blueprint reads. `AgentIdentity.CreateAsManager` is listed by Learn only as a scoped alternative for first-party manager applications and isn't requested.
+
+Microsoft Learn documents that an Agent Identity or Blueprint may have up to 100 sponsors, of which no more than 5 may be groups; the runbook relies on Graph to enforce these limits and surfaces the resulting error.
+
+## RealmJoin output and operator guidance
+
+- The **Output Data** tab receives raw objects in named tables, with full identifiers and exportable columns; console formatting is not used for report data.
+- Reports include a structured summary even when no detail rows match. Unknown, partial, and blocked states are not evidence of a clean assessment.
+- Parameter information tooltips describe expected inputs and safety requirements. Context and centrally configured settings stay hidden; supported choices use dropdowns.
+- Action runbooks retain their runtime validation and confirmation checks. Selecting an action in the portal does not bypass those checks.
+- Output Data applies to new live jobs, not previously completed or archived jobs. Existing console output and email/file delivery remain available.
+
+See [RealmJoin Output Data](https://docs.realmjoin.com/dev-reference/runbook-output-data) and [runbook customization](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+
+## Additional operational guidance
+
+Owners can't be groups. Sponsors can be users or eligible groups; group sponsors must be Microsoft 365 or dynamic groups and can't be role-assignable. Removal never removes the final sponsor.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-agent-identity-create-blueprint'></a>
+
+### Create Blueprint
+#### Create an Entra agent identity blueprint and its principal
+
+#### Description
+
+Creates an agent identity blueprint through the v1.0 typed application endpoint, waits for directory propagation, and creates the associated blueprint principal through the typed service principal endpoint. Sponsors are mandatory. Optional owners, manager applications, tags, and description are validated and added when supplied.
+
+#### Where to find
+
+Org \ Agent Identity \ Create Blueprint
+
+## Usage guidance
+
+Principal creation POSTs are not replayed after ambiguous server or transport failures. If the
+blueprint application was created before principal creation failed, its IDs are reported and the
+application is retained. Inspect and reconcile that partial result before starting another creation run.
+
+Creates a Microsoft Entra Agent ID blueprint and its required blueprint principal in the current Microsoft Learn sequence.
+
+## How it works
+
+The runbook validates mandatory user or eligible-group sponsors, optional user/service-principal owners, and optional manager applications supplied by application (client) ID. It posts the blueprint to `/applications/microsoft.graph.agentIdentityBlueprint`, then creates its principal at `/servicePrincipals/microsoft.graph.agentIdentityBlueprintPrincipal`. Principal creation uses bounded exponential retry because the application can take time to propagate.
+
+`description`, `tags`, and the `managerApplications` GUID collection are sent only when supplied. Groups can't be owners. Sponsor groups must be Microsoft 365 or dynamic groups and can't be role assignable. Microsoft Learn documents a maximum of 100 sponsors per blueprint, of which no more than 5 may be groups; Graph enforces these limits.
+
+## Output and safety
+
+Output contains both object IDs, the blueprint app ID, and relationship counts. If principal creation exhausts retries, the error clearly reports a partially created blueprint; rerun only after checking whether the principal now exists.
+
+## Access requirements
+
+- `AgentIdentityBlueprint.Create`
+- `AgentIdentityBlueprint.ReadWrite.All`
+- `AgentIdentityBlueprintPrincipal.Create`
+- `Directory.Read.All`
+
+The specific blueprint permissions are used instead of `Application.ReadWrite.All`. Manager application values are validated as GUIDs, while the typed blueprint API authoritatively enforces the Microsoft first-party application restriction.
+
+## RealmJoin output and operator guidance
+
+- The **Output Data** tab receives raw objects in named tables, with full identifiers and exportable columns; console formatting is not used for report data.
+- Reports include a structured summary even when no detail rows match. Unknown, partial, and blocked states are not evidence of a clean assessment.
+- Parameter information tooltips describe expected inputs and safety requirements. Context and centrally configured settings stay hidden; supported choices use dropdowns.
+- Action runbooks retain their runtime validation and confirmation checks. Selecting an action in the portal does not bypass those checks.
+- Output Data applies to new live jobs, not previously completed or archived jobs. Existing console output and email/file delivery remain available.
+
+See [RealmJoin Output Data](https://docs.realmjoin.com/dev-reference/runbook-output-data) and [runbook customization](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+
+## Additional operational guidance
+
+Uses the current v1.0 typed Agent ID creation sequence: blueprint first, then blueprint principal. A partial result is reported if principal creation still fails after bounded retries.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-agent-identity-create-identity'></a>
+
+### Create Identity
+#### Create an Entra agent identity from a blueprint
+
+#### Description
+
+Validates the selected blueprint, its principal, mandatory sponsors and optional owners. Creates an agent identity through the typed v1.0 endpoint, retrying only throttling and recognized propagation failures.
+
+#### Where to find
+
+Org \ Agent Identity \ Create Identity
+
+## Usage guidance
+
+Creation POSTs are not idempotent. Throttling and recognized propagation failures can be retried,
+but an ambiguous server or transport error stops without replaying the POST. Inspect the blueprint's
+identities before trying again; the first request may already have created an identity.
+
+Creates an Agent Identity from a selected existing blueprint.
+
+## How it works
+
+Supply the blueprint application ID, mandatory sponsors, and optional owners, display name, and tags. The runbook verifies the typed blueprint and its required blueprint principal, enforces current sponsor-group restrictions (Microsoft 365 or dynamic groups only, not role assignable; Learn documents at most 100 sponsors with no more than 5 groups, enforced by Graph), then posts to `/servicePrincipals/microsoft.graph.agentIdentity`. When `DisplayName` is omitted, the runbook explicitly uses the validated blueprint display name because the create API requires a display name. Bounded retry handles directory eventual consistency.
+
+Credentials are never added to the identity; they belong on the blueprint.
+
+## Output
+
+Returns the new identity object ID, app ID, display name, blueprint app ID, and sponsor/owner counts.
+
+## Access requirements
+
+- `AgentIdentity.Create.All`
+- `AgentIdentityBlueprint.Read.All`
+- `AgentIdentityBlueprintPrincipal.Read.All`
+- `Directory.Read.All`
+
+## RealmJoin output and operator guidance
+
+- The **Output Data** tab receives raw objects in named tables, with full identifiers and exportable columns; console formatting is not used for report data.
+- Reports include a structured summary even when no detail rows match. Unknown, partial, and blocked states are not evidence of a clean assessment.
+- Parameter information tooltips describe expected inputs and safety requirements. Context and centrally configured settings stay hidden; supported choices use dropdowns.
+- Action runbooks retain their runtime validation and confirmation checks. Selecting an action in the portal does not bypass those checks.
+- Output Data applies to new live jobs, not previously completed or archived jobs. Existing console output and email/file delivery remain available.
+
+See [RealmJoin Output Data](https://docs.realmjoin.com/dev-reference/runbook-output-data) and [runbook customization](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+
+## Additional operational guidance
+
+The blueprint principal must already exist. Credentials belong on the blueprint, never on an agent identity.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-agent-identity-report-ca-targets-(scheduled)'></a>
+
+### Report CA Targets (Scheduled)
+#### Report Conditional Access targeting of Entra agent identities
+
+#### Description
+
+Compares agent identity and blueprint principal service-principal object IDs with Conditional Access
+clientApplications includeServicePrincipals and excludeServicePrincipals. This assesses autonomous,
+app-only workload-identity targeting. OBO access is governed through the signed-in user and cannot be
+inferred as agent coverage from this report.
+
+#### Where to find
+
+Org \ Agent Identity \ Report CA Targets_Scheduled
+
+## Usage guidance
+
+Reports Conditional Access target selectors for agent and blueprint principals, not effective protection.
+
+## Output
+
+Per-principal inclusion/exclusion, target kind, policy state, and unknown selectors. Enabled,
+report-only and disabled policies remain distinct. A selector match does not prove that the policy
+applies to a particular sign-in or that its grant controls enforce protection.
+
+## API and safety notes
+
+Uses the beta Conditional Access policy surface to read `includeAgentIdServicePrincipals`,
+`excludeAgentIdServicePrincipals` and `agentIdServicePrincipalFilter`. Ordinary
+`includeServicePrincipals` / `excludeServicePrincipals` selectors are reported separately as
+`WorkloadIdentity`, not silently treated as agent-specific coverage.
+
+Explicit exclusions take precedence. Filters and unrecognized symbolic selectors produce **Unknown**;
+they are not evaluated locally. Other conditions, grant controls and OBO coverage are not inferred.
+See the [Graph client application conditions](https://learn.microsoft.com/graph/api/resources/conditionalaccessclientapplications?view=graph-rest-beta).
+
+Unknown lookup or revalidation states are reported and fail closed. Microsoft Graph pagination is followed, and HTTP 429/5xx responses are retried with backoff.
+
+## Email delivery
+
+Email is optional. Set `EmailTo` to enable it. The sender is read from `RJReport.EmailSender` and the runbook uses `Send-RjRbReportEmail`.
+
+## Access requirements
+
+### Required Graph access
+
+- `AgentIdentity.Read.All`
+- `AgentIdentityBlueprintPrincipal.Read.All`
+- `Policy.Read.All`
+- `Mail.Send (optional)`
+
+`Mail.Send` is optional and is needed only for email delivery.
+
+## Parameter behavior
+
+### IncludeDisabledPolicies
+
+Include disabled policy targeting as informational, non-enforced coverage.
+
+### EmailTo
+
+Optional comma- or semicolon-separated report recipients.
+
+### EmailFrom
+
+Hidden sender setting sourced from `RJReport.EmailSender`.
+
+
+## RealmJoin output and operator guidance
+
+- The **Output Data** tab receives raw objects in named tables, with full identifiers and exportable columns; console formatting is not used for report data.
+- Reports include a structured summary even when no detail rows match. Unknown, partial, and blocked states are not evidence of a clean assessment.
+- Parameter information tooltips describe expected inputs and safety requirements. Context and centrally configured settings stay hidden; supported choices use dropdowns.
+- Action runbooks retain their runtime validation and confirmation checks. Selecting an action in the portal does not bypass those checks.
+- Output Data applies to new live jobs, not previously completed or archived jobs. Existing console output and email/file delivery remain available.
+
+See [RealmJoin Output Data](https://docs.realmjoin.com/dev-reference/runbook-output-data) and [runbook customization](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+## Email branding
+
+Report emails use the optional RJReport.Branding settings for header/footer images, footer links and colors. Configure RJReport.EmailSender and grant Mail.Send before enabling email delivery. See the [report settings](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings).
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-agent-identity-report-inventory-(scheduled)'></a>
+
+### Report Inventory (Scheduled)
+#### Inventory Entra agent identities, blueprints and agent users
+
+#### Description
+
+Inventories v1.0 agent identities, blueprints, blueprint principals, and agent users. For every
+agent identity it records enablement, Microsoft disablement, sponsors, owners, creation, tags,
+manager applications, custom security attributes, and blueprint population. Relationship failures
+remain Unknown. It warns when app-only creation approaches the documented 250 identities per
+blueprint constraint; it does not describe this as a tenant-wide quota.
+
+#### Where to find
+
+Org \ Agent Identity \ Report Inventory_Scheduled
+
+## Usage guidance
+
+Reports a complete Microsoft Entra Agent ID inventory and posture view.
+
+## Output
+
+The summary includes the UTC collection start and counts for each object type in both job output
+and email. All returned objects are included, including disposable test objects still present at
+collection time. Counts describe an inventory snapshot, not health or completed test coverage.
+
+A structured row per agent identity and related Agent ID object, including relationship state and per-blueprint counts.
+
+## API and safety notes
+
+Core resources and sponsor/owner relationships use Microsoft Graph v1.0. The 250 constraint applies to agent identities created for a blueprint by an app-only caller; it is not a general tenant quota.
+
+Unknown lookup or revalidation states are reported and fail closed. Microsoft Graph pagination is followed, and HTTP 429/5xx responses are retried with backoff.
+
+## Email delivery
+
+Email is optional. Set `EmailTo` to enable it. The sender is read from `RJReport.EmailSender` and the runbook uses `Send-RjRbReportEmail`.
+
+## Access requirements
+
+### Required Graph access
+
+- `AgentIdentity.Read.All`
+- `AgentIdentity.ReadWrite.All` (Learn exposes no read-only application permission for the Agent Identity `sponsors` relationship)
+- `AgentIdentityBlueprint.Read.All`
+- `AgentIdentityBlueprintPrincipal.Read.All`
+- `User.Read.All`
+- `CustomSecAttributeAssignment.Read.All (optional)`
+- `Mail.Send (optional)`
+
+`Mail.Send` is optional and is needed only for email delivery.
+
+## Parameter behavior
+
+### IncludeCustomSecurityAttributes
+
+Request custom security attributes. Their permission is optional.
+
+### BlueprintQuotaWarningPercent
+
+Warn at this percentage of the documented app-only 250-agent-identities-per-blueprint constraint.
+
+### EmailTo
+
+Optional comma- or semicolon-separated report recipients.
+
+### EmailFrom
+
+Hidden sender setting sourced from `RJReport.EmailSender`.
+
+
+## RealmJoin output and operator guidance
+
+- The **Output Data** tab receives raw objects in named tables, with full identifiers and exportable columns; console formatting is not used for report data.
+- Reports include a structured summary even when no detail rows match. Unknown, partial, and blocked states are not evidence of a clean assessment.
+- Parameter information tooltips describe expected inputs and safety requirements. Context and centrally configured settings stay hidden; supported choices use dropdowns.
+- Action runbooks retain their runtime validation and confirmation checks. Selecting an action in the portal does not bypass those checks.
+- Output Data applies to new live jobs, not previously completed or archived jobs. Existing console output and email/file delivery remain available.
+
+See [RealmJoin Output Data](https://docs.realmjoin.com/dev-reference/runbook-output-data) and [runbook customization](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+## Email branding
+
+Report emails use the optional RJReport.Branding settings for header/footer images, footer links and colors. Configure RJReport.EmailSender and grant Mail.Send before enabling email delivery. See the [report settings](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings).
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-agent-identity-report-signins-(scheduled)'></a>
+
+### Report Signins (Scheduled)
+#### Report retained Entra agent identity sign-in events
+
+#### Description
+
+Uses the documented Microsoft Graph beta auditLogs/signIns query for service-principal events whose
+agent/agentType is agenticAppInstance. Applies an explicit UTC time window, follows pagination, summarizes
+success, failure, resources, and identities, and optionally emails the result.
+
+#### Where to find
+
+Org \ Agent Identity \ Report Signins_Scheduled
+
+## Usage guidance
+
+Reports autonomous Agent ID sign-ins over a bounded UTC window.
+
+## Output
+
+Per-event status plus summary counts by success/failure, identity, and target resource.
+
+The same assessment summary appears in job output and email. `NoRetainedEvents` is not proof of
+inactivity or absence of risk: check the time window, retention, licensing, and ingestion delay.
+Missing event status is `Unknown`, not success. `Truncated` explicitly identifies an exceeded
+`MaxEvents` cap; its counts describe only the retained subset.
+
+## API and safety notes
+
+Microsoft Learn documents agent sign-in filtering on the beta /auditLogs/signIns endpoint. The query explicitly requests servicePrincipal events and filters agent/agentType to agenticAppInstance.
+
+Unknown lookup or revalidation states are reported and fail closed. Microsoft Graph pagination is followed, and HTTP 429/5xx responses are retried with backoff.
+
+## Email delivery
+
+Email is optional. Set `EmailTo` to enable it. The sender is read from `RJReport.EmailSender` and the runbook uses `Send-RjRbReportEmail`.
+
+## Access requirements
+
+### Required Graph access
+
+- `AuditLog.Read.All`
+- `Mail.Send (optional)`
+
+`Mail.Send` is optional and is needed only for email delivery.
+
+## Parameter behavior
+
+### MaxEvents
+
+Bounds report size. The report explicitly states when this cap truncates results.
+
+### LookbackHours
+
+UTC time window, from now minus this value through now.
+
+### EmailTo
+
+Optional comma- or semicolon-separated report recipients.
+
+### EmailFrom
+
+Hidden sender setting sourced from `RJReport.EmailSender`.
+
+
+## RealmJoin output and operator guidance
+
+- The **Output Data** tab receives raw objects in named tables, with full identifiers and exportable columns; console formatting is not used for report data.
+- Reports include a structured summary even when no detail rows match. Unknown, partial, and blocked states are not evidence of a clean assessment.
+- Parameter information tooltips describe expected inputs and safety requirements. Context and centrally configured settings stay hidden; supported choices use dropdowns.
+- Action runbooks retain their runtime validation and confirmation checks. Selecting an action in the portal does not bypass those checks.
+- Output Data applies to new live jobs, not previously completed or archived jobs. Existing console output and email/file delivery remain available.
+
+See [RealmJoin Output Data](https://docs.realmjoin.com/dev-reference/runbook-output-data) and [runbook customization](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+## Email branding
+
+Report emails use the optional RJReport.Branding settings for header/footer images, footer links and colors. Configure RJReport.EmailSender and grant Mail.Send before enabling email delivery. See the [report settings](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings).
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-agent-identity-report-sponsors-(scheduled)'></a>
+
+### Report Sponsors (Scheduled)
+#### Report missing, disabled or guest sponsors of agent identities
+
+#### Description
+
+Checks v1.0 sponsors for agent identities and blueprints. It reports missing sponsors and sponsors
+that are disabled, soft-deleted, or guest users. A lookup failure is Unknown and is never relabeled
+as missing. This runbook does not assign fallback sponsors; that remediation belongs to an interactive
+runbook.
+
+#### Where to find
+
+Org \ Agent Identity \ Report Sponsors_Scheduled
+
+## Usage guidance
+
+Reports missing, disabled, deleted, guest, and unknown sponsor states.
+
+## Output
+
+Actionable sponsor findings and unknown lookup counts are reported separately. Unknown lookups
+make the assessment partial; they are not healthy sponsors. Findings on existing tenant objects
+remain visible and are not remediated automatically by this report.
+
+One row per sponsor relationship, or a missing/unknown row per target.
+
+## API and safety notes
+
+Uses v1.0 typed sponsor relationships. Lookup failures are Unknown. Fallback sponsor assignment is intentionally out of scope; use the interactive sponsor/owner runbook.
+
+Unknown lookup or revalidation states are reported and fail closed. Microsoft Graph pagination is followed, and HTTP 429/5xx responses are retried with backoff.
+
+## Email delivery
+
+Email is optional. Set `EmailTo` to enable it. The sender is read from `RJReport.EmailSender` and the runbook uses `Send-RjRbReportEmail`.
+
+## Access requirements
+
+### Required Graph access
+
+- `AgentIdentity.Read.All`
+- `AgentIdentity.ReadWrite.All` (Learn exposes no read-only application permission for the Agent Identity `sponsors` relationship)
+- `AgentIdentityBlueprint.Read.All`
+- `Application.Read.All` (blueprint sponsors)
+- `User.Read.All`
+- `Directory.Read.All`
+- `Mail.Send (optional)`
+
+`Mail.Send` is optional and is needed only for email delivery.
+
+## Parameter behavior
+
+### IncludeBlueprints
+
+Include blueprint sponsors in addition to agent identity sponsors.
+
+### EmailTo
+
+Optional comma- or semicolon-separated report recipients.
+
+### EmailFrom
+
+Hidden sender setting sourced from `RJReport.EmailSender`.
+
+
+## RealmJoin output and operator guidance
+
+- The **Output Data** tab receives raw objects in named tables, with full identifiers and exportable columns; console formatting is not used for report data.
+- Reports include a structured summary even when no detail rows match. Unknown, partial, and blocked states are not evidence of a clean assessment.
+- Parameter information tooltips describe expected inputs and safety requirements. Context and centrally configured settings stay hidden; supported choices use dropdowns.
+- Action runbooks retain their runtime validation and confirmation checks. Selecting an action in the portal does not bypass those checks.
+- Output Data applies to new live jobs, not previously completed or archived jobs. Existing console output and email/file delivery remain available.
+
+See [RealmJoin Output Data](https://docs.realmjoin.com/dev-reference/runbook-output-data) and [runbook customization](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+## Email branding
+
+Report emails use the optional RJReport.Branding settings for header/footer images, footer links and colors. Configure RJReport.EmailSender and grant Mail.Send before enabling email delivery. See the [report settings](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings).
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-agent-identity-transfer-sponsorships'></a>
+
+### Transfer Sponsorships
+#### Transfer direct agent identity and blueprint sponsorships
+
+#### Description
+
+Enumerates Agent Identities and blueprints with pagination, finds sponsorship references held by the source user, and reports them by default. Execute mode requires explicit confirmation, revalidates each typed object and both users, adds the target first, removes the source second, enforces a cap, and is idempotent.
+
+#### Where to find
+
+Org \ Agent Identity \ Transfer Sponsorships
+
+## Usage guidance
+
+Reports or transfers sponsorship references from one user to another across Agent Identities and blueprints.
+
+## How it works
+
+Report-only is the default. The runbook paginates both typed collections, discovers references held by the source user, and can be narrowed to selected target object IDs. Execute mode requires a second confirmation and is capped by `MaxChanges`.
+
+Each change revalidates both users and the typed object. It adds the target before removing the source and re-reads the sponsor list to confirm the target is present before the source reference is deleted, so accountability overlaps. If the target is already assigned, only the source is removed. Completed or externally changed objects are handled idempotently.
+
+Candidates are processed independently: a Graph rejection for one object (for example the documented limit of 100 sponsors and 5 groups per object) is reported as `Failed safely` for that object and the remaining transfers continue. Objects whose sponsor list could not be read are reported as `Unknown (sponsor lookup failed)` and are never changed.
+
+## Access requirements
+
+- `AgentIdentity.ReadWrite.All`
+- `AgentIdentityBlueprint.Read.All`
+- `Application.ReadWrite.All`
+- `User.Read.All`
+
+Microsoft Graph currently documents `Application.ReadWrite.All` for Agent Identity Blueprint sponsor relationship writes. The narrower blueprint permission is retained for typed blueprint reads.
+
+## RealmJoin output and operator guidance
+
+- The **Output Data** tab receives raw objects in named tables, with full identifiers and exportable columns; console formatting is not used for report data.
+- Reports include a structured summary even when no detail rows match. Unknown, partial, and blocked states are not evidence of a clean assessment.
+- Parameter information tooltips describe expected inputs and safety requirements. Context and centrally configured settings stay hidden; supported choices use dropdowns.
+- Action runbooks retain their runtime validation and confirmation checks. Selecting an action in the portal does not bypass those checks.
+- Output Data applies to new live jobs, not previously completed or archived jobs. Existing console output and email/file delivery remain available.
+
+See [RealmJoin Output Data](https://docs.realmjoin.com/dev-reference/runbook-output-data) and [runbook customization](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+
+## Additional operational guidance
+
+The target sponsor is added before the source is removed. Already-complete transfers are reported as NoChange.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org'></a>
+
+# Org
 <a name='org-applications'></a>
 
 ## Applications
@@ -1963,7 +2571,7 @@ Org \ Devices \ Add Device Via Corporate Identifier
 
 #### Description
 
-Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to certain policies, driver names, classes, manufacturers or a maximum driver age, and a dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
+Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a maximum driver age, and a dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
 
 #### Where to find
 
@@ -2067,6 +2675,109 @@ The report email honors the optional `RJReport.Branding.*` tenant settings:
 When these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email – the corresponding default is used instead.
 
 Setup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-devices-cleanup-duplicate-intune-devices-(scheduled)'></a>
+
+### Cleanup Duplicate Intune Devices (Scheduled)
+#### Remove duplicate Intune devices, keeping the most recently synced
+
+#### Description
+
+Finds Intune devices that share a serial number and deletes the older records, keeping the one that synced most recently. Only the Intune record is deleted; the Entra ID device and the Autopilot registration stay. A deleted record cannot be restored. A preview mode lists the records without deleting anything. The report can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Devices \ Cleanup Duplicate Intune Devices_Scheduled
+
+## How it works
+
+The runbook lists the Intune managed devices of the tenant and looks for records that share the same serial number. Such duplicates typically appear when a device is re-enrolled or reinstalled and the old record stays behind. For each serial number it keeps the most recent record and removes the older ones.
+
+### Scope and filters
+
+- Platform toggles (`IncludeWindows`, `IncludeMacOS`, `IncludeIOS`, `IncludeAndroid`) limit the check to the selected operating systems.
+- `DeviceNamePrefix` restricts the check to devices whose name starts with the given prefix.
+- `IncludeSerialNumbers` and `ExcludeSerialNumbers` accept comma-separated serial numbers to restrict the check to, or to leave out, specific devices.
+- Serial numbers are normalized before they are compared: upper and lower case and whitespace are ignored. Empty serial numbers and placeholder values such as `0`, `Default string`, `System Serial Number` or `To Be Filled By O.E.M.` (with or without spaces) are ignored, because they do not identify a device.
+
+### Which record is kept
+
+- Within a group of records with the same serial number, the record with the newest last sync time (`lastSyncDateTime`) is kept. A record that never synced is ranked by its enrollment time (`enrolledDateTime`) instead. The enrollment time also breaks ties.
+- An older record is removed only when its own last sync is at least `MinimumDaysSinceLastSync` days ago, counted in whole days. For a record that never synced, the enrollment time is used. The kept record is not checked against this value.
+- A device name that is empty is shown as `Unknown` in the output.
+
+### When nothing is removed
+
+The runbook removes a record only when the data clearly shows that it is the older one. All other duplicates are left alone and listed in the **Skipped duplicates** table together with the reason.
+
+No record of a serial number is removed when:
+
+- the two newest records have identical timestamps,
+- the newest record has not synced yet, for example a fresh enrollment that has not checked in. The older records are removed by a later run, once the new record has synced,
+- the records report different manufacturers, models or platforms. Different machines that share a serial number are not duplicates of one device. iOS and iPadOS count as one platform.
+
+A single older record is skipped when:
+
+- its last sync, or its enrollment if it never synced, is more recent than `MinimumDaysSinceLastSync` days,
+- it was enrolled after the kept record, because last sync and enrollment time then disagree about which record is the newer one,
+- it has neither a last sync nor an enrollment time.
+
+### Safety measures
+
+- **WhatIf mode is on by default.** In this mode (`WhatIfMode`) the runbook only lists what it would delete.
+- `MaxDevicesToRemove` caps the number of deletions per run. The cap is checked before WhatIf: when more records qualify than the cap allows, nothing is deleted, and a WhatIf preview shows exactly the same outcome. The affected rows are marked `Would not be deleted (limit exceeded)` in WhatIf mode and `Not deleted (limit exceeded)` in a live run. Review the list and raise the cap deliberately if the number is correct.
+- Only the Intune managed device record is deleted. The Entra ID device object and the Autopilot registration are not touched.
+- A failed deletion does not stop the run. The record is marked `Failed`, the reason is shown in the `Details` column, and the runbook continues with the next one.
+
+Recommended rollout:
+
+1. Run the runbook with `WhatIfMode` enabled and review the output tables and the report.
+2. Adjust filters, `MinimumDaysSinceLastSync` and `MaxDevicesToRemove` until the list matches your expectations.
+3. Schedule the runbook with `WhatIfMode` disabled.
+
+## Setup regarding download link
+
+The optional download link uploads the report files to an Azure storage account and returns a time-limited link. It requires the storage account settings of the tenant (`RJReport.StorageAccount.*`) to be configured. The link expires after the number of days set in `RJReport.StorageAccount.LinkExpiryDays`. If the upload fails, the email report is still sent and the run ends as failed afterwards.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when the `SendEmailReport` option is enabled; a recipient (`EmailTo`) is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting. An email is sent whenever at least one record qualified for removal. This includes WhatIf runs, runs in which deletions failed and runs in which the `MaxDevicesToRemove` limit stopped the deletion; the result column and a note in the email show what actually happened. No email is sent when no record qualified.
+
+This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
+
+The email contains a summary and the first 10 devices. The full list is attached as CSV and/or Excel file, depending on the selected report file format.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.
+
+### Email branding
+
+The report email honors the optional `RJReport.Branding.*` tenant settings:
+
+- **Header and footer image** – public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each
+- **Footer link** – target of the footer image
+- **Accent and text color** – 6-digit hex values, e.g. `#0052cc`
+
+When these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email – the corresponding default is used instead.
+
+Setup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).
+
+## Interpreting the results
+
+- The Output Data table **Duplicate devices** lists every record that qualified for removal together with the device that is kept. The result column shows `Deleted`, `Would be deleted`, `Failed` (with the reason in the `Details` column), or the limit-exceeded values described above. The removed and the kept record usually carry the same device name; their enrollment times, last sync times and Intune device IDs tell them apart.
+- The Output Data table **Skipped duplicates** lists duplicates that were not removed and the reason, for example ambiguous timestamps or a last sync that is too recent.
+
+## Scheduling
+
+Run the runbook regularly, for example weekly, with `WhatIfMode` disabled once the results have been reviewed. Keep `MinimumDaysSinceLastSync` high enough that devices which are only temporarily offline are not affected.
 
 
 
@@ -2637,11 +3348,11 @@ See [Create and manage device tags](https://learn.microsoft.com/defender-endpoin
 <a name='org-devices-rename-devices-by-group-tag-(scheduled)'></a>
 
 ### Rename Devices By Group Tag (Scheduled)
-#### Name Autopilot devices after their group tag and serial number
+#### Name Autopilot devices by group tag and serial number or random digits
 
 #### Description
 
-Builds the computer name of every Windows Autopilot device from a template of group tag and serial number, for example SITE01-7ABCD12. The name goes into the Autopilot record for the next Autopilot deployment. Enrolled devices whose Intune name differs are renamed through Intune and take the new name after a restart. Hybrid joined and personal devices are only reported. A dry run lists all changes without writing anything.
+Builds the computer name of every Autopilot device from a template of group tag and serial number or random digits, for example SITE01-7ABCD12. The new name goes into the Autopilot record for the next deployment, and enrolled devices are renamed through Intune and take it after a restart. Names that fit the template or a keep pattern stay. Hybrid joined and personal devices are only reported. A dry run lists all changes without writing anything.
 
 #### Where to find
 
@@ -2652,21 +3363,31 @@ Org \ Devices \ Rename Devices By Group Tag_Scheduled
 - Replace Autopilot deployment profiles that only exist to give one location its own device name template. One deployment profile without a location prefix is enough: the location comes from the group tag of each Autopilot device, and this runbook writes the resulting name into the Autopilot record before the device is deployed.
 - Give devices that were enrolled before the naming scheme existed, or that were registered with a different group tag, the name that matches their current group tag.
 - Schedule the runbook daily so that newly registered Autopilot devices carry the right name before their first deployment and group tag changes are picked up automatically.
+- Switch a location to a new scheme with random digits, for example `%GROUPTAG%LTP9%RAND:3%`, while devices that carry a name of the old scheme keep it (see *Keeping existing names* below).
 
 ## Name template and placeholders
 
-The name is built from `NameTemplate`. Two placeholders are replaced, case-insensitive:
+The name is built from `NameTemplate`. These placeholders are replaced, case-insensitive:
 
 | Placeholder | Replaced by |
 |---|---|
 | `%GROUPTAG%` (or `%ORDERID%`) | the Autopilot group tag of the device |
 | `%SERIAL%` | the serial number of the Autopilot record |
+| `%RAND:x%` | x random digits, for example `%RAND:3%` for three digits (the same syntax as in the naming template of an Autopilot deployment profile) |
 
-Every other character of the template is used as typed, for example `%GROUPTAG%-%SERIAL%` or `PC-%GROUPTAG%%SERIAL%`. Each placeholder must appear exactly once: without the serial number all devices of a location would share one name, and without the group tag there is nothing to derive the location from. A random part is deliberately not supported, because the runbook compares the current name with the expected name on every run and a random part would rename every device on every run.
+Every other character of the template is used as typed, at the start, in the middle or at the end, for example `%GROUPTAG%-%SERIAL%`, `PC-%GROUPTAG%%SERIAL%` or `%GROUPTAG%LTP9%RAND:3%`. `%GROUPTAG%` must appear exactly once, because there is nothing else to derive the location from. At least one of `%SERIAL%` and `%RAND:x%` is required and each may appear once: without them all devices of a location would share one name.
+
+### Random digits
+
+The runbook compares the current name of every device with the template on every run. With `%RAND:x%` a current name fits when it matches the template with any digits in the random part, so `BERLTP9518` fits `%GROUPTAG%LTP9%RAND:3%` for a device with group tag `BER`. A device whose Intune name or Autopilot display name already fits keeps it; the Intune name is checked first. New digits are drawn only for a device where neither name fits, and the drawn name is never one that an Intune device or Autopilot record already carries. Because the drawn name is written to the Autopilot record, the next run finds it there and keeps it, also while the Intune rename is still pending.
+
+When two devices fit the template with the same name, for example because a deployment profile with `%RAND:x%` drew the same digits twice, only one of them keeps it: the device that carries the name in Intune, otherwise the first by group tag and serial number. The other devices get newly drawn digits.
+
+A dry run stores nothing, so every dry run shows newly drawn digits for the devices that would change. When all numbers of a location are taken, for example 100 devices with `%RAND:2%`, the remaining devices are skipped with the reason `NoFreeName`; choose enough digits for the number of devices per location.
 
 Group tag and serial number are cleaned before they are inserted: characters other than letters, digits and hyphens are removed, so a group tag `SITE_01` becomes `SITE01` and a serial number `VMware-42 1a 2b` becomes `VMware-421a2b`. Repeated hyphens are collapsed into one, and hyphens at the start or end of a cleaned value or of the shortened serial number are dropped, so the virtual machine serial number `1234-5678-9012-3456-7890-1234-56` with the template `%GROUPTAG%-%SERIAL%` and group tag `SITE01` becomes `SITE01-1234-56` and not `SITE01--1234-56`. The finished name must follow the Windows computer name rules: 15 characters at most, letters, digits and hyphens only, starting and ending with a letter or digit, not digits only. A device whose name would break these rules is reported and skipped.
 
-When the assembled name is longer than 15 characters, only the serial number is shortened; the template text and the group tag stay intact. `SerialTruncation` decides which end of the serial number survives:
+When the assembled name is longer than 15 characters, only the serial number is shortened; the template text, the group tag and the random digits stay intact. A template without `%SERIAL%` whose name would be longer than 15 characters for a group tag is skipped for those devices with the reason `NameTooLong`. `SerialTruncation` decides which end of the serial number survives:
 
 | Serial number | `%GROUPTAG%-%SERIAL%` with tag `SITE01` | Keep the end | Keep the start |
 |---|---|---|---|
@@ -2676,9 +3397,27 @@ When the assembled name is longer than 15 characters, only the serial number is 
 
 The `%SERIAL%` macro of an Autopilot deployment profile truncates the serial number from the beginning as well, so the default *Keep the end of the serial number* reproduces the names that devices deployed with such a profile already have. Choose *Keep the start of the serial number* only when an existing naming scheme requires it.
 
+## Keeping existing names
+
+*Keep names matching* (`KeepNamePattern`) protects devices that already carry a name of an earlier scheme. Without it, every device whose name does not fit the template is renamed, which after a change from `%GROUPTAG%LTP7%RAND:3%` to `%GROUPTAG%LTP9%RAND:3%` would rename every existing device of the location. The value is a comma-separated list of patterns: `*` stands for any characters and `%GROUPTAG%` (or `%ORDERID%`) for the cleaned group tag of the device. A pattern covers the whole name, case-insensitive, so end it with `*` to allow anything after the fixed part.
+
+A device keeps its current name when its Intune name, or else its Autopilot display name, matches one of the patterns and is a valid computer name. This also applies when no valid name can be built from the template for that device, for example because of a placeholder serial number. The device is not renamed in Intune. Its Autopilot record is set to the kept name if it differs, so the device gets the same name again after a reset.
+
+A name protected by a pattern is never taken away. It wins over a device that only fits the template with the same name, and when several protected devices carry the same name, all of them are skipped with the reason `NameCollision` and have to be resolved by hand.
+
+| Name template | Keep names matching | Device with group tag `BER` | Result |
+|---|---|---|---|
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%LTP*` | Intune name `BERLTP7234` | keeps `BERLTP7234` |
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%LTP*` | Intune name `DESKTOP-4F2K9QX` | renamed, for example to `BERLTP9518` |
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%LTP*` | not enrolled, no Autopilot name | Autopilot name set, for example to `BERLTP9062` |
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%*` | Intune name `BER-PC-0815` | keeps `BER-PC-0815` |
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%*` | Intune name `HAMLTP7234` | renamed, the name belongs to another location |
+
+The last row shows why the group tag placeholder is useful: a device that moved to another location no longer matches and gets a name of its new location. The Output Data summary counts the devices that kept their name through a pattern. To use different templates per location, schedule the runbook once per template with a matching *Group tag filter*.
+
 ## Which devices are changed and which are skipped
 
-Only Autopilot devices with a group tag are considered; `GroupTagFilter` narrows them further (comma-separated list, exact match, `*` as wildcard, for example `SITE1*` for every location whose tag starts with SITE1). `GroupTagExcludeFilter` removes devices from that scope with the same syntax and is applied after the group tag filter, for example `MTR,SHARED,KIOSK*` to leave meeting room, shared and kiosk devices alone. For each device in scope the runbook compares the expected name with two places:
+Only Autopilot devices with a group tag are considered; `GroupTagFilter` narrows them further (comma-separated list, exact match, `*` as wildcard, for example `SITE1*` for every location whose tag starts with SITE1). `GroupTagExcludeFilter` removes devices from that scope with the same syntax and is applied after the group tag filter, for example `MTR,SHARED,KIOSK*` to leave meeting room, shared and kiosk devices alone. The expected name of a device in scope is its current Intune name or Autopilot display name when one of them fits the template or a keep pattern, otherwise the name built from the template. The runbook compares the expected name with two places:
 
 - The display name of the Autopilot record. It is updated whenever it differs, also for devices that are not enrolled yet and independent of *Rename enrolled devices*. Autopilot uses this name as the computer name at the next deployment of an Entra joined device. For a device that is already running, the field has no effect until the device is reset, so the Autopilot list may show the target name while Intune still shows the old one.
 - The device name in Intune, if the device is enrolled. When it differs and *Rename enrolled devices* is on, the runbook queues the Intune rename action. The device picks the new name up at its next check-in and applies it after a restart.
@@ -2698,7 +3437,7 @@ The Output Data tab of the job shows up to four tables: *Summary* with the count
 | `RenameFailed` / `UpdateFailed` | The Graph call failed; the error is in the job log. |
 | `MaxChangesReached` | *Maximum changes per run* was reached before this device; it is processed in a later run. |
 
-The `Reason` column of the skipped devices names the problem when no valid name could be built: `GroupTagUnusable` or `SerialUnusable` (nothing left after cleaning), `NameTooLong` (template text and group tag alone already fill 15 characters), `NameInvalid` (the finished name breaks the computer name rules, for example digits only) and `NameCollision` (two or more Autopilot records would get the same name, for example placeholder serial numbers such as `Default string` or a collision after truncation). None of these devices is changed. For a device with a valid name the column repeats the action that blocked the change, for example `NotEntraJoined` or `MaxChangesReached`.
+The `Reason` column of the skipped devices names the problem when no valid name could be built: `GroupTagUnusable` or `SerialUnusable` (nothing left after cleaning), `NameTooLong` (template text and group tag alone already fill 15 characters), `NameInvalid` (the finished name breaks the computer name rules, for example digits only), `NoFreeName` (every number of `%RAND:x%` is taken for this location) and `NameCollision` (two or more Autopilot records would get the same name, for example placeholder serial numbers such as `Default string` or a collision after truncation). None of these devices is changed. For a device with a valid name the column repeats the action that blocked the change, for example `NotEntraJoined` or `MaxChangesReached`.
 
 ## Interplay with Dedup Device Names
 
@@ -6906,15 +7645,86 @@ The runbook makes no Microsoft Graph calls - the user picker is a portal-side an
 <a name='user-mail-delegate-send-as'></a>
 
 ### Delegate Send As
-#### Grant or remove Send As permission on this user's mailbox
+#### Grant or revoke Exchange SendAs permission on a mailbox for one or more delegates
 
 #### Description
 
-Lets another person send email as this user, so messages appear to come from this mailbox, or removes that permission again. The permissions are shown before and after the change.
+Grants or removes SendAs permission on the selected user's mailbox to one or more delegate users. The runbook displays current SendAs delegations before and after the change, processes each delegate independently, and reports a summary of successes, failures and skipped delegates. SendAs permission allows the delegate to send email that appears to come from the mailbox owner.
 
 #### Where to find
 
 User \ Mail \ Delegate Send As
+
+## How it works
+
+On each run the runbook:
+
+1. Connects to Exchange Online with the Automation account's managed identity.
+2. Verifies that the selected mailbox owner (`UserName`) actually has a mailbox - if not, the run stops before anything is changed.
+3. Resolves every selected delegate to its primary SMTP address and drops duplicates and the mailbox owner itself.
+4. Reads and prints the current **SendAs** delegations on the mailbox (the *status quo*).
+5. Grants or removes SendAs for each remaining delegate, one at a time.
+6. Re-reads the recipient permissions and prints the resulting state plus a per-run summary.
+
+The runbook only ever touches the **SendAs** right on the one selected mailbox. Full Access, Send on Behalf and folder-level permissions are not affected.
+
+### Selecting delegates
+
+The **Delegate access to** field is a **multi-select** user picker. Select as many delegates as needed - all of them receive the same action (*Grant access* or *Remove access*) from the form in a single run.
+
+The picker is restricted to member accounts (`userType eq 'Member'`), so guest accounts are not offered. It hands over each selected delegate as a **user principal name**, so the very first log line already reads as a list of UPNs instead of raw object IDs. Each value is then resolved against Exchange Online, and from the preflight step onward all output shows the delegate's primary SMTP address.
+
+Two picker entries that resolve to the same mailbox are de-duplicated, and a delegate that resolves to the mailbox owner is dropped with a warning - a mailbox cannot be delegated to itself.
+
+### What gets changed
+
+- **Grant access (`Remove` = false):** `Add-RecipientPermission` with `-AccessRights SendAs` for each delegate.
+- **Remove access (`Remove` = true):** `Remove-RecipientPermission` with `-AccessRights SendAs` for each delegate.
+
+SendAs lets the delegate send messages that appear to come **from the mailbox owner** - the recipient sees only the owner's address as the sender. This differs from *Send on Behalf*, which shows "delegate on behalf of owner", and from *Full Access*, which grants read access to the mailbox contents but no ability to send as the owner. Granting SendAs does **not** give the delegate access to the mailbox itself.
+
+### Idempotent by design
+
+Nothing is done twice and nothing fails just because it was already true:
+
+- Granting SendAs to a delegate who already holds it is reported as *unchanged*, not as an error.
+- Removing SendAs from a delegate who has no such entry is reported as *unchanged*, not as an error.
+- When the pre-change snapshot cannot classify an existing permission entry, the runbook does **not** take the shortcut - it calls Exchange Online and lets its response decide, so a removable delegation is never silently skipped.
+
+### Partial results
+
+Delegates are processed independently:
+
+- A delegate **without a mailbox** is skipped during the preflight check and counted as *skipped*; the remaining delegates are still processed. If none of the selected delegates has a mailbox, the run stops.
+- A delegate whose change **fails** is reported with a targeted reason (directory-replication delay, insufficient Exchange Online permissions on the managed identity, an ambiguous recipient, or a shared/unlicensed mailbox) and the loop continues with the rest.
+
+Every run ends with a summary line in the form `Summary: <changed>, <unchanged>, <failed>, <skipped (no mailbox)>`, followed by the resulting SendAs delegations on the mailbox.
+
+If **any** delegate failed, the runbook itself reports a failure. This is deliberate: with a multi-select picker, a partial success reported as a clean run would hide delegates that never received access.
+
+### Mailbox identity resolution
+
+The target mailbox is looked up once with `Get-EXOMailbox` and then addressed by its **primary SMTP address** for every permission operation. Exchange Online's `Identity` property is the mailbox *Name*, which is derived from the display name and is not unique - if any other recipient in the tenant carries the same name, Exchange rejects the call with *"&lt;name&gt; doesn't represent a unique recipient"*. This is common for shared mailboxes. A primary SMTP address cannot be duplicated across recipients, so it is used instead.
+
+If an ambiguity error still occurs, the runbook reports it explicitly and points at the duplicate recipient rather than showing the raw Exchange exception.
+
+### Limitations
+
+- **Only explicit Allow grants are managed.** An explicit **Deny** entry on the mailbox is displayed for transparency, but the runbook never adds or removes one.
+- **Distribution groups and mail-enabled security groups are not offered as delegates.** The picker resolves member user accounts, and every delegate must have a mailbox to pass the preflight check.
+- **Unlike Full Access, SendAs has no AutoMapping option.** There is nothing for Outlook to map, so no such parameter exists on this runbook.
+
+### Prerequisites
+
+The Automation account's managed identity connects to Exchange Online via `Connect-RjRbExchangeOnline` and needs:
+
+- the `Exchange.ManageAsApp` application permission on *Office 365 Exchange Online*, and
+- the **Exchange Administrator** role (or an equivalent Exchange Online RBAC role that includes `Add-RecipientPermission` and `Remove-RecipientPermission`).
+
+`Exchange.ManageAsApp` is a broad, admin-equivalent grant. It is used here because Exchange Online offers no narrower app-only permission that covers recipient permission management - it is the minimal available scope for this operation, not a convenience choice.
+
+The runbook makes no Microsoft Graph calls - the user picker is a portal-side annotation only, so no Graph application permissions are required.
+
 
 
 [Back to Table of Content](#table-of-contents)

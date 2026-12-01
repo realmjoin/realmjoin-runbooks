@@ -1,5 +1,59 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-01
+
+- Update **Rename Devices By Group Tag (Scheduled)** Runbook in Org/Devices (v1.1.0)
+  - Add placeholder `%RAND:x%` to the name template as an alternative to `%SERIAL%`, for example `%GROUPTAG%-%RAND:3%`; random names avoid every name already used in Intune or Autopilot
+  - Names that already fit the template keep their digits, so random names stay stable between runs
+  - Add parameter **KeepNamePattern**: devices whose current name matches one of these patterns (`*` as wildcard, `%GROUPTAG%` for the group tag of the device) keep their name
+  - Change the default of **SerialTruncation** to keep the start of the serial number; scheduled runs without an explicit value can produce different names, so run a dry run first
+
+## 2026-11-25
+
+- Add new runbook category **Agent Identity** in Org for Microsoft Entra Agent ID identities and blueprints
+  - All runbooks require `RealmJoin.RunbookHelper` 0.8.10 and `Microsoft.Graph.Authentication` 2.41.2; the required Graph permissions are listed in the `.permissions.json` file next to each runbook
+  - The report runbooks can optionally send the report by email (sender from `RJReport.EmailSender`, branding from the `RJReport.Branding.*` settings)
+- Add **Add Or Remove Sponsor Owner** Runbook in Org/Agent Identity
+  - Adds or removes sponsors or owners on agent identities and blueprints
+  - Revalidates the target and every directory object and enforces the allowed object types for owners and sponsors
+- Add **Create Blueprint** Runbook in Org/Agent Identity
+  - Creates an agent identity blueprint and its blueprint principal; sponsors are mandatory
+  - Optional owners, manager applications, tags and description are validated before they are added
+- Add **Create Identity** Runbook in Org/Agent Identity
+  - Creates an agent identity from an existing blueprint with mandatory sponsors and optional owners
+  - Retries only throttling and recognized directory propagation failures
+- Add **Report CA Targets (Scheduled)** Runbook in Org/Agent Identity (v1.0.1)
+  - Lists which Conditional Access policies include or exclude agent identities and blueprint principals
+  - Reports filters and unknown selectors as Unknown instead of evaluating them; does not infer effective protection or OBO coverage
+- Add **Report Inventory (Scheduled)** Runbook in Org/Agent Identity (v1.0.2)
+  - Inventories agent identities, blueprints, blueprint principals and agent users with sponsors, owners, tags, manager applications and state
+  - Warns when app-only creation approaches the documented limit of 250 identities per blueprint
+- Add **Report Signins (Scheduled)** Runbook in Org/Agent Identity (v1.0.2)
+  - Reports retained agent identity sign-in events for an explicit UTC time window, summarized by result, resource and identity
+- Add **Report Sponsors (Scheduled)** Runbook in Org/Agent Identity (v1.0.2)
+  - Reports agent identities and blueprints with missing, disabled, deleted or guest sponsors; lookup failures stay Unknown
+- Add **Transfer Sponsorships** Runbook in Org/Agent Identity
+  - Finds the agent identity and blueprint sponsorships held by a user and reports them by default
+  - Execute mode requires explicit confirmation, adds the new sponsor before removing the old one, enforces a cap and is idempotent
+- Add **Cleanup Duplicate Intune Devices (Scheduled)** Runbook in Org/Devices (v1.0.0)
+  - Finds Intune devices that share a serial number and deletes the older records, keeping the one that synced most recently
+  - Deletes only the Intune record; the Entra ID device and the Autopilot registration stay
+  - Skips records it cannot clearly identify as older, such as ties, a newest record that has not synced yet, or records with different manufacturers, models or platforms, and lists them with the reason
+  - Limits the check by platform, device name prefix and included or excluded serial numbers, and deletes a record only after a minimum number of days without sync
+  - Runs in WhatIf mode by default and deletes nothing when more devices would be removed than the configured maximum
+  - The report can be sent by email or provided as a download link, as CSV, Excel or both
+
+## 2026-11-23
+- Update **Delegate Send As Runbook** in User/Mail
+  - Add support for granting or removing Exchange Online Send As for multiple delegates in a single run via a multi user picker. The picker returns user principal names, so selected delegates are readable in the runbook log from the first line on.
+  - Skip delegates without a mailbox instead of aborting the run, and treat already-granted or already-absent delegations as no-ops.
+  - Print a per-delegate summary of changed, unchanged, failed, and skipped delegations; the run reports a failure if any delegate could not be processed, so a partial success is visible instead of being reported as a clean run. 
+
+## 2026-11-18
+
+- Update **Disable Auto Approve Driver Updates** Runbook in Org/Devices
+  - Add Parameter Category to differentiate between Recommended or Other Drivers
+
 ## 2026-11-17
 
 - Add **Report SharePoint Retention Storage (Scheduled)** Runbook in Org/Collab (v1.0.0)

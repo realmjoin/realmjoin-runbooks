@@ -41,7 +41,15 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  | Mail | Enable Or Disable External Mail | Allow or block external senders for this Microsoft 365 group |
 |  |  | Show Or Hide In Address Book | Show or hide this group in the address book |
 |  | Teams | Archive Team | Archive the team of this group |
-| Organization | Applications | Add Application Registration | Create an application registration in Entra ID |
+| Organization | Agent-Identity | Add Or Remove Sponsor Owner | Add or remove sponsors or owners on agent identities and blueprints |
+|  |  | Create Blueprint | Create an Entra agent identity blueprint and its principal |
+|  |  | Create Identity | Create an Entra agent identity from a blueprint |
+|  |  | Report CA Targets (Scheduled) | Report Conditional Access targeting of Entra agent identities |
+|  |  | Report Inventory (Scheduled) | Inventory Entra agent identities, blueprints and agent users |
+|  |  | Report Signins (Scheduled) | Report retained Entra agent identity sign-in events |
+|  |  | Report Sponsors (Scheduled) | Report missing, disabled or guest sponsors of agent identities |
+|  |  | Transfer Sponsorships | Transfer direct agent identity and blueprint sponsorships |
+|  | Applications | Add Application Registration | Create an application registration in Entra ID |
 |  |  | Add GSA Application Registration | Create a Global Secure Access application with its access group |
 |  |  | Delete Application Registration | Delete an application registration and its service principal |
 |  |  | Delete GSA Application Registration | Delete a Global Secure Access application and its access group |
@@ -59,6 +67,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Add Device Via Corporate Identifier | Register a device in Intune by its corporate identifier |
 |  |  | Auto Approve Driver Updates (Scheduled) | Approve pending driver updates in Intune driver update policies |
 |  |  | Cleanup Autopilot Devices (Scheduled) | Remove orphaned and never-enrolled Autopilot registrations |
+|  |  | Cleanup Duplicate Intune Devices (Scheduled) | Remove duplicate Intune devices, keeping the most recently synced |
 |  |  | Create Endpoint Analytics Baseline | Create an Endpoint Analytics baseline with a naming schema |
 |  |  | Dedup Device Names (Scheduled) | Rename Intune devices that share a display name |
 |  |  | Delete Stale Devices (Scheduled) | Delete Intune devices that have been inactive for too long |
@@ -67,7 +76,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Notify Users About Low Diskspace (Scheduled) | Email users whose devices are running out of disk space |
 |  |  | Notify Users About Stale Devices (Scheduled) | Email users about devices they have not used for a while |
 |  |  | Outphase Devices | Wipe and clean up several devices at once |
-|  |  | Rename Devices By Group Tag (Scheduled) | Name Autopilot devices after their group tag and serial number |
+|  |  | Rename Devices By Group Tag (Scheduled) | Name Autopilot devices by group tag and serial number or random digits |
 |  |  | Report Devices Low Diskspace (Scheduled) | Report devices that are running out of disk space |
 |  |  | Report Devices Without Primary User (Scheduled) | Report Intune devices without a primary user |
 |  |  | Report Primary User Mismatch (Scheduled) | Compare primary users and logons between Intune and RealmJoin |
@@ -163,7 +172,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Assign OWA Mailbox Policy | Assign an Outlook on the web policy to this user's mailbox |
 |  |  | Convert To Shared Mailbox | Convert this user's mailbox to a shared mailbox or back |
 |  |  | Delegate Full Access | Grant or remove full access to this user's mailbox |
-|  |  | Delegate Send As | Grant or remove Send As permission on this user's mailbox |
+|  |  | Delegate Send As | Grant or revoke Exchange SendAs permission on a mailbox for one or more delegates |
 |  |  | Delegate Send On Behalf | Grant or remove Send on Behalf permission on this user's mailbox |
 |  |  | Hide Or Unhide In Addressbook | Hide this user's mailbox in the address book or show it |
 |  |  | List Mailbox Permissions | List who has access to this user's mailbox |
