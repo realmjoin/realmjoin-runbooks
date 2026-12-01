@@ -7,6 +7,11 @@
   - Names that already fit the template keep their digits, so random names stay stable between runs
   - Add parameter **KeepNamePattern**: devices whose current name matches one of these patterns (`*` as wildcard, `%GROUPTAG%` for the group tag of the device) keep their name
   - Change the default of **SerialTruncation** to keep the start of the serial number; scheduled runs without an explicit value can produce different names, so run a dry run first
+- Add **List SharePoint SiteCollections** Runbook in Org/Collab (v1.0.0)
+  - Lists all site collections of the tenant with Get-PnPTenantSite: all sites, SharePoint sites only or OneDrives only; nothing is changed
+  - Shows the most important properties in the Output Data tab, grouped into General, Sharing, Access and security, and Storage and versioning
+  - Offers all properties of every site as a CSV download link; all storage values are converted to GB
+  - Add option to read every site individually, which fills owner email, sensitivity label and subsite count; slow in large tenants, off by default
 - Add **Get SharePoint Tenant Settings** Runbook in Org/Collab (v1.0.0)
   - Lists all SharePoint and OneDrive tenant settings with Get-PnPTenant; nothing is changed
   - Groups the settings into General, Sharing, Access and security, Information protection, Storage and versioning, OneDrive and sync, Copilot and AI, and Features and display
