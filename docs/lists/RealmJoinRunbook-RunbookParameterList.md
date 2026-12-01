@@ -1487,12 +1487,13 @@ Wipe and clean up several devices at once
 <a name='organization-devices-rename-devices-by-group-tag-scheduled'></a>
 
 ### Rename Devices By Group Tag (Scheduled)
-Name Autopilot devices after their group tag and serial number
+Name Autopilot devices by group tag and serial number or random digits
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
-| NameTemplate |  | String | Pattern of the computer name. %GROUPTAG% is replaced by the Autopilot group tag and %SERIAL% by the serial number; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement. |
-| SerialTruncation |  | String | Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. Keeping the end matches what Autopilot itself does with %SERIAL%. |
+| NameTemplate |  | String | Pattern of the computer name. %GROUPTAG% is replaced by the group tag, %SERIAL% by the serial number and %RAND:3% by three random digits; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement. |
+| SerialTruncation |  | String | Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. |
+| KeepNamePattern |  | String | Devices whose current name matches one of these comma-separated patterns keep it; %GROUPTAG% is the group tag of the device and * matches any characters, for example %GROUPTAG%NB*. Leave empty to rename every name that does not fit the template. |
 | GroupTagFilter |  | String | Only devices with one of these Autopilot group tags, separated by commas; SITE1* matches every tag that starts with SITE1. Leave empty for all devices that have a group tag. |
 | GroupTagExcludeFilter |  | String | Devices with one of these Autopilot group tags are left alone, separated by commas; KIOSK* matches every tag that starts with KIOSK. Applied after the group tag filter. Leave empty to exclude nothing. |
 | RenameEnrolledDevices |  | Boolean | Also rename devices that are already enrolled in Intune. When off, only the Autopilot record is updated and the name is applied at the next Autopilot deployment. |
