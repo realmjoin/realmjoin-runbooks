@@ -1,15 +1,18 @@
 <#
     .SYNOPSIS
-    Name Autopilot devices after their group tag and serial number
+    Name Autopilot devices by group tag and serial number or random digits
 
     .DESCRIPTION
-    Builds the computer name of every Windows Autopilot device from a template of group tag and serial number, for example SITE01-7ABCD12. The name goes into the Autopilot record for the next Autopilot deployment. Enrolled devices whose Intune name differs are renamed through Intune and take the new name after a restart. Hybrid joined and personal devices are only reported. A dry run lists all changes without writing anything.
+    Builds the computer name of every Autopilot device from a template of group tag and serial number or random digits, for example SITE01-7ABCD12. The new name goes into the Autopilot record for the next deployment, and enrolled devices are renamed through Intune and take it after a restart. Names that fit the template or a keep pattern stay. Hybrid joined and personal devices are only reported. A dry run lists all changes without writing anything.
 
     .PARAMETER NameTemplate
-    Pattern of the computer name. %GROUPTAG% is replaced by the Autopilot group tag and %SERIAL% by the serial number; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement.
+    Pattern of the computer name. %GROUPTAG% is replaced by the group tag, %SERIAL% by the serial number and %RAND:3% by three random digits; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement.
 
     .PARAMETER SerialTruncation
-    Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. Keeping the end matches what Autopilot itself does with %SERIAL%.
+    Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened.
+
+    .PARAMETER KeepNamePattern
+    Devices whose current name matches one of these comma-separated patterns keep it; %GROUPTAG% is the group tag of the device and * matches any characters, for example %GROUPTAG%NB*. Leave empty to rename every name that does not fit the template.
 
     .PARAMETER GroupTagFilter
     Only devices with one of these Autopilot group tags, separated by commas; SITE1* matches every tag that starts with SITE1. Leave empty for all devices that have a group tag.
@@ -42,15 +45,16 @@
                         {
                             "Display": "Keep the end of the serial number",
                             "ParameterValue": "KeepEnd",
-                            "Parameters": {}
                         },
                         {
                             "Display": "Keep the start of the serial number",
                             "ParameterValue": "KeepStart",
-                            "Parameters": {}
                         }
                     ]
                 }
+            },
+            "KeepNamePattern": {
+                "DisplayName": "Keep names matching"
             },
             "GroupTagFilter": {
                 "DisplayName": "Group tag filter"
@@ -83,7 +87,10 @@ param(
 
     [Parameter(Mandatory = $false)]
     [ValidateSet("KeepEnd", "KeepStart")]
-    [string]$SerialTruncation = "KeepEnd",
+    [string]$SerialTruncation = "KeepStart",
+
+    [Parameter(Mandatory = $false)]
+    [string]$KeepNamePattern = "",
 
     [Parameter(Mandatory = $false)]
     [string]$GroupTagFilter = "",
@@ -191,27 +198,40 @@ function Test-NameTemplate {
         throw "NameTemplate must not be empty. Example: %GROUPTAG%-%SERIAL%"
     }
     $serialCount = [regex]::Matches($Template, '%SERIAL%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase).Count
+    $randMatches = [regex]::Matches($Template, '%RAND:(\d+)%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
     $tagCount = [regex]::Matches($Template, '%(GROUPTAG|ORDERID)%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase).Count
-    if ($serialCount -ne 1) {
-        throw "NameTemplate '$Template' must contain %SERIAL% exactly once. Without the serial number every device of a location would get the same name."
+    if ($serialCount -gt 1 -or $randMatches.Count -gt 1 -or ($serialCount + $randMatches.Count) -eq 0) {
+        throw "NameTemplate '$Template' must contain %SERIAL% or %RAND:x% (x random digits), each at most once. Without one of them every device of a location would get the same name."
     }
     if ($tagCount -ne 1) {
         throw "NameTemplate '$Template' must contain %GROUPTAG% (or %ORDERID%) exactly once."
     }
-    $literal = $Template -ireplace '%(SERIAL|GROUPTAG|ORDERID)%', ''
+    $randLength = 0
+    if ($randMatches.Count -eq 1) {
+        if ($randMatches[0].Groups[1].Value.Length -gt 2) {
+            throw "NameTemplate '$Template' asks for more random digits than fit into a computer name. A name has at most 15 characters, for example %RAND:3%."
+        }
+        $randLength = [int]$randMatches[0].Groups[1].Value
+        if ($randLength -lt 1) {
+            throw "NameTemplate '$Template' asks for 0 random digits. Use at least one digit, for example %RAND:3%."
+        }
+    }
+    $literal = $Template -ireplace '%(SERIAL|GROUPTAG|ORDERID|RAND:\d+)%', ''
     if ($literal.Contains('%')) {
-        throw "NameTemplate '$Template' contains an unknown placeholder. Supported placeholders are %GROUPTAG% (or %ORDERID%) and %SERIAL%."
+        throw "NameTemplate '$Template' contains an unknown placeholder. Supported placeholders are %GROUPTAG% (or %ORDERID%), %SERIAL% and %RAND:x%."
     }
     if ($literal -notmatch '^[A-Za-z0-9-]*$') {
         throw "NameTemplate '$Template' contains characters that are not allowed in a computer name. Use letters, digits and hyphens only."
     }
-    if ($literal.Length -ge 15) {
-        throw "NameTemplate '$Template' leaves no room for group tag and serial number. The fixed text must be shorter than 15 characters."
+    if ($literal.Length + $randLength -ge 15) {
+        throw "NameTemplate '$Template' leaves no room for the group tag. The fixed text and the random digits together must be shorter than 15 characters."
     }
 }
 
 # Builds the expected name for one Autopilot record. Only the serial number is shortened when the
-# name would exceed 15 characters; template text and group tag are never cut.
+# name would exceed 15 characters; template text, group tag and random digits are never cut.
+# With %RAND:x% the digits are not drawn here: the result describes the name as NamePrefix + x digits +
+# NameSuffix, and NamePattern matches every name that fits it. Name then shows the digits as '#'.
 function Get-DeviceNameFromTemplate {
     param(
         [string]$Template,
@@ -224,6 +244,11 @@ function Get-DeviceNameFromTemplate {
         IsValid         = $false
         Reason          = ""
         SerialTruncated = $false
+        GroupTagPart    = ""
+        RandomLength    = 0
+        NamePrefix      = ""
+        NameSuffix      = ""
+        NamePattern     = ""
     }
 
     $tag = Get-SanitizedNamePart -Value $GroupTag
@@ -231,21 +256,33 @@ function Get-DeviceNameFromTemplate {
         $result.Reason = "GroupTagUnusable"
         return $result
     }
-    $serial = Get-SanitizedNamePart -Value $SerialNumber
-    if ($serial -eq "") {
-        $result.Reason = "SerialUnusable"
-        return $result
+    $result.GroupTagPart = $tag
+
+    $hasSerial = $Template -imatch '%SERIAL%'
+    $randMatch = [regex]::Match($Template, '%RAND:(\d+)%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($randMatch.Success) {
+        $result.RandomLength = [int]$randMatch.Groups[1].Value
+    }
+
+    $serial = ""
+    if ($hasSerial) {
+        $serial = Get-SanitizedNamePart -Value $SerialNumber
+        if ($serial -eq "") {
+            $result.Reason = "SerialUnusable"
+            return $result
+        }
     }
 
     $withTag = $Template -ireplace '%(GROUPTAG|ORDERID)%', $tag
-    $fixedPart = $withTag -ireplace '%SERIAL%', ''
-    $room = 15 - $fixedPart.Length
-    if ($room -le 0) {
+    $fixedPart = $withTag -ireplace '%(SERIAL|RAND:\d+)%', ''
+    $room = 15 - $fixedPart.Length - $result.RandomLength
+    # A template with %SERIAL% needs room for at least one serial character; without it the name may fill all 15.
+    if ($room -lt 0 -or ($hasSerial -and $room -eq 0)) {
         $result.Reason = "NameTooLong"
         return $result
     }
 
-    if ($serial.Length -gt $room) {
+    if ($hasSerial -and $serial.Length -gt $room) {
         if ($SerialTruncation -eq "KeepStart") {
             $serial = $serial.Substring(0, $room)
         }
@@ -263,13 +300,78 @@ function Get-DeviceNameFromTemplate {
     }
 
     $name = $withTag -ireplace '%SERIAL%', $serial
-    $result.Name = $name
-    if (-not (Test-ComputerName -Name $name)) {
+    $nameToCheck = $name
+    if ($result.RandomLength -gt 0) {
+        $parts = [regex]::Split($name, '%RAND:\d+%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+        $result.NamePrefix = $parts[0]
+        $result.NameSuffix = $parts[1]
+        $result.Name = $parts[0] + ('#' * $result.RandomLength) + $parts[1]
+        $result.NamePattern = '^' + [regex]::Escape($parts[0]) + '[0-9]{' + $result.RandomLength + '}' + [regex]::Escape($parts[1]) + '$'
+        # Any digits give the same verdict (letters, hyphens and "digits only" do not depend on which digits).
+        $nameToCheck = $parts[0] + ('0' * $result.RandomLength) + $parts[1]
+    }
+    else {
+        $result.Name = $name
+        $result.NamePattern = '^' + [regex]::Escape($name) + '$'
+    }
+    if (-not (Test-ComputerName -Name $nameToCheck)) {
         $result.Reason = "NameInvalid"
         return $result
     }
     $result.IsValid = $true
     return $result
+}
+
+# Keep patterns: a device whose current name matches one of them keeps it. %GROUPTAG% (or %ORDERID%)
+# stands for the cleaned group tag of the device and '*' for any characters; the comparison is
+# case-insensitive and covers the whole name.
+function Test-KeepNamePattern {
+    param(
+        [string]$Name,
+        [string]$GroupTag,
+        [string[]]$Patterns
+    )
+    if ([string]::IsNullOrWhiteSpace($Name) -or $null -eq $Patterns -or $Patterns.Count -eq 0) { return $false }
+    foreach ($pattern in $Patterns) {
+        # Without a usable group tag a pattern with %GROUPTAG% would shrink to its fixed text; it never matches.
+        if ($GroupTag -eq "" -and $pattern -imatch '%(GROUPTAG|ORDERID)%') { continue }
+        if ($Name -like ($pattern -ireplace '%(GROUPTAG|ORDERID)%', $GroupTag)) {
+            return $true
+        }
+    }
+    return $false
+}
+
+# Draws a name for a %RAND:x% template that no Intune device, no Autopilot record and no device handled
+# earlier in this run carries. Returns "" when every number is taken.
+function New-RandomDeviceName {
+    param(
+        [string]$Prefix,
+        [string]$Suffix,
+        [int]$Length,
+        [System.Collections.Generic.HashSet[string]]$NamesTaken
+    )
+    for ($attempt = 0; $attempt -lt 50; $attempt++) {
+        $digits = -join (1..$Length | ForEach-Object { Get-Random -Maximum 10 })
+        $candidate = $Prefix + $digits + $Suffix
+        if (-not $NamesTaken.Contains($candidate)) {
+            return $candidate
+        }
+    }
+    # Nearly every number is taken: list the free ones instead of guessing (only feasible up to 4 digits).
+    if ($Length -le 4) {
+        $freeNames = [System.Collections.Generic.List[string]]::new()
+        for ($number = 0; $number -lt [math]::Pow(10, $Length); $number++) {
+            $candidate = $Prefix + $number.ToString("D$Length") + $Suffix
+            if (-not $NamesTaken.Contains($candidate)) {
+                $freeNames.Add($candidate)
+            }
+        }
+        if ($freeNames.Count -gt 0) {
+            return ($freeNames | Get-Random)
+        }
+    }
+    return ""
 }
 
 # Classifies a processed device for the Output Data tables: Changed (at least one write, planned,
@@ -325,11 +427,12 @@ function Invoke-GraphWriteRequest {
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.0"
+$Version = "1.1.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "NameTemplate: $NameTemplate" -Verbose
 Write-RjRbLog -Message "SerialTruncation: $SerialTruncation" -Verbose
+Write-RjRbLog -Message "KeepNamePattern: $KeepNamePattern" -Verbose
 Write-RjRbLog -Message "GroupTagFilter: $GroupTagFilter" -Verbose
 Write-RjRbLog -Message "GroupTagExcludeFilter: $GroupTagExcludeFilter" -Verbose
 Write-RjRbLog -Message "RenameEnrolledDevices: $RenameEnrolledDevices" -Verbose
@@ -362,6 +465,14 @@ if ($MaxChangesPerRun -lt 0) {
 
 $groupTagPatterns = @(ConvertTo-FilterList -RawValue $GroupTagFilter)
 $groupTagExcludePatterns = @(ConvertTo-FilterList -RawValue $GroupTagExcludeFilter)
+$keepNamePatterns = @(ConvertTo-FilterList -RawValue $KeepNamePattern)
+foreach ($pattern in $keepNamePatterns) {
+    $patternText = $pattern -ireplace '%(GROUPTAG|ORDERID)%', ''
+    if ($patternText -notmatch '^[A-Za-z0-9*-]*$') {
+        Write-Error "KeepNamePattern entry '$pattern' contains characters that cannot occur in a computer name. Use letters, digits, hyphens, * as wildcard and %GROUPTAG% for the group tag of the device, for example %GROUPTAG%LTP*." -ErrorAction Continue
+        throw "Invalid parameter: KeepNamePattern"
+    }
+}
 
 if ($WhatIfMode) {
     Write-Output "Mode: dry run - nothing is written, changes are only reported"
@@ -375,6 +486,12 @@ if ($SerialTruncation -eq "KeepStart") {
 }
 else {
     Write-Output "Serial truncation: keep the end of the serial number"
+}
+if ($keepNamePatterns.Count -gt 0) {
+    Write-Output "Keep names matching: $($keepNamePatterns -join ', ')"
+}
+else {
+    Write-Output "Keep names matching: none"
 }
 if ($groupTagPatterns.Count -gt 0) {
     Write-Output "Group tag filter: $($groupTagPatterns -join ', ')"
@@ -539,6 +656,17 @@ Write-Output "Autopilot devices in scope: $($inScope.Count)"
 Write-RjRbLog -Message "Scope: $($inScope.Count) in scope, $noGroupTagCount without group tag, $filteredOutCount excluded by filter, $excludedByListCount excluded by the exclude list." -Verbose
 
 # --- Build the expected name for every device in scope ---
+# Every name an Intune device or Autopilot record carries is taken; random names are drawn from the rest.
+$namesTaken = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($nameInUse in $namesInUse.Keys) {
+    [void]$namesTaken.Add($nameInUse)
+}
+foreach ($ap in $autopilotDevices) {
+    if (-not [string]::IsNullOrWhiteSpace([string]$ap.displayName)) {
+        [void]$namesTaken.Add([string]$ap.displayName)
+    }
+}
+
 $results = [System.Collections.Generic.List[object]]::new()
 foreach ($ap in $inScope) {
     $nameResult = Get-DeviceNameFromTemplate -Template $NameTemplate -GroupTag ([string]$ap.groupTag) -SerialNumber ([string]$ap.serialNumber) -SerialTruncation $SerialTruncation
@@ -555,21 +683,121 @@ foreach ($ap in $inScope) {
         $managedDeviceId = [string]$ap.managedDeviceId
     }
 
+    # Resolve the Intune record: by Entra device id first, by the Autopilot managedDeviceId as fallback
+    # (hybrid deployments point the Autopilot record at the pre-created Entra object).
+    $intuneDevice = $null
+    if ($aadId -ne "" -and $intuneByAadId.ContainsKey($aadId)) {
+        $intuneDevice = $intuneByAadId[$aadId]
+    }
+    elseif ($managedDeviceId -ne "" -and $intuneById.ContainsKey($managedDeviceId)) {
+        $intuneDevice = $intuneById[$managedDeviceId]
+    }
+
+    # A current name that already fits the template (with any digits in the random part) or a keep
+    # pattern stays, the Intune name checked before the Autopilot name. This keeps random names stable
+    # between runs and existing names intact after a template change. A keep pattern applies even when no
+    # valid name can be built from the template. Without %RAND:x% and keep patterns the result is always
+    # the name built from the template, as before.
+    $expectedName = $nameResult.Name
+    $isValid = $nameResult.IsValid
+    $reason = $nameResult.Reason
+    $keptBy = ""
+    $keptFromIntune = $false
+    $currentNames = [System.Collections.Generic.List[object]]::new()
+    if ($null -ne $intuneDevice) {
+        $currentNames.Add(@{ Name = [string]$intuneDevice.deviceName; FromIntune = $true })
+    }
+    $currentNames.Add(@{ Name = [string]$ap.displayName; FromIntune = $false })
+    foreach ($currentName in $currentNames) {
+        $candidate = $currentName['Name']
+        if ([string]::IsNullOrWhiteSpace($candidate)) { continue }
+        if ($nameResult.IsValid -and $candidate -match $nameResult.NamePattern) {
+            # Template casing wins over the casing of the current name, as with the exact comparison.
+            if ($nameResult.RandomLength -gt 0) {
+                $expectedName = $nameResult.NamePrefix + $candidate.Substring($nameResult.NamePrefix.Length, $nameResult.RandomLength) + $nameResult.NameSuffix
+            }
+            else {
+                $expectedName = $nameResult.Name
+            }
+            $keptBy = "Template"
+        }
+        elseif ((Test-KeepNamePattern -Name $candidate -GroupTag $nameResult.GroupTagPart -Patterns $keepNamePatterns) -and (Test-ComputerName -Name $candidate)) {
+            $expectedName = $candidate
+            $keptBy = "KeepPattern"
+            $isValid = $true
+            $reason = ""
+        }
+        if ($keptBy -ne "") {
+            $keptFromIntune = $currentName['FromIntune']
+            break
+        }
+    }
+
     $results.Add([PSCustomObject]@{
             SerialNumber    = [string]$ap.serialNumber
             GroupTag        = ([string]$ap.groupTag).Trim()
-            ExpectedName    = $nameResult.Name
+            ExpectedName    = $expectedName
             IntuneName      = ""
             AutopilotName   = [string]$ap.displayName
             IntuneAction    = ""
             AutopilotAction = ""
-            Reason          = $nameResult.Reason
+            Reason          = $reason
             AutopilotId     = [string]$ap.id
             AadDeviceId     = $aadId
             ManagedDeviceId = $managedDeviceId
-            IsValid         = $nameResult.IsValid
+            IsValid         = $isValid
             SerialTruncated = $nameResult.SerialTruncated
+            IntuneDevice    = $intuneDevice
+            NameResult      = $nameResult
+            KeptBy          = $keptBy
+            KeptFromIntune  = $keptFromIntune
         })
+}
+
+# --- A kept name stays with one device only ---
+# Two devices can fit the template with the same name, for example when a deployment profile with
+# %RAND:x% drew the same digits twice. The device that carries the name in Intune keeps it (otherwise the
+# first in scope order) and the others get a new name below. A name protected by a keep pattern is never
+# taken away: it wins over a template fit, and duplicates among protected names are skipped as a collision.
+$keptGroups = @($results | Where-Object { $_.KeptBy -ne "" } | Group-Object -Property ExpectedName | Where-Object { $_.Count -gt 1 })
+foreach ($group in $keptGroups) {
+    $holder = $null
+    foreach ($entry in $group.Group) {
+        if ($entry.KeptBy -eq "KeepPattern") { $holder = $entry; break }
+    }
+    if ($null -eq $holder) {
+        foreach ($entry in $group.Group) {
+            if ($entry.KeptFromIntune) { $holder = $entry; break }
+        }
+    }
+    if ($null -eq $holder) {
+        $holder = $group.Group[0]
+    }
+    foreach ($entry in $group.Group) {
+        if ($entry.KeptBy -eq "Template" -and -not [object]::ReferenceEquals($entry, $holder)) {
+            $entry.KeptBy = ""
+            $entry.ExpectedName = $entry.NameResult.Name
+        }
+    }
+}
+
+# --- Draw random digits for every device that has no name to keep ---
+$keptNameCount = 0
+foreach ($entry in $results) {
+    if ($entry.KeptBy -eq "KeepPattern") {
+        $keptNameCount++
+        continue
+    }
+    if (-not $entry.IsValid -or $entry.KeptBy -ne "" -or $entry.NameResult.RandomLength -eq 0) { continue }
+    $randomName = New-RandomDeviceName -Prefix $entry.NameResult.NamePrefix -Suffix $entry.NameResult.NameSuffix -Length $entry.NameResult.RandomLength -NamesTaken $namesTaken
+    if ($randomName -eq "") {
+        $entry.IsValid = $false
+        $entry.Reason = "NoFreeName"
+    }
+    else {
+        $entry.ExpectedName = $randomName
+        [void]$namesTaken.Add($randomName)
+    }
 }
 
 # --- Collision check: two records that would end up with the same name are both skipped ---
@@ -618,16 +846,7 @@ foreach ($entry in $results) {
     }
 
     $expected = $entry.ExpectedName
-
-    # Resolve the Intune record: by Entra device id first, by the Autopilot managedDeviceId as fallback
-    # (hybrid deployments point the Autopilot record at the pre-created Entra object).
-    $intuneDevice = $null
-    if ($entry.AadDeviceId -ne "" -and $intuneByAadId.ContainsKey($entry.AadDeviceId)) {
-        $intuneDevice = $intuneByAadId[$entry.AadDeviceId]
-    }
-    elseif ($entry.ManagedDeviceId -ne "" -and $intuneById.ContainsKey($entry.ManagedDeviceId)) {
-        $intuneDevice = $intuneById[$entry.ManagedDeviceId]
-    }
+    $intuneDevice = $entry.IntuneDevice
 
     # Intune decision (string comparisons are case-insensitive)
     if ($null -eq $intuneDevice) {
@@ -774,6 +993,9 @@ Write-Output "Summary"
 Write-Output "---------------------"
 Write-Output "Autopilot devices total: $($autopilotDevices.Count)"
 Write-Output "Autopilot devices in scope: $($results.Count)"
+if ($keepNamePatterns.Count -gt 0) {
+    Write-Output "Devices that keep their current name (keep pattern): $keptNameCount"
+}
 Write-Output "Devices with nothing to write: $noChangeCount"
 Write-Output "Devices not enrolled in Intune (Autopilot record only): $notEnrolledCount"
 if ($WhatIfMode) {
@@ -789,7 +1011,7 @@ Write-Output "Skipped Intune rename, renaming enrolled devices is off: $renameDi
 Write-Output "Skipped Intune rename, not corporate-owned: $notCompanyOwnedCount"
 Write-Output "Skipped Intune rename, hybrid joined or Entra registered: $notEntraJoinedCount"
 Write-Output "Skipped Intune rename, name in use by another device: $nameInUseCount"
-Write-Output "Skipped, no valid name (unusable values, too long, invalid, collision): $invalidNameCount"
+Write-Output "Skipped, no valid name (unusable values, too long, invalid, collision, no free random name): $invalidNameCount"
 Write-Output "Not processed, change limit reached: $limitReachedCount"
 Write-Output "Failed writes: $failedCount"
 Write-RjRbLog -Message "Run complete. Changed devices: $changedDeviceCount, renames queued: $renameQueuedCount, Autopilot updated: $autopilotUpdatedCount, failed: $failedCount, dry run: $WhatIfMode." -Verbose
@@ -826,6 +1048,9 @@ $summaryValues = [ordered]@{
     "Skipped, no valid name"                                   = $invalidNameCount
     "Not processed, change limit reached"                      = $limitReachedCount
     "Failed writes"                                            = $failedCount
+}
+if ($keepNamePatterns.Count -gt 0) {
+    $summaryValues["Keep their current name (keep pattern)"] = $keptNameCount
 }
 if ($WhatIfMode) {
     $summaryValues["Devices that would change"] = $changedDeviceCount

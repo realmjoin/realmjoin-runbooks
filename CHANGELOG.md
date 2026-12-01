@@ -1,5 +1,13 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-01
+
+- Update **Rename Devices By Group Tag (Scheduled)** Runbook in Org/Devices (v1.1.0)
+  - Add placeholder `%RAND:x%` to the name template as an alternative to `%SERIAL%`, for example `%GROUPTAG%-%RAND:3%`; random names avoid every name already used in Intune or Autopilot
+  - Names that already fit the template keep their digits, so random names stay stable between runs
+  - Add parameter **KeepNamePattern**: devices whose current name matches one of these patterns (`*` as wildcard, `%GROUPTAG%` for the group tag of the device) keep their name
+  - Change the default of **SerialTruncation** to keep the start of the serial number; scheduled runs without an explicit value can produce different names, so run a dry run first
+
 ## 2026-11-25
 
 - Add new runbook category **Agent Identity** in Org for Microsoft Entra Agent ID identities and blueprints
