@@ -7,6 +7,10 @@
   - Names that already fit the template keep their digits, so random names stay stable between runs
   - Add parameter **KeepNamePattern**: devices whose current name matches one of these patterns (`*` as wildcard, `%GROUPTAG%` for the group tag of the device) keep their name
   - Change the default of **SerialTruncation** to keep the start of the serial number; scheduled runs without an explicit value can produce different names, so run a dry run first
+- Update **Report SharePoint Tenant Storage (Scheduled)** Runbook in Org/Collab (v1.6.0)
+  - Lists active and archived (Microsoft 365 Archive) site collections separately, because archived sites do not count against the tenant storage quota
+  - Shows the archived storage and the combined active and archived storage in the run output, the Output Data tab and the alert email
+  - **TopSiteCount** now applies separately to active and archived sites
 - Add **List SharePoint SiteCollections** Runbook in Org/Collab (v1.0.0)
   - Lists all site collections of the tenant with Get-PnPTenantSite: all sites, SharePoint sites only or OneDrives only; nothing is changed
   - Shows the most important properties in the Output Data tab, grouped into General, Sharing, Access and security, and Storage and versioning
