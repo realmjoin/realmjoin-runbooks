@@ -106,10 +106,17 @@ Apart from the following runbook descriptions, further content such as runbook o
   - [Collab](docs/org/README.md#org-collab)
 
     - [Check Onedrive Status](docs/org/collab/check-onedrive-status.md)
+    - [Fix Sharepoint User Id Mismatch](docs/org/collab/fix-sharepoint-user-id-mismatch.md)
+    - [Get Sharepoint Sitecollection Settings](docs/org/collab/get-sharepoint-sitecollection-settings.md)
+    - [Get Sharepoint Tenant Settings](docs/org/collab/get-sharepoint-tenant-settings.md)
     - [List Sharepoint Sitecollection Permission](docs/org/collab/list-sharepoint-sitecollection-permission.md)
+    - [List Sharepoint Sitecollections](docs/org/collab/list-sharepoint-sitecollections.md)
+    - [Remove Inactive Guests From Sharepoint (Scheduled)](docs/org/collab/remove-inactive-guests-from-sharepoint_scheduled.md)
     - [Report Shared Channel Members (Scheduled)](docs/org/collab/report-shared-channel-members_scheduled.md)
+    - [Report Sharepoint Retention Storage (Scheduled)](docs/org/collab/report-sharepoint-retention-storage_scheduled.md)
     - [Report Sharepoint Tenant Storage (Scheduled)](docs/org/collab/report-sharepoint-tenant-storage_scheduled.md)
     - [Report Teams Channels (Scheduled)](docs/org/collab/report-teams-channels_scheduled.md)
+    - [Set Sharepoint Sitecollection Settings](docs/org/collab/set-sharepoint-sitecollection-settings.md)
   - [Devices](docs/org/README.md#org-devices)
 
     - [Add Autopilot Device](docs/org/devices/add-autopilot-device.md)
@@ -197,6 +204,7 @@ Apart from the following runbook descriptions, further content such as runbook o
 
     - [Add Defender Indicator](docs/org/security/add-defender-indicator.md)
     - [Backup Conditional Access Policies](docs/org/security/backup-conditional-access-policies.md)
+    - [Cleanup Inactive Guests (Scheduled)](docs/org/security/cleanup-inactive-guests_scheduled.md)
     - [Find SMS Auth Phone Number](docs/org/security/find-sms-auth-phone-number.md)
     - [List Admin Users](docs/org/security/list-admin-users.md)
     - [List Expiring Role Assignments](docs/org/security/list-expiring-role-assignments.md)

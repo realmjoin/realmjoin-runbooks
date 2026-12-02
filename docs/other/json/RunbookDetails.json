@@ -7573,7 +7573,7 @@
   {
     "RunbookDisplayName": "Check Onedrive Status",
     "RunbookDisplayPath": "Org \\ Collab \\ Check Onedrive Status",
-    "RelativeRunbookPath": "org/collab/check-onedrive-status.ps1",
+    "RelativeRunbookPath": "org/collab/check-OneDrive-status.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
     "SubFolder": "Collab",
@@ -7636,9 +7636,458 @@
     }
   },
   {
+    "RunbookDisplayName": "Fix Sharepoint User Id Mismatch",
+    "RunbookDisplayPath": "Org \\ Collab \\ Fix Sharepoint User Id Mismatch",
+    "RelativeRunbookPath": "org/collab/fix-SharePoint-user-id-mismatch.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "Find and remove SharePoint site user ID mismatches for selected users",
+    "Description": "A site user ID mismatch occurs when a user account is deleted and recreated with the same user principal name. The new account gets a new ID (PUID), but the user information list of every site the old account visited still holds the old ID, which blocks access for the new account. For each selected user the current ID is read from the SharePoint user profile, and every site collection and/or OneDrive in scope is checked for an entry with the same login name but a different ID. Without dry run the stale entries are removed (including the site collection administrator role), so SharePoint adds the user again with the correct ID on the next access. Permissions and SharePoint group memberships are not restored; the groups are listed in the report so they can be granted again. A stale entry on the old OneDrive owned by the user is only reported. Archived, redirect and inaccessible sites are skipped.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingAccentColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "10",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterLink",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "9",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingHeaderImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingTextColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "11",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "10",
+        "description": [
+          {
+            "Text": "Up to this number of users each user is looked up individually per site. Above it all users of a site are loaded once, which is expensive on large sites."
+          }
+        ],
+        "globbing": "false",
+        "name": "BulkLoadThreshold",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "17",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "fix-sharepoint-user-id-mismatch",
+        "description": [
+          {
+            "Text": "Storage container the report files are uploaded to. Set per runbook."
+          }
+        ],
+        "globbing": "false",
+        "name": "ContainerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "13",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Also upload the CSV reports and return download links that expire after a few days."
+          }
+        ],
+        "globbing": "false",
+        "name": "CreateDownloadLink",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "12",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Sender address of the report email. Taken from the tenant setting RJReport.EmailSender."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailFrom",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Send the report to these addresses, separated by commas. Leave empty to send no email."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailTo",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "6",
+        "description": [
+          {
+            "Text": "Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays."
+          }
+        ],
+        "globbing": "false",
+        "name": "LinkExpiryDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "16",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup."
+          }
+        ],
+        "globbing": "false",
+        "name": "ResourceGroupName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "14",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "All",
+        "description": [
+          {
+            "Text": "Which sites are scanned: all site collections and OneDrives, only SharePoint site collections or only OneDrives."
+          }
+        ],
+        "globbing": "false",
+        "name": "Scope",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageAccountName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Users to check. Each user must have a SharePoint user profile, which is created on the first access to SharePoint."
+          }
+        ],
+        "globbing": "false",
+        "name": "UserPrincipalName",
+        "parameterValue": "String[]",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "true",
+        "type": {
+          "name": "String[]"
+        }
+      },
+      {
+        "defaultValue": "True",
+        "description": [
+          {
+            "Text": "Only reports the mismatches without changing anything."
+          }
+        ],
+        "globbing": "false",
+        "name": "WhatIfMode",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      }
+    ],
+    "DocsContent": "## Why this runbook exists\n\nSharePoint keeps an entry for every user in the user information list of each site collection and OneDrive the user has accessed. The entry stores the account's ID (PUID). When a user account is deleted and recreated with the same user principal name, the new account gets a new PUID, but the sites still hold the old one and access fails with a *site user ID mismatch*. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).\n\nFor guests this can be prevented in advance with **Remove Inactive Guests From SharePoint**. This runbook fixes the mismatch after it has occurred, for members and guests.\n\n## How it works\n\n1. The current PUID of each selected user is read from the SharePoint user profile (property `SID`). Users without a profile are skipped and listed in the *Users* table.\n2. Every site in scope is checked for an entry with the same login name but a different PUID.\n3. Without dry run the stale entry is removed with `Remove-PnPUser`. If the entry is a site collection administrator, that role is removed first. SharePoint adds the user again with the correct PUID on the next access.\n\n## What is not restored\n\n- Permissions and SharePoint group memberships of a removed entry are **not** restored. The groups are listed in the *SharePointGroups* column of the report so they can be granted again. Permissions granted directly to the user (outside of a group) are not listed.\n- Site collection administrator roles are not restored; the *IsSiteAdmin* column shows where the user was an administrator.\n\n## Entries that are not removed\n\n- The old OneDrive of the deleted account is owned by the same user principal name. The primary owner cannot be removed, so the entry is reported as *Skipped*. The recreated account gets a new OneDrive.\n- On read-only sites the mismatch is reported but not removed.\n- Sites with lock state *NoAccess*, archived sites and redirect sites are not scanned and are listed in the *Skipped sites* table. Sites whose users cannot be read for other reasons are reported as *ReadFailed*.\n\n## Resource usage\n\n- Every site in scope is visited once. Up to `BulkLoadThreshold` users (default 10) are looked up individually per site; above that, all users of a site are loaded once and matched against all selected users.\n- In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; limit the scope (e.g. *OneDrives only*) or use a Hybrid Runbook Worker for tenants with many thousand sites.\n\n## Recommended first run\n\n1. Run with *Dry run* enabled (default) and a download link or email recipient.\n2. Review the mismatches and note the SharePoint groups that have to be granted again.\n3. Disable the dry run only after the list has been reviewed.\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.\n",
+    "DocsContentEncoded": "IyMgV2h5IHRoaXMgcnVuYm9vayBleGlzdHMKClNoYXJlUG9pbnQga2VlcHMgYW4gZW50cnkgZm9yIGV2ZXJ5IHVzZXIgaW4gdGhlIHVzZXIgaW5mb3JtYXRpb24gbGlzdCBvZiBlYWNoIHNpdGUgY29sbGVjdGlvbiBhbmQgT25lRHJpdmUgdGhlIHVzZXIgaGFzIGFjY2Vzc2VkLiBUaGUgZW50cnkgc3RvcmVzIHRoZSBhY2NvdW50J3MgSUQgKFBVSUQpLiBXaGVuIGEgdXNlciBhY2NvdW50IGlzIGRlbGV0ZWQgYW5kIHJlY3JlYXRlZCB3aXRoIHRoZSBzYW1lIHVzZXIgcHJpbmNpcGFsIG5hbWUsIHRoZSBuZXcgYWNjb3VudCBnZXRzIGEgbmV3IFBVSUQsIGJ1dCB0aGUgc2l0ZXMgc3RpbGwgaG9sZCB0aGUgb2xkIG9uZSBhbmQgYWNjZXNzIGZhaWxzIHdpdGggYSAqc2l0ZSB1c2VyIElEIG1pc21hdGNoKi4gU2VlIFtGaXggc2l0ZSB1c2VyIElEIG1pc21hdGNoIGluIFNoYXJlUG9pbnQgb3IgT25lRHJpdmVdKGh0dHBzOi8vbGVhcm4ubWljcm9zb2Z0LmNvbS9lbi11cy90cm91Ymxlc2hvb3Qvc2hhcmVwb2ludC9zaGFyaW5nLWFuZC1wZXJtaXNzaW9ucy9maXgtc2l0ZS11c2VyLWlkLW1pc21hdGNoKS4KCkZvciBndWVzdHMgdGhpcyBjYW4gYmUgcHJldmVudGVkIGluIGFkdmFuY2Ugd2l0aCAqKlJlbW92ZSBJbmFjdGl2ZSBHdWVzdHMgRnJvbSBTaGFyZVBvaW50KiouIFRoaXMgcnVuYm9vayBmaXhlcyB0aGUgbWlzbWF0Y2ggYWZ0ZXIgaXQgaGFzIG9jY3VycmVkLCBmb3IgbWVtYmVycyBhbmQgZ3Vlc3RzLgoKIyMgSG93IGl0IHdvcmtzCgoxLiBUaGUgY3VycmVudCBQVUlEIG9mIGVhY2ggc2VsZWN0ZWQgdXNlciBpcyByZWFkIGZyb20gdGhlIFNoYXJlUG9pbnQgdXNlciBwcm9maWxlIChwcm9wZXJ0eSBgU0lEYCkuIFVzZXJzIHdpdGhvdXQgYSBwcm9maWxlIGFyZSBza2lwcGVkIGFuZCBsaXN0ZWQgaW4gdGhlICpVc2VycyogdGFibGUuCjIuIEV2ZXJ5IHNpdGUgaW4gc2NvcGUgaXMgY2hlY2tlZCBmb3IgYW4gZW50cnkgd2l0aCB0aGUgc2FtZSBsb2dpbiBuYW1lIGJ1dCBhIGRpZmZlcmVudCBQVUlELgozLiBXaXRob3V0IGRyeSBydW4gdGhlIHN0YWxlIGVudHJ5IGlzIHJlbW92ZWQgd2l0aCBgUmVtb3ZlLVBuUFVzZXJgLiBJZiB0aGUgZW50cnkgaXMgYSBzaXRlIGNvbGxlY3Rpb24gYWRtaW5pc3RyYXRvciwgdGhhdCByb2xlIGlzIHJlbW92ZWQgZmlyc3QuIFNoYXJlUG9pbnQgYWRkcyB0aGUgdXNlciBhZ2FpbiB3aXRoIHRoZSBjb3JyZWN0IFBVSUQgb24gdGhlIG5leHQgYWNjZXNzLgoKIyMgV2hhdCBpcyBub3QgcmVzdG9yZWQKCi0gUGVybWlzc2lvbnMgYW5kIFNoYXJlUG9pbnQgZ3JvdXAgbWVtYmVyc2hpcHMgb2YgYSByZW1vdmVkIGVudHJ5IGFyZSAqKm5vdCoqIHJlc3RvcmVkLiBUaGUgZ3JvdXBzIGFyZSBsaXN0ZWQgaW4gdGhlICpTaGFyZVBvaW50R3JvdXBzKiBjb2x1bW4gb2YgdGhlIHJlcG9ydCBzbyB0aGV5IGNhbiBiZSBncmFudGVkIGFnYWluLiBQZXJtaXNzaW9ucyBncmFudGVkIGRpcmVjdGx5IHRvIHRoZSB1c2VyIChvdXRzaWRlIG9mIGEgZ3JvdXApIGFyZSBub3QgbGlzdGVkLgotIFNpdGUgY29sbGVjdGlvbiBhZG1pbmlzdHJhdG9yIHJvbGVzIGFyZSBub3QgcmVzdG9yZWQ7IHRoZSAqSXNTaXRlQWRtaW4qIGNvbHVtbiBzaG93cyB3aGVyZSB0aGUgdXNlciB3YXMgYW4gYWRtaW5pc3RyYXRvci4KCiMjIEVudHJpZXMgdGhhdCBhcmUgbm90IHJlbW92ZWQKCi0gVGhlIG9sZCBPbmVEcml2ZSBvZiB0aGUgZGVsZXRlZCBhY2NvdW50IGlzIG93bmVkIGJ5IHRoZSBzYW1lIHVzZXIgcHJpbmNpcGFsIG5hbWUuIFRoZSBwcmltYXJ5IG93bmVyIGNhbm5vdCBiZSByZW1vdmVkLCBzbyB0aGUgZW50cnkgaXMgcmVwb3J0ZWQgYXMgKlNraXBwZWQqLiBUaGUgcmVjcmVhdGVkIGFjY291bnQgZ2V0cyBhIG5ldyBPbmVEcml2ZS4KLSBPbiByZWFkLW9ubHkgc2l0ZXMgdGhlIG1pc21hdGNoIGlzIHJlcG9ydGVkIGJ1dCBub3QgcmVtb3ZlZC4KLSBTaXRlcyB3aXRoIGxvY2sgc3RhdGUgKk5vQWNjZXNzKiwgYXJjaGl2ZWQgc2l0ZXMgYW5kIHJlZGlyZWN0IHNpdGVzIGFyZSBub3Qgc2Nhbm5lZCBhbmQgYXJlIGxpc3RlZCBpbiB0aGUgKlNraXBwZWQgc2l0ZXMqIHRhYmxlLiBTaXRlcyB3aG9zZSB1c2VycyBjYW5ub3QgYmUgcmVhZCBmb3Igb3RoZXIgcmVhc29ucyBhcmUgcmVwb3J0ZWQgYXMgKlJlYWRGYWlsZWQqLgoKIyMgUmVzb3VyY2UgdXNhZ2UKCi0gRXZlcnkgc2l0ZSBpbiBzY29wZSBpcyB2aXNpdGVkIG9uY2UuIFVwIHRvIGBCdWxrTG9hZFRocmVzaG9sZGAgdXNlcnMgKGRlZmF1bHQgMTApIGFyZSBsb29rZWQgdXAgaW5kaXZpZHVhbGx5IHBlciBzaXRlOyBhYm92ZSB0aGF0LCBhbGwgdXNlcnMgb2YgYSBzaXRlIGFyZSBsb2FkZWQgb25jZSBhbmQgbWF0Y2hlZCBhZ2FpbnN0IGFsbCBzZWxlY3RlZCB1c2Vycy4KLSBJbiBsYXJnZSB0ZW5hbnRzIGEgcnVuIGNhbiB0YWtlIHNldmVyYWwgaG91cnMuIEF6dXJlIEF1dG9tYXRpb24gY2xvdWQgam9icyBhcmUgbGltaXRlZCB0byB0aHJlZSBob3VyczsgbGltaXQgdGhlIHNjb3BlIChlLmcuICpPbmVEcml2ZXMgb25seSopIG9yIHVzZSBhIEh5YnJpZCBSdW5ib29rIFdvcmtlciBmb3IgdGVuYW50cyB3aXRoIG1hbnkgdGhvdXNhbmQgc2l0ZXMuCgojIyBSZWNvbW1lbmRlZCBmaXJzdCBydW4KCjEuIFJ1biB3aXRoICpEcnkgcnVuKiBlbmFibGVkIChkZWZhdWx0KSBhbmQgYSBkb3dubG9hZCBsaW5rIG9yIGVtYWlsIHJlY2lwaWVudC4KMi4gUmV2aWV3IHRoZSBtaXNtYXRjaGVzIGFuZCBub3RlIHRoZSBTaGFyZVBvaW50IGdyb3VwcyB0aGF0IGhhdmUgdG8gYmUgZ3JhbnRlZCBhZ2Fpbi4KMy4gRGlzYWJsZSB0aGUgZHJ5IHJ1biBvbmx5IGFmdGVyIHRoZSBsaXN0IGhhcyBiZWVuIHJldmlld2VkLgoKIyMgU2V0dXAgcmVnYXJkaW5nIGVtYWlsIHNlbmRpbmcKClNlbmRpbmcgYW4gZW1haWwgcmVwb3J0IGlzIG9wdGlvbmFsIGFuZCBvbmx5IGhhcHBlbnMgd2hlbiBhIHJlY2lwaWVudCAoYEVtYWlsVG9gKSBpcyBwcm92aWRlZC4gVGhlIHNlbmRlciBhZGRyZXNzIGlzIHRha2VuIGZyb20gdGhlIGBSSlJlcG9ydC5FbWFpbFNlbmRlcmAgdGVuYW50IHNldHRpbmcuIFNlZSB0aGUgW1JlYWxtSm9pbiBSZXBvcnQgU2V0dGluZ3MgZG9jdW1lbnRhdGlvbl0oaHR0cHM6Ly9kb2NzLnJlYWxtam9pbi5jb20vYXV0b21hdGlvbi9ydW5ib29rcy9ydW5ib29rLXJlcG9ydC1zZXR0aW5ncykgZm9yIGRldGFpbHMgb24gYWxsIGF2YWlsYWJsZSBzZXR0aW5ncywgaW5jbHVkaW5nIHRoZSBvcHRpb25hbCBlbWFpbCBicmFuZGluZy4K",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.Read.All\",\n                    \"Reason\": \"Reads /sites/root to derive the SharePoint admin center URL\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Reason\": \"Reads /organization to show the tenant display name in the report\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjReportEmail when EmailTo is configured\"\n                }\n            ]\n        },\n        {\n            \"Name\": \"Office 365 SharePoint Online\",\n            \"Id\": \"00000003-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Enumerates all site collections and OneDrives with Get-PnPTenantSite, reads the user information list of every site with Get-PnPUser and removes stale entries with Remove-PnPUser and Remove-PnPSiteCollectionAdmin\"\n                },\n                {\n                    \"Value\": \"User.Read.All\",\n                    \"Reason\": \"Reads the SharePoint user profile (property SID) with Get-PnPUserProfileProperty to determine the current PUID of each user\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"SharePoint Online: grant the 'Sites.FullControl.All' and 'User.Read.All' application permissions on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. These SharePoint app-only grants cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant.\",\n        \"Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "Mail.Send",
+            "Organization.Read.All",
+            "Sites.Read.All"
+          ]
+        },
+        {
+          "Name": "Office 365 SharePoint Online",
+          "Id": "00000003-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Sites.FullControl.All",
+            "User.Read.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)",
+        "SharePoint Online: grant the 'Sites.FullControl.All' and 'User.Read.All' application permissions on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. These SharePoint app-only grants cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant."
+      ]
+    }
+  },
+  {
+    "RunbookDisplayName": "Get Sharepoint Sitecollection Settings",
+    "RunbookDisplayPath": "Org \\ Collab \\ Get Sharepoint Sitecollection Settings",
+    "RelativeRunbookPath": "org/collab/get-SharePoint-SiteCollection-settings.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "List the settings of a SharePoint site collection",
+    "Description": "Lists all settings of a SharePoint site collection or OneDrive, given by its URL, as returned by Get-PnPTenantSite. The settings are grouped into categories such as general, sharing, access and security, storage and versioning. Nothing is changed.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Full URL of the site collection or OneDrive, e.g. https://contoso.sharepoint.com/sites/project."
+          }
+        ],
+        "globbing": "false",
+        "name": "SiteUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      }
+    ],
+    "DocsContent": "## Common use cases\n\n- Check the current settings of a single site collection or OneDrive, e.g. before changing them with *Set SharePoint SiteCollection Settings*.\n- Find out why sharing, downloads or Copilot behave differently on one site (sharing level, link defaults, Conditional Access, search restrictions).\n- Check the lock state, sensitivity label, storage quota and version policy of a site.\n\n## Parameter behaviour\n\n- `SiteUrl` must point at the root of a site collection or OneDrive (for example `https://contoso.sharepoint.com/sites/marketing`), not at a sub-site or library.\n- Nothing is changed. The runbook only reads the site with Get-PnPTenantSite.\n\n## Output\n\nThe settings are listed grouped by category: General, Sharing, Access and security, Storage and versioning, Pages and display. Settings that are not assigned to a category (e.g. new properties of a newer PnP.PowerShell version) are listed under *Other*, so no setting is left out.\n\n- Setting names are the property names of Get-PnPTenantSite and match the parameters of Set-PnPTenantSite.\n- Enum values are shown by name (e.g. `SharingCapability` = `Disabled`), lists are comma-separated and empty values are shown as *(empty)*.\n- Storage values (`StorageQuota`, `StorageQuotaWarningLevel`, `StorageUsageCurrent`) are in MB.\n- Properties that only exist to add or remove list entries with Set-PnPTenantSite (`...ToAdd`, `...ToRemove`) are not listed, as they are always empty.\n\nThe Output Data tab contains all listed settings as one table with the columns Category, Setting and Value.\n",
+    "DocsContentEncoded": "IyMgQ29tbW9uIHVzZSBjYXNlcwoKLSBDaGVjayB0aGUgY3VycmVudCBzZXR0aW5ncyBvZiBhIHNpbmdsZSBzaXRlIGNvbGxlY3Rpb24gb3IgT25lRHJpdmUsIGUuZy4gYmVmb3JlIGNoYW5naW5nIHRoZW0gd2l0aCAqU2V0IFNoYXJlUG9pbnQgU2l0ZUNvbGxlY3Rpb24gU2V0dGluZ3MqLgotIEZpbmQgb3V0IHdoeSBzaGFyaW5nLCBkb3dubG9hZHMgb3IgQ29waWxvdCBiZWhhdmUgZGlmZmVyZW50bHkgb24gb25lIHNpdGUgKHNoYXJpbmcgbGV2ZWwsIGxpbmsgZGVmYXVsdHMsIENvbmRpdGlvbmFsIEFjY2Vzcywgc2VhcmNoIHJlc3RyaWN0aW9ucykuCi0gQ2hlY2sgdGhlIGxvY2sgc3RhdGUsIHNlbnNpdGl2aXR5IGxhYmVsLCBzdG9yYWdlIHF1b3RhIGFuZCB2ZXJzaW9uIHBvbGljeSBvZiBhIHNpdGUuCgojIyBQYXJhbWV0ZXIgYmVoYXZpb3VyCgotIGBTaXRlVXJsYCBtdXN0IHBvaW50IGF0IHRoZSByb290IG9mIGEgc2l0ZSBjb2xsZWN0aW9uIG9yIE9uZURyaXZlIChmb3IgZXhhbXBsZSBgaHR0cHM6Ly9jb250b3NvLnNoYXJlcG9pbnQuY29tL3NpdGVzL21hcmtldGluZ2ApLCBub3QgYXQgYSBzdWItc2l0ZSBvciBsaWJyYXJ5LgotIE5vdGhpbmcgaXMgY2hhbmdlZC4gVGhlIHJ1bmJvb2sgb25seSByZWFkcyB0aGUgc2l0ZSB3aXRoIEdldC1QblBUZW5hbnRTaXRlLgoKIyMgT3V0cHV0CgpUaGUgc2V0dGluZ3MgYXJlIGxpc3RlZCBncm91cGVkIGJ5IGNhdGVnb3J5OiBHZW5lcmFsLCBTaGFyaW5nLCBBY2Nlc3MgYW5kIHNlY3VyaXR5LCBTdG9yYWdlIGFuZCB2ZXJzaW9uaW5nLCBQYWdlcyBhbmQgZGlzcGxheS4gU2V0dGluZ3MgdGhhdCBhcmUgbm90IGFzc2lnbmVkIHRvIGEgY2F0ZWdvcnkgKGUuZy4gbmV3IHByb3BlcnRpZXMgb2YgYSBuZXdlciBQblAuUG93ZXJTaGVsbCB2ZXJzaW9uKSBhcmUgbGlzdGVkIHVuZGVyICpPdGhlciosIHNvIG5vIHNldHRpbmcgaXMgbGVmdCBvdXQuCgotIFNldHRpbmcgbmFtZXMgYXJlIHRoZSBwcm9wZXJ0eSBuYW1lcyBvZiBHZXQtUG5QVGVuYW50U2l0ZSBhbmQgbWF0Y2ggdGhlIHBhcmFtZXRlcnMgb2YgU2V0LVBuUFRlbmFudFNpdGUuCi0gRW51bSB2YWx1ZXMgYXJlIHNob3duIGJ5IG5hbWUgKGUuZy4gYFNoYXJpbmdDYXBhYmlsaXR5YCA9IGBEaXNhYmxlZGApLCBsaXN0cyBhcmUgY29tbWEtc2VwYXJhdGVkIGFuZCBlbXB0eSB2YWx1ZXMgYXJlIHNob3duIGFzICooZW1wdHkpKi4KLSBTdG9yYWdlIHZhbHVlcyAoYFN0b3JhZ2VRdW90YWAsIGBTdG9yYWdlUXVvdGFXYXJuaW5nTGV2ZWxgLCBgU3RvcmFnZVVzYWdlQ3VycmVudGApIGFyZSBpbiBNQi4KLSBQcm9wZXJ0aWVzIHRoYXQgb25seSBleGlzdCB0byBhZGQgb3IgcmVtb3ZlIGxpc3QgZW50cmllcyB3aXRoIFNldC1QblBUZW5hbnRTaXRlIChgLi4uVG9BZGRgLCBgLi4uVG9SZW1vdmVgKSBhcmUgbm90IGxpc3RlZCwgYXMgdGhleSBhcmUgYWx3YXlzIGVtcHR5LgoKVGhlIE91dHB1dCBEYXRhIHRhYiBjb250YWlucyBhbGwgbGlzdGVkIHNldHRpbmdzIGFzIG9uZSB0YWJsZSB3aXRoIHRoZSBjb2x1bW5zIENhdGVnb3J5LCBTZXR0aW5nIGFuZCBWYWx1ZS4K",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Office 365 SharePoint Online\",\n            \"Id\": \"00000003-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Required by Connect-PnPOnline against the SharePoint admin center and by the tenant-admin cmdlet Get-PnPTenantSite, which reads the settings of any site collection or OneDrive. A read-only permission is not accepted by the SharePoint admin center\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant.\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Office 365 SharePoint Online",
+          "Id": "00000003-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Sites.FullControl.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant."
+      ]
+    }
+  },
+  {
+    "RunbookDisplayName": "Get Sharepoint Tenant Settings",
+    "RunbookDisplayPath": "Org \\ Collab \\ Get Sharepoint Tenant Settings",
+    "RelativeRunbookPath": "org/collab/get-SharePoint-tenant-settings.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "List the SharePoint and OneDrive tenant settings",
+    "Description": "Lists all SharePoint Online and OneDrive tenant settings as returned by Get-PnPTenant. The settings are grouped into categories such as general, sharing, access and security, information protection, storage and versioning, OneDrive and sync, Copilot and AI, and features and display. Nothing is changed.",
+    "Notes": null,
+    "Parameters": {
+      "defaultValue": "",
+      "description": [
+        {
+          "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+        }
+      ],
+      "globbing": "false",
+      "name": "CallerName",
+      "parameterValue": "String",
+      "pipelineInput": "false",
+      "position": "1",
+      "required": "true",
+      "type": {
+        "name": "String"
+      }
+    },
+    "DocsContent": "## Common use cases\n\n- Check the current SharePoint and OneDrive tenant settings, e.g. during an assessment or before changing them in the SharePoint admin center.\n- Find out why sharing, downloads, versioning or Copilot behave a certain way across all sites (tenant sharing level, link defaults, unmanaged device policy, version limits, Copilot search settings).\n- Document the tenant configuration by exporting the Output Data table.\n\n## Parameter behaviour\n\n- The runbook has no parameters. All settings are always listed.\n- Nothing is changed. The runbook only reads the tenant settings with Get-PnPTenant.\n\n## Output\n\nThe settings are listed grouped by category: General, Sharing, Access and security, Information protection, Storage and versioning, OneDrive and sync, Copilot and AI, and Features and display. Settings that are not assigned to a category (e.g. new properties of a newer PnP.PowerShell version or internal flight flags) are listed under *Other*, so no setting is left out.\n\n- Setting names are the property names of Get-PnPTenant and match the parameters of Set-PnPTenant.\n- Enum values are shown by name (e.g. `SharingCapability` = `ExternalUserAndGuestSharing`), lists are comma-separated, nested objects (e.g. `DefaultContentCenterSite`) are shown as compact JSON and empty values are shown as *(empty)*.\n- Storage quota values (`StorageQuota`, `OneDriveStorageQuota`, `BonusStorageQuotaMB`, `ArchivedFileStorageUsageMB`) are in MB.\n\nThe Output Data tab contains all listed settings as one table with the columns Category, Setting and Value.\n",
+    "DocsContentEncoded": "IyMgQ29tbW9uIHVzZSBjYXNlcwoKLSBDaGVjayB0aGUgY3VycmVudCBTaGFyZVBvaW50IGFuZCBPbmVEcml2ZSB0ZW5hbnQgc2V0dGluZ3MsIGUuZy4gZHVyaW5nIGFuIGFzc2Vzc21lbnQgb3IgYmVmb3JlIGNoYW5naW5nIHRoZW0gaW4gdGhlIFNoYXJlUG9pbnQgYWRtaW4gY2VudGVyLgotIEZpbmQgb3V0IHdoeSBzaGFyaW5nLCBkb3dubG9hZHMsIHZlcnNpb25pbmcgb3IgQ29waWxvdCBiZWhhdmUgYSBjZXJ0YWluIHdheSBhY3Jvc3MgYWxsIHNpdGVzICh0ZW5hbnQgc2hhcmluZyBsZXZlbCwgbGluayBkZWZhdWx0cywgdW5tYW5hZ2VkIGRldmljZSBwb2xpY3ksIHZlcnNpb24gbGltaXRzLCBDb3BpbG90IHNlYXJjaCBzZXR0aW5ncykuCi0gRG9jdW1lbnQgdGhlIHRlbmFudCBjb25maWd1cmF0aW9uIGJ5IGV4cG9ydGluZyB0aGUgT3V0cHV0IERhdGEgdGFibGUuCgojIyBQYXJhbWV0ZXIgYmVoYXZpb3VyCgotIFRoZSBydW5ib29rIGhhcyBubyBwYXJhbWV0ZXJzLiBBbGwgc2V0dGluZ3MgYXJlIGFsd2F5cyBsaXN0ZWQuCi0gTm90aGluZyBpcyBjaGFuZ2VkLiBUaGUgcnVuYm9vayBvbmx5IHJlYWRzIHRoZSB0ZW5hbnQgc2V0dGluZ3Mgd2l0aCBHZXQtUG5QVGVuYW50LgoKIyMgT3V0cHV0CgpUaGUgc2V0dGluZ3MgYXJlIGxpc3RlZCBncm91cGVkIGJ5IGNhdGVnb3J5OiBHZW5lcmFsLCBTaGFyaW5nLCBBY2Nlc3MgYW5kIHNlY3VyaXR5LCBJbmZvcm1hdGlvbiBwcm90ZWN0aW9uLCBTdG9yYWdlIGFuZCB2ZXJzaW9uaW5nLCBPbmVEcml2ZSBhbmQgc3luYywgQ29waWxvdCBhbmQgQUksIGFuZCBGZWF0dXJlcyBhbmQgZGlzcGxheS4gU2V0dGluZ3MgdGhhdCBhcmUgbm90IGFzc2lnbmVkIHRvIGEgY2F0ZWdvcnkgKGUuZy4gbmV3IHByb3BlcnRpZXMgb2YgYSBuZXdlciBQblAuUG93ZXJTaGVsbCB2ZXJzaW9uIG9yIGludGVybmFsIGZsaWdodCBmbGFncykgYXJlIGxpc3RlZCB1bmRlciAqT3RoZXIqLCBzbyBubyBzZXR0aW5nIGlzIGxlZnQgb3V0LgoKLSBTZXR0aW5nIG5hbWVzIGFyZSB0aGUgcHJvcGVydHkgbmFtZXMgb2YgR2V0LVBuUFRlbmFudCBhbmQgbWF0Y2ggdGhlIHBhcmFtZXRlcnMgb2YgU2V0LVBuUFRlbmFudC4KLSBFbnVtIHZhbHVlcyBhcmUgc2hvd24gYnkgbmFtZSAoZS5nLiBgU2hhcmluZ0NhcGFiaWxpdHlgID0gYEV4dGVybmFsVXNlckFuZEd1ZXN0U2hhcmluZ2ApLCBsaXN0cyBhcmUgY29tbWEtc2VwYXJhdGVkLCBuZXN0ZWQgb2JqZWN0cyAoZS5nLiBgRGVmYXVsdENvbnRlbnRDZW50ZXJTaXRlYCkgYXJlIHNob3duIGFzIGNvbXBhY3QgSlNPTiBhbmQgZW1wdHkgdmFsdWVzIGFyZSBzaG93biBhcyAqKGVtcHR5KSouCi0gU3RvcmFnZSBxdW90YSB2YWx1ZXMgKGBTdG9yYWdlUXVvdGFgLCBgT25lRHJpdmVTdG9yYWdlUXVvdGFgLCBgQm9udXNTdG9yYWdlUXVvdGFNQmAsIGBBcmNoaXZlZEZpbGVTdG9yYWdlVXNhZ2VNQmApIGFyZSBpbiBNQi4KClRoZSBPdXRwdXQgRGF0YSB0YWIgY29udGFpbnMgYWxsIGxpc3RlZCBzZXR0aW5ncyBhcyBvbmUgdGFibGUgd2l0aCB0aGUgY29sdW1ucyBDYXRlZ29yeSwgU2V0dGluZyBhbmQgVmFsdWUuCg==",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.Read.All\",\n                    \"Reason\": \"Reads the tenant root site (/sites/root) to find the SharePoint admin center URL used by Connect-PnPOnline\"\n                }\n            ]\n        },\n        {\n            \"Name\": \"Office 365 SharePoint Online\",\n            \"Id\": \"00000003-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Required by Connect-PnPOnline against the SharePoint admin center and by the tenant-admin cmdlet Get-PnPTenant, which reads the tenant settings. A read-only permission is not accepted by the SharePoint admin center\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant.\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "Sites.Read.All"
+          ]
+        },
+        {
+          "Name": "Office 365 SharePoint Online",
+          "Id": "00000003-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Sites.FullControl.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant."
+      ]
+    }
+  },
+  {
     "RunbookDisplayName": "List Sharepoint Sitecollection Permission",
     "RunbookDisplayPath": "Org \\ Collab \\ List Sharepoint Sitecollection Permission",
-    "RelativeRunbookPath": "org/collab/list-sharepoint-sitecollection-permission.ps1",
+    "RelativeRunbookPath": "org/collab/list-SharePoint-SiteCollection-permission.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
     "SubFolder": "Collab",
@@ -7697,6 +8146,531 @@
       "Roles": [],
       "ManualPermissions": [
         "Grant admin consent for the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (App ID 00000003-0000-0ff1-ce00-000000000000) to the Azure Automation account's system-assigned managed identity; this SharePoint app-only-via-managed-identity consent cannot be assigned through the standard Microsoft Graph app-role automation used for Graph permissions. See the runbook's documentation file for the assignment commands."
+      ]
+    }
+  },
+  {
+    "RunbookDisplayName": "List Sharepoint Sitecollections",
+    "RunbookDisplayPath": "Org \\ Collab \\ List Sharepoint Sitecollections",
+    "RelativeRunbookPath": "org/collab/list-SharePoint-SiteCollections.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "List all SharePoint site collections of the tenant",
+    "Description": "Lists all SharePoint site collections of the tenant, as returned by Get-PnPTenantSite. Choose all sites, SharePoint sites only or OneDrives only. The run output shows the most important properties of every site, grouped into general, sharing, access and security, and storage. All properties of every site are offered as a CSV download link. Storage values are converted to GB. Owner email, sensitivity label and subsite count are only read when every site is read individually, which is optional because it takes much longer. Nothing is changed.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "9",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "list-sharepoint-sitecollections",
+        "description": [
+          {
+            "Text": "Storage container the report files are uploaded to. Set per runbook."
+          }
+        ],
+        "globbing": "false",
+        "name": "ContainerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "True",
+        "description": [
+          {
+            "Text": "Upload all properties of all site collections as a CSV file and return a download link that expires after a few days."
+          }
+        ],
+        "globbing": "false",
+        "name": "CreateDownloadLink",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Read every site individually by its URL. Only then are OwnerEmail, OwnerName, OwnerLoginName, SensitivityLabel and WebsCount filled, because Get-PnPTenantSite does not return them when it lists all sites. This needs one call per site and takes much longer in large tenants."
+          }
+        ],
+        "globbing": "false",
+        "name": "IncludeSiteDetails",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "6",
+        "description": [
+          {
+            "Text": "Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays."
+          }
+        ],
+        "globbing": "false",
+        "name": "LinkExpiryDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup."
+          }
+        ],
+        "globbing": "false",
+        "name": "ResourceGroupName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "All",
+        "description": [
+          {
+            "Text": "Which sites are listed: all site collections and OneDrives, only SharePoint site collections or only OneDrives."
+          }
+        ],
+        "globbing": "false",
+        "name": "Scope",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageAccountName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "SubscriptionId",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      }
+    ],
+    "DocsContent": "## Common use cases\n\n- Get an inventory of all SharePoint site collections and OneDrives of the tenant, or of only one of them.\n- Find sites by template, owner, sharing level, sensitivity label, hub or Teams connection.\n- Compare the storage use and quota of all sites, including files archived with Microsoft 365 Archive.\n\n## Parameter behaviour\n\n- `Scope` selects the sites to list: SharePoint sites and OneDrives (default), SharePoint sites only, or OneDrives only.\n- When all sites are listed, Get-PnPTenantSite leaves `OwnerEmail`, `OwnerName`, `OwnerLoginName` and `SensitivityLabel` empty and returns `0` for `WebsCount`, also with `-Detailed`. Choose *Read every site individually* to fill them. This calls Get-PnPTenantSite once per site and takes much longer in large tenants. Sites that cannot be read individually keep the values of the overview and are listed in a separate table.\n- Nothing is changed. The runbook only reads the sites with Get-PnPTenantSite.\n- A download link requires the `RJReport.StorageAccount.*` tenant settings.\n\n## Output\n\nThe run output shows the number of sites, the total storage used and the number of sites per template.\n\nThe Output Data tab shows the most important properties of every site in four tables, grouped like in *Get SharePoint SiteCollection Settings*: General, Sharing, Access and security, and Storage and versioning. Every table starts with Title and Url.\n\n- `Owner` holds the user principal name for OneDrives and classic sites. For group-connected sites it is empty; `GroupId` names the Microsoft 365 group that owns the site.\n- `OwnerEmail`, `WebsCount` and `SensitivityLabel` are only shown when every site is read individually. Otherwise they are empty and only part of the CSV file.\n\nThe download link points to a CSV file with all properties returned by Get-PnPTenantSite for every site. The columns are ordered by the same categories; properties without a category follow at the end, so no property is left out.\n\n- All storage values are in GB: `StorageQuotaGB`, `StorageQuotaWarningLevelGB`, `StorageUsageCurrentGB` (converted from MB) and `ArchivedFileDiskUsedGB` (converted from bytes).\n- Enum values are shown by name (e.g. `SharingCapability` = `Disabled`), lists are separated by semicolons.\n- Properties that only exist to add or remove list entries with Set-PnPTenantSite (`...ToAdd`, `...ToRemove`) are not included, as they are always empty.\n",
+    "DocsContentEncoded": "IyMgQ29tbW9uIHVzZSBjYXNlcwoKLSBHZXQgYW4gaW52ZW50b3J5IG9mIGFsbCBTaGFyZVBvaW50IHNpdGUgY29sbGVjdGlvbnMgYW5kIE9uZURyaXZlcyBvZiB0aGUgdGVuYW50LCBvciBvZiBvbmx5IG9uZSBvZiB0aGVtLgotIEZpbmQgc2l0ZXMgYnkgdGVtcGxhdGUsIG93bmVyLCBzaGFyaW5nIGxldmVsLCBzZW5zaXRpdml0eSBsYWJlbCwgaHViIG9yIFRlYW1zIGNvbm5lY3Rpb24uCi0gQ29tcGFyZSB0aGUgc3RvcmFnZSB1c2UgYW5kIHF1b3RhIG9mIGFsbCBzaXRlcywgaW5jbHVkaW5nIGZpbGVzIGFyY2hpdmVkIHdpdGggTWljcm9zb2Z0IDM2NSBBcmNoaXZlLgoKIyMgUGFyYW1ldGVyIGJlaGF2aW91cgoKLSBgU2NvcGVgIHNlbGVjdHMgdGhlIHNpdGVzIHRvIGxpc3Q6IFNoYXJlUG9pbnQgc2l0ZXMgYW5kIE9uZURyaXZlcyAoZGVmYXVsdCksIFNoYXJlUG9pbnQgc2l0ZXMgb25seSwgb3IgT25lRHJpdmVzIG9ubHkuCi0gV2hlbiBhbGwgc2l0ZXMgYXJlIGxpc3RlZCwgR2V0LVBuUFRlbmFudFNpdGUgbGVhdmVzIGBPd25lckVtYWlsYCwgYE93bmVyTmFtZWAsIGBPd25lckxvZ2luTmFtZWAgYW5kIGBTZW5zaXRpdml0eUxhYmVsYCBlbXB0eSBhbmQgcmV0dXJucyBgMGAgZm9yIGBXZWJzQ291bnRgLCBhbHNvIHdpdGggYC1EZXRhaWxlZGAuIENob29zZSAqUmVhZCBldmVyeSBzaXRlIGluZGl2aWR1YWxseSogdG8gZmlsbCB0aGVtLiBUaGlzIGNhbGxzIEdldC1QblBUZW5hbnRTaXRlIG9uY2UgcGVyIHNpdGUgYW5kIHRha2VzIG11Y2ggbG9uZ2VyIGluIGxhcmdlIHRlbmFudHMuIFNpdGVzIHRoYXQgY2Fubm90IGJlIHJlYWQgaW5kaXZpZHVhbGx5IGtlZXAgdGhlIHZhbHVlcyBvZiB0aGUgb3ZlcnZpZXcgYW5kIGFyZSBsaXN0ZWQgaW4gYSBzZXBhcmF0ZSB0YWJsZS4KLSBOb3RoaW5nIGlzIGNoYW5nZWQuIFRoZSBydW5ib29rIG9ubHkgcmVhZHMgdGhlIHNpdGVzIHdpdGggR2V0LVBuUFRlbmFudFNpdGUuCi0gQSBkb3dubG9hZCBsaW5rIHJlcXVpcmVzIHRoZSBgUkpSZXBvcnQuU3RvcmFnZUFjY291bnQuKmAgdGVuYW50IHNldHRpbmdzLgoKIyMgT3V0cHV0CgpUaGUgcnVuIG91dHB1dCBzaG93cyB0aGUgbnVtYmVyIG9mIHNpdGVzLCB0aGUgdG90YWwgc3RvcmFnZSB1c2VkIGFuZCB0aGUgbnVtYmVyIG9mIHNpdGVzIHBlciB0ZW1wbGF0ZS4KClRoZSBPdXRwdXQgRGF0YSB0YWIgc2hvd3MgdGhlIG1vc3QgaW1wb3J0YW50IHByb3BlcnRpZXMgb2YgZXZlcnkgc2l0ZSBpbiBmb3VyIHRhYmxlcywgZ3JvdXBlZCBsaWtlIGluICpHZXQgU2hhcmVQb2ludCBTaXRlQ29sbGVjdGlvbiBTZXR0aW5ncyo6IEdlbmVyYWwsIFNoYXJpbmcsIEFjY2VzcyBhbmQgc2VjdXJpdHksIGFuZCBTdG9yYWdlIGFuZCB2ZXJzaW9uaW5nLiBFdmVyeSB0YWJsZSBzdGFydHMgd2l0aCBUaXRsZSBhbmQgVXJsLgoKLSBgT3duZXJgIGhvbGRzIHRoZSB1c2VyIHByaW5jaXBhbCBuYW1lIGZvciBPbmVEcml2ZXMgYW5kIGNsYXNzaWMgc2l0ZXMuIEZvciBncm91cC1jb25uZWN0ZWQgc2l0ZXMgaXQgaXMgZW1wdHk7IGBHcm91cElkYCBuYW1lcyB0aGUgTWljcm9zb2Z0IDM2NSBncm91cCB0aGF0IG93bnMgdGhlIHNpdGUuCi0gYE93bmVyRW1haWxgLCBgV2Vic0NvdW50YCBhbmQgYFNlbnNpdGl2aXR5TGFiZWxgIGFyZSBvbmx5IHNob3duIHdoZW4gZXZlcnkgc2l0ZSBpcyByZWFkIGluZGl2aWR1YWxseS4gT3RoZXJ3aXNlIHRoZXkgYXJlIGVtcHR5IGFuZCBvbmx5IHBhcnQgb2YgdGhlIENTViBmaWxlLgoKVGhlIGRvd25sb2FkIGxpbmsgcG9pbnRzIHRvIGEgQ1NWIGZpbGUgd2l0aCBhbGwgcHJvcGVydGllcyByZXR1cm5lZCBieSBHZXQtUG5QVGVuYW50U2l0ZSBmb3IgZXZlcnkgc2l0ZS4gVGhlIGNvbHVtbnMgYXJlIG9yZGVyZWQgYnkgdGhlIHNhbWUgY2F0ZWdvcmllczsgcHJvcGVydGllcyB3aXRob3V0IGEgY2F0ZWdvcnkgZm9sbG93IGF0IHRoZSBlbmQsIHNvIG5vIHByb3BlcnR5IGlzIGxlZnQgb3V0LgoKLSBBbGwgc3RvcmFnZSB2YWx1ZXMgYXJlIGluIEdCOiBgU3RvcmFnZVF1b3RhR0JgLCBgU3RvcmFnZVF1b3RhV2FybmluZ0xldmVsR0JgLCBgU3RvcmFnZVVzYWdlQ3VycmVudEdCYCAoY29udmVydGVkIGZyb20gTUIpIGFuZCBgQXJjaGl2ZWRGaWxlRGlza1VzZWRHQmAgKGNvbnZlcnRlZCBmcm9tIGJ5dGVzKS4KLSBFbnVtIHZhbHVlcyBhcmUgc2hvd24gYnkgbmFtZSAoZS5nLiBgU2hhcmluZ0NhcGFiaWxpdHlgID0gYERpc2FibGVkYCksIGxpc3RzIGFyZSBzZXBhcmF0ZWQgYnkgc2VtaWNvbG9ucy4KLSBQcm9wZXJ0aWVzIHRoYXQgb25seSBleGlzdCB0byBhZGQgb3IgcmVtb3ZlIGxpc3QgZW50cmllcyB3aXRoIFNldC1QblBUZW5hbnRTaXRlIChgLi4uVG9BZGRgLCBgLi4uVG9SZW1vdmVgKSBhcmUgbm90IGluY2x1ZGVkLCBhcyB0aGV5IGFyZSBhbHdheXMgZW1wdHkuCg==",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.Read.All\",\n                    \"Reason\": \"Reads /sites/root to derive the SharePoint admin center URL\"\n                }\n            ]\n        },\n        {\n            \"Name\": \"Office 365 SharePoint Online\",\n            \"Id\": \"00000003-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Required by Connect-PnPOnline against the SharePoint admin center and by the tenant-admin cmdlet Get-PnPTenantSite, which lists all site collections and OneDrives. A read-only permission is not accepted by the SharePoint admin center\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant.\",\n        \"Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "Sites.Read.All"
+          ]
+        },
+        {
+          "Name": "Office 365 SharePoint Online",
+          "Id": "00000003-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Sites.FullControl.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)",
+        "SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant."
+      ]
+    }
+  },
+  {
+    "RunbookDisplayName": "Remove Inactive Guests From Sharepoint_Scheduled",
+    "RunbookDisplayPath": "Org \\ Collab \\ Remove Inactive Guests From Sharepoint_Scheduled",
+    "RelativeRunbookPath": "org/collab/remove-inactive-guests-from-SharePoint_scheduled.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "Remove disabled inactive guests from all SharePoint sites and OneDrives",
+    "Description": "Finds disabled guest accounts without a sign-in for the configured number of days and removes them from the user information list of every SharePoint site collection and OneDrive (equivalent to Remove-SPOUser). This prevents the site user ID mismatch that occurs when a deleted guest is invited again later. All guests are determined first; the expensive pass over all site collections only starts when at least one guest needs to be removed, and every site is visited only once for all guests together. Locked, archived and redirect sites are skipped. The scan can be limited to SharePoint sites or OneDrives, so large tenants can split the work into two scheduled runs. Members of the ignore groups are never touched. Nothing is written to the guest account itself. A dry run lists all removals without changing anything.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingAccentColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "10",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterLink",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "9",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingHeaderImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingTextColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "11",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "17",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "remove-inactive-guests-from-sharepoint",
+        "description": [
+          {
+            "Text": "Storage container the report files are uploaded to. Set per runbook."
+          }
+        ],
+        "globbing": "false",
+        "name": "ContainerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "13",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Also upload the CSV reports and return download links that expire after a few days."
+          }
+        ],
+        "globbing": "false",
+        "name": "CreateDownloadLink",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "12",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Sender address of the report email. Taken from the tenant setting RJReport.EmailSender."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailFrom",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Send the report to these addresses, separated by commas. Leave empty to send no email."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailTo",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "@()",
+        "description": [
+          {
+            "Text": "Guests that are members of one of these groups, directly or through nested groups, are never processed. Use the same groups as in Cleanup Inactive Guests."
+          }
+        ],
+        "globbing": "false",
+        "name": "IgnoreGroupIds",
+        "parameterValue": "String[]",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "false",
+        "type": {
+          "name": "String[]"
+        }
+      },
+      {
+        "defaultValue": "6",
+        "description": [
+          {
+            "Text": "Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays."
+          }
+        ],
+        "globbing": "false",
+        "name": "LinkExpiryDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "16",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "90",
+        "description": [
+          {
+            "Text": "Disabled guests with no sign-in for at least this many days are removed from SharePoint."
+          }
+        ],
+        "globbing": "false",
+        "name": "RemoveAfterDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup."
+          }
+        ],
+        "globbing": "false",
+        "name": "ResourceGroupName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "14",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "All",
+        "description": [
+          {
+            "Text": "Which sites are scanned: all site collections and OneDrives, only SharePoint site collections or only OneDrives. In large tenants where a full scan exceeds the runtime limit, schedule one run for SharePoint sites and one for OneDrives."
+          }
+        ],
+        "globbing": "false",
+        "name": "Scope",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageAccountName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "True",
+        "description": [
+          {
+            "Text": "Only reports from which sites the guests would be removed without changing anything."
+          }
+        ],
+        "globbing": "false",
+        "name": "WhatIfMode",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      }
+    ],
+    "DocsContent": "## Why this runbook exists\n\nSharePoint keeps an entry for every user in the user information list of each site collection and OneDrive. When a guest account is deleted in Entra ID and the same person is invited again later, the new account no longer matches the stored entry and access fails with a *site user ID mismatch*. Removing the guest from all sites before the account is deleted prevents this. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).\n\nThe removal is equivalent to `Remove-SPOUser -Site <url> -LoginName <upn>` and is done with PnP PowerShell (`Remove-PnPUser`) for every site collection including OneDrives.\n\n## Interaction with Cleanup Inactive Guests\n\n- **Cleanup Inactive Guests** (Org/Security) disables inactive guests and later deletes them.\n- This runbook processes guests that are **disabled** and have no sign-in for `RemoveAfterDays` days.\n- The two runbooks do not exchange any state and nothing is written to the guest account. The order follows only from the configured days: keep `RemoveAfterDays` well below `DeleteAfterDays` of Cleanup Inactive Guests, so the guest is removed from SharePoint before the account is deleted.\n- A disabled guest is processed in every run until Cleanup Inactive Guests deletes it. Sites from which it was already removed simply no longer list it.\n- Use the same `IgnoreGroupIds` in both runbooks.\n\n## Resource usage\n\n- All guests are determined first via Microsoft Graph. When no guest needs to be removed, SharePoint is not contacted at all.\n- Otherwise every site collection and OneDrive is visited exactly once. The user information list of each site is read once and matched against all guests together, so the run time depends on the number of sites, not on the number of guests.\n- In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; use a Hybrid Runbook Worker for tenants with many thousand sites.\n- A weekly schedule is usually sufficient.\n\n## Skipped sites\n\n- Sites with lock state *ReadOnly* or *NoAccess*, archived sites and redirect sites are skipped, because they are not writable. They are listed in the *Skipped sites* table and CSV.\n- Sites whose users cannot be read for other reasons are reported as *ReadFailed* and should be checked manually.\n- If the removal from a site fails, the next run tries again.\n\n## Recommended first run\n\n1. Run with *Dry run* enabled (default) and a download link or email recipient.\n2. Review the CSV reports (guests, site removals, skipped sites).\n3. Disable the dry run only after the list has been reviewed.\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.\n",
+    "DocsContentEncoded": "IyMgV2h5IHRoaXMgcnVuYm9vayBleGlzdHMKClNoYXJlUG9pbnQga2VlcHMgYW4gZW50cnkgZm9yIGV2ZXJ5IHVzZXIgaW4gdGhlIHVzZXIgaW5mb3JtYXRpb24gbGlzdCBvZiBlYWNoIHNpdGUgY29sbGVjdGlvbiBhbmQgT25lRHJpdmUuIFdoZW4gYSBndWVzdCBhY2NvdW50IGlzIGRlbGV0ZWQgaW4gRW50cmEgSUQgYW5kIHRoZSBzYW1lIHBlcnNvbiBpcyBpbnZpdGVkIGFnYWluIGxhdGVyLCB0aGUgbmV3IGFjY291bnQgbm8gbG9uZ2VyIG1hdGNoZXMgdGhlIHN0b3JlZCBlbnRyeSBhbmQgYWNjZXNzIGZhaWxzIHdpdGggYSAqc2l0ZSB1c2VyIElEIG1pc21hdGNoKi4gUmVtb3ZpbmcgdGhlIGd1ZXN0IGZyb20gYWxsIHNpdGVzIGJlZm9yZSB0aGUgYWNjb3VudCBpcyBkZWxldGVkIHByZXZlbnRzIHRoaXMuIFNlZSBbRml4IHNpdGUgdXNlciBJRCBtaXNtYXRjaCBpbiBTaGFyZVBvaW50IG9yIE9uZURyaXZlXShodHRwczovL2xlYXJuLm1pY3Jvc29mdC5jb20vZW4tdXMvdHJvdWJsZXNob290L3NoYXJlcG9pbnQvc2hhcmluZy1hbmQtcGVybWlzc2lvbnMvZml4LXNpdGUtdXNlci1pZC1taXNtYXRjaCkuCgpUaGUgcmVtb3ZhbCBpcyBlcXVpdmFsZW50IHRvIGBSZW1vdmUtU1BPVXNlciAtU2l0ZSA8dXJsPiAtTG9naW5OYW1lIDx1cG4+YCBhbmQgaXMgZG9uZSB3aXRoIFBuUCBQb3dlclNoZWxsIChgUmVtb3ZlLVBuUFVzZXJgKSBmb3IgZXZlcnkgc2l0ZSBjb2xsZWN0aW9uIGluY2x1ZGluZyBPbmVEcml2ZXMuCgojIyBJbnRlcmFjdGlvbiB3aXRoIENsZWFudXAgSW5hY3RpdmUgR3Vlc3RzCgotICoqQ2xlYW51cCBJbmFjdGl2ZSBHdWVzdHMqKiAoT3JnL1NlY3VyaXR5KSBkaXNhYmxlcyBpbmFjdGl2ZSBndWVzdHMgYW5kIGxhdGVyIGRlbGV0ZXMgdGhlbS4KLSBUaGlzIHJ1bmJvb2sgcHJvY2Vzc2VzIGd1ZXN0cyB0aGF0IGFyZSAqKmRpc2FibGVkKiogYW5kIGhhdmUgbm8gc2lnbi1pbiBmb3IgYFJlbW92ZUFmdGVyRGF5c2AgZGF5cy4KLSBUaGUgdHdvIHJ1bmJvb2tzIGRvIG5vdCBleGNoYW5nZSBhbnkgc3RhdGUgYW5kIG5vdGhpbmcgaXMgd3JpdHRlbiB0byB0aGUgZ3Vlc3QgYWNjb3VudC4gVGhlIG9yZGVyIGZvbGxvd3Mgb25seSBmcm9tIHRoZSBjb25maWd1cmVkIGRheXM6IGtlZXAgYFJlbW92ZUFmdGVyRGF5c2Agd2VsbCBiZWxvdyBgRGVsZXRlQWZ0ZXJEYXlzYCBvZiBDbGVhbnVwIEluYWN0aXZlIEd1ZXN0cywgc28gdGhlIGd1ZXN0IGlzIHJlbW92ZWQgZnJvbSBTaGFyZVBvaW50IGJlZm9yZSB0aGUgYWNjb3VudCBpcyBkZWxldGVkLgotIEEgZGlzYWJsZWQgZ3Vlc3QgaXMgcHJvY2Vzc2VkIGluIGV2ZXJ5IHJ1biB1bnRpbCBDbGVhbnVwIEluYWN0aXZlIEd1ZXN0cyBkZWxldGVzIGl0LiBTaXRlcyBmcm9tIHdoaWNoIGl0IHdhcyBhbHJlYWR5IHJlbW92ZWQgc2ltcGx5IG5vIGxvbmdlciBsaXN0IGl0LgotIFVzZSB0aGUgc2FtZSBgSWdub3JlR3JvdXBJZHNgIGluIGJvdGggcnVuYm9va3MuCgojIyBSZXNvdXJjZSB1c2FnZQoKLSBBbGwgZ3Vlc3RzIGFyZSBkZXRlcm1pbmVkIGZpcnN0IHZpYSBNaWNyb3NvZnQgR3JhcGguIFdoZW4gbm8gZ3Vlc3QgbmVlZHMgdG8gYmUgcmVtb3ZlZCwgU2hhcmVQb2ludCBpcyBub3QgY29udGFjdGVkIGF0IGFsbC4KLSBPdGhlcndpc2UgZXZlcnkgc2l0ZSBjb2xsZWN0aW9uIGFuZCBPbmVEcml2ZSBpcyB2aXNpdGVkIGV4YWN0bHkgb25jZS4gVGhlIHVzZXIgaW5mb3JtYXRpb24gbGlzdCBvZiBlYWNoIHNpdGUgaXMgcmVhZCBvbmNlIGFuZCBtYXRjaGVkIGFnYWluc3QgYWxsIGd1ZXN0cyB0b2dldGhlciwgc28gdGhlIHJ1biB0aW1lIGRlcGVuZHMgb24gdGhlIG51bWJlciBvZiBzaXRlcywgbm90IG9uIHRoZSBudW1iZXIgb2YgZ3Vlc3RzLgotIEluIGxhcmdlIHRlbmFudHMgYSBydW4gY2FuIHRha2Ugc2V2ZXJhbCBob3Vycy4gQXp1cmUgQXV0b21hdGlvbiBjbG91ZCBqb2JzIGFyZSBsaW1pdGVkIHRvIHRocmVlIGhvdXJzOyB1c2UgYSBIeWJyaWQgUnVuYm9vayBXb3JrZXIgZm9yIHRlbmFudHMgd2l0aCBtYW55IHRob3VzYW5kIHNpdGVzLgotIEEgd2Vla2x5IHNjaGVkdWxlIGlzIHVzdWFsbHkgc3VmZmljaWVudC4KCiMjIFNraXBwZWQgc2l0ZXMKCi0gU2l0ZXMgd2l0aCBsb2NrIHN0YXRlICpSZWFkT25seSogb3IgKk5vQWNjZXNzKiwgYXJjaGl2ZWQgc2l0ZXMgYW5kIHJlZGlyZWN0IHNpdGVzIGFyZSBza2lwcGVkLCBiZWNhdXNlIHRoZXkgYXJlIG5vdCB3cml0YWJsZS4gVGhleSBhcmUgbGlzdGVkIGluIHRoZSAqU2tpcHBlZCBzaXRlcyogdGFibGUgYW5kIENTVi4KLSBTaXRlcyB3aG9zZSB1c2VycyBjYW5ub3QgYmUgcmVhZCBmb3Igb3RoZXIgcmVhc29ucyBhcmUgcmVwb3J0ZWQgYXMgKlJlYWRGYWlsZWQqIGFuZCBzaG91bGQgYmUgY2hlY2tlZCBtYW51YWxseS4KLSBJZiB0aGUgcmVtb3ZhbCBmcm9tIGEgc2l0ZSBmYWlscywgdGhlIG5leHQgcnVuIHRyaWVzIGFnYWluLgoKIyMgUmVjb21tZW5kZWQgZmlyc3QgcnVuCgoxLiBSdW4gd2l0aCAqRHJ5IHJ1biogZW5hYmxlZCAoZGVmYXVsdCkgYW5kIGEgZG93bmxvYWQgbGluayBvciBlbWFpbCByZWNpcGllbnQuCjIuIFJldmlldyB0aGUgQ1NWIHJlcG9ydHMgKGd1ZXN0cywgc2l0ZSByZW1vdmFscywgc2tpcHBlZCBzaXRlcykuCjMuIERpc2FibGUgdGhlIGRyeSBydW4gb25seSBhZnRlciB0aGUgbGlzdCBoYXMgYmVlbiByZXZpZXdlZC4KCiMjIFNldHVwIHJlZ2FyZGluZyBlbWFpbCBzZW5kaW5nCgpTZW5kaW5nIGFuIGVtYWlsIHJlcG9ydCBpcyBvcHRpb25hbCBhbmQgb25seSBoYXBwZW5zIHdoZW4gYSByZWNpcGllbnQgKGBFbWFpbFRvYCkgaXMgcHJvdmlkZWQuIFRoZSBzZW5kZXIgYWRkcmVzcyBpcyB0YWtlbiBmcm9tIHRoZSBgUkpSZXBvcnQuRW1haWxTZW5kZXJgIHRlbmFudCBzZXR0aW5nLiBTZWUgdGhlIFtSZWFsbUpvaW4gUmVwb3J0IFNldHRpbmdzIGRvY3VtZW50YXRpb25dKGh0dHBzOi8vZG9jcy5yZWFsbWpvaW4uY29tL2F1dG9tYXRpb24vcnVuYm9va3MvcnVuYm9vay1yZXBvcnQtc2V0dGluZ3MpIGZvciBkZXRhaWxzIG9uIGFsbCBhdmFpbGFibGUgc2V0dGluZ3MsIGluY2x1ZGluZyB0aGUgb3B0aW9uYWwgZW1haWwgYnJhbmRpbmcuCg==",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"User.Read.All\",\n                    \"Reason\": \"Lists the disabled guest accounts\"\n                },\n                {\n                    \"Value\": \"AuditLog.Read.All\",\n                    \"Reason\": \"Reads signInActivity of the guest accounts to determine the last sign-in\"\n                },\n                {\n                    \"Value\": \"GroupMember.Read.All\",\n                    \"Reason\": \"Reads the transitive members of the ignore groups\"\n                },\n                {\n                    \"Value\": \"Sites.Read.All\",\n                    \"Reason\": \"Reads /sites/root to derive the SharePoint admin center URL\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Reason\": \"Reads /organization to show the tenant display name in the report\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjReportEmail when EmailTo is configured\"\n                }\n            ]\n        },\n        {\n            \"Name\": \"Office 365 SharePoint Online\",\n            \"Id\": \"00000003-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Enumerates all site collections and OneDrives with Get-PnPTenantSite, reads the user information list of every site with Get-PnPUser and removes the guests with Remove-PnPUser\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"SharePoint Online: grant 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant.\",\n        \"Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "AuditLog.Read.All",
+            "GroupMember.Read.All",
+            "Mail.Send",
+            "Organization.Read.All",
+            "Sites.Read.All",
+            "User.Read.All"
+          ]
+        },
+        {
+          "Name": "Office 365 SharePoint Online",
+          "Id": "00000003-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Sites.FullControl.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)",
+        "SharePoint Online: grant 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant."
       ]
     }
   },
@@ -8060,14 +9034,344 @@
     }
   },
   {
+    "RunbookDisplayName": "Report Sharepoint Retention Storage_Scheduled",
+    "RunbookDisplayPath": "Org \\ Collab \\ Report Sharepoint Retention Storage_Scheduled",
+    "RelativeRunbookPath": "org/collab/report-SharePoint-retention-storage_scheduled.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "Report how much storage retention uses in SharePoint sites and OneDrives",
+    "Description": "Measures the hidden Preservation Hold library of SharePoint site collections and OneDrives. When a retention policy, retention label or hold applies to a site, SharePoint keeps deleted content and the original version of edited content in this library, so it grows over time. For every site the size of the library is compared with the total storage the site uses. The run output lists the total retention storage of all scanned sites, a breakdown by site type and the sites with the most retention storage; the complete data set is offered as a CSV download link and can also be sent by email. Give a site URL for an ad hoc analysis of one site collection, or leave it empty and choose all sites, SharePoint sites only or OneDrives only for a scheduled analysis of the whole tenant. Nothing is changed.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingAccentColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "10",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterLink",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "9",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingHeaderImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingTextColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "11",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "17",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "report-sharepoint-retention-storage",
+        "description": [
+          {
+            "Text": "Storage container the report files are uploaded to. Set per runbook."
+          }
+        ],
+        "globbing": "false",
+        "name": "ContainerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "12",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "True",
+        "description": [
+          {
+            "Text": "Upload the complete data set as a CSV file and return a download link that expires after a few days."
+          }
+        ],
+        "globbing": "false",
+        "name": "CreateDownloadLink",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Sender address of the report email. Taken from the tenant setting RJReport.EmailSender."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailFrom",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Send the report to these addresses, separated by commas. Leave empty to send no email."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailTo",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "6",
+        "description": [
+          {
+            "Text": "Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays."
+          }
+        ],
+        "globbing": "false",
+        "name": "LinkExpiryDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "16",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup."
+          }
+        ],
+        "globbing": "false",
+        "name": "ResourceGroupName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "13",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "All",
+        "description": [
+          {
+            "Text": "Which sites are analyzed when no site URL is given: all site collections and OneDrives, only SharePoint site collections or only OneDrives."
+          }
+        ],
+        "globbing": "false",
+        "name": "Scope",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "URL of one site collection or OneDrive to analyze ad hoc. Leave empty to analyze all sites of the selected scope."
+          }
+        ],
+        "globbing": "false",
+        "name": "SiteUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageAccountName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "14",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "SubscriptionId",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "10",
+        "description": [
+          {
+            "Text": "How many sites with the most retention storage are listed."
+          }
+        ],
+        "globbing": "false",
+        "name": "TopSiteCount",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      }
+    ],
+    "DocsContent": "## Why this runbook exists\n\nWhen a Microsoft Purview retention policy, a retention label or an eDiscovery hold applies to a SharePoint site or OneDrive, SharePoint creates the hidden **Preservation Hold library** in that site. Every deleted file and the original version of every edited file is kept there until the retention period ends. The library counts towards the storage of the site and of the tenant, and in sites with a lot of activity it can grow to a considerable share of the total storage without anyone noticing. This runbook makes that storage visible.\n\n## Common use cases\n\n- Scheduled weekly or monthly analysis of how much tenant storage is used by retention.\n- Ad hoc analysis of a single site collection or OneDrive, for example when a site runs out of quota.\n- Finding the sites where retention uses the most storage before reviewing the retention policies that apply to them.\n\n## Ad hoc and scheduled analysis\n\n- **Ad hoc:** enter the URL of one site collection or OneDrive in `SiteUrl`. Only that site is analyzed; `Scope` is ignored.\n- **Scheduled:** leave `SiteUrl` empty and choose the `Scope`: all sites, SharePoint sites only or OneDrives only. In large tenants where a full scan exceeds the runtime limit, schedule one run for SharePoint sites and one for OneDrives.\n\n## Output\n\n- **Retention storage** – the totals of all sites in scope: retention storage, total site storage, the share of retention in percent, the number of retained files and how many sites have a Preservation Hold library. With `Scope` set to all sites this is the retention storage of the whole tenant.\n- **Retention storage by site type** – the same totals for SharePoint sites and OneDrives.\n- **Top sites by retention storage** – the sites with the most retention storage (10 by default, see `TopSiteCount`), each compared with the total storage of the site.\n- **Sites that could not be read** and **Skipped sites** – listed whenever they occur; their retention storage is missing from the totals.\n- **Download link** – the complete data set with one row per site in scope as CSV (enabled by default). The link expires after the number of days configured in `RJReport.StorageAccount.LinkExpiryDays`.\n- **Email** – optional; sent with the CSV attached when `EmailTo` is set.\n\n## How the values are measured\n\n- The retention storage of a site is the size of its Preservation Hold library as shown on the *Storage Metrics* page of the site, including all versions of the retained files.\n- The total storage of a site is the storage usage reported by the SharePoint admin center. This value is updated by SharePoint with a delay of up to a day, while the size of the Preservation Hold library is current. Right after large deletions the share can therefore briefly look too high.\n- Sites without a Preservation Hold library have never been under retention and report 0.\n- Only the Preservation Hold library of the root site of each site collection is measured.\n\n## Resource usage\n\n- In scheduled mode, sites that use no storage are not contacted at all, because they cannot hold retained content. This keeps runs over many unused OneDrives short.\n- Every other site is contacted once. In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; split the run by `Scope` or use a Hybrid Runbook Worker for tenants with many thousand sites.\n- A weekly or monthly schedule is usually sufficient, because retention storage changes slowly.\n\n## Skipped sites\n\n- Archived sites, sites locked with *NoAccess*, redirect sites and sites that are not active cannot be read and are listed as skipped.\n- Sites locked as *ReadOnly* are still measured.\n\n## Setup regarding the download link and email\n\n- The download link needs the `RJReport.StorageAccount.*` tenant settings and the *Reader and Data Access* role for the managed identity on the storage account. Start the runbook without a download link if no storage account is configured.\n- Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting.\n\nSee the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.\n",
+    "DocsContentEncoded": "IyMgV2h5IHRoaXMgcnVuYm9vayBleGlzdHMKCldoZW4gYSBNaWNyb3NvZnQgUHVydmlldyByZXRlbnRpb24gcG9saWN5LCBhIHJldGVudGlvbiBsYWJlbCBvciBhbiBlRGlzY292ZXJ5IGhvbGQgYXBwbGllcyB0byBhIFNoYXJlUG9pbnQgc2l0ZSBvciBPbmVEcml2ZSwgU2hhcmVQb2ludCBjcmVhdGVzIHRoZSBoaWRkZW4gKipQcmVzZXJ2YXRpb24gSG9sZCBsaWJyYXJ5KiogaW4gdGhhdCBzaXRlLiBFdmVyeSBkZWxldGVkIGZpbGUgYW5kIHRoZSBvcmlnaW5hbCB2ZXJzaW9uIG9mIGV2ZXJ5IGVkaXRlZCBmaWxlIGlzIGtlcHQgdGhlcmUgdW50aWwgdGhlIHJldGVudGlvbiBwZXJpb2QgZW5kcy4gVGhlIGxpYnJhcnkgY291bnRzIHRvd2FyZHMgdGhlIHN0b3JhZ2Ugb2YgdGhlIHNpdGUgYW5kIG9mIHRoZSB0ZW5hbnQsIGFuZCBpbiBzaXRlcyB3aXRoIGEgbG90IG9mIGFjdGl2aXR5IGl0IGNhbiBncm93IHRvIGEgY29uc2lkZXJhYmxlIHNoYXJlIG9mIHRoZSB0b3RhbCBzdG9yYWdlIHdpdGhvdXQgYW55b25lIG5vdGljaW5nLiBUaGlzIHJ1bmJvb2sgbWFrZXMgdGhhdCBzdG9yYWdlIHZpc2libGUuCgojIyBDb21tb24gdXNlIGNhc2VzCgotIFNjaGVkdWxlZCB3ZWVrbHkgb3IgbW9udGhseSBhbmFseXNpcyBvZiBob3cgbXVjaCB0ZW5hbnQgc3RvcmFnZSBpcyB1c2VkIGJ5IHJldGVudGlvbi4KLSBBZCBob2MgYW5hbHlzaXMgb2YgYSBzaW5nbGUgc2l0ZSBjb2xsZWN0aW9uIG9yIE9uZURyaXZlLCBmb3IgZXhhbXBsZSB3aGVuIGEgc2l0ZSBydW5zIG91dCBvZiBxdW90YS4KLSBGaW5kaW5nIHRoZSBzaXRlcyB3aGVyZSByZXRlbnRpb24gdXNlcyB0aGUgbW9zdCBzdG9yYWdlIGJlZm9yZSByZXZpZXdpbmcgdGhlIHJldGVudGlvbiBwb2xpY2llcyB0aGF0IGFwcGx5IHRvIHRoZW0uCgojIyBBZCBob2MgYW5kIHNjaGVkdWxlZCBhbmFseXNpcwoKLSAqKkFkIGhvYzoqKiBlbnRlciB0aGUgVVJMIG9mIG9uZSBzaXRlIGNvbGxlY3Rpb24gb3IgT25lRHJpdmUgaW4gYFNpdGVVcmxgLiBPbmx5IHRoYXQgc2l0ZSBpcyBhbmFseXplZDsgYFNjb3BlYCBpcyBpZ25vcmVkLgotICoqU2NoZWR1bGVkOioqIGxlYXZlIGBTaXRlVXJsYCBlbXB0eSBhbmQgY2hvb3NlIHRoZSBgU2NvcGVgOiBhbGwgc2l0ZXMsIFNoYXJlUG9pbnQgc2l0ZXMgb25seSBvciBPbmVEcml2ZXMgb25seS4gSW4gbGFyZ2UgdGVuYW50cyB3aGVyZSBhIGZ1bGwgc2NhbiBleGNlZWRzIHRoZSBydW50aW1lIGxpbWl0LCBzY2hlZHVsZSBvbmUgcnVuIGZvciBTaGFyZVBvaW50IHNpdGVzIGFuZCBvbmUgZm9yIE9uZURyaXZlcy4KCiMjIE91dHB1dAoKLSAqKlJldGVudGlvbiBzdG9yYWdlKiog4oCTIHRoZSB0b3RhbHMgb2YgYWxsIHNpdGVzIGluIHNjb3BlOiByZXRlbnRpb24gc3RvcmFnZSwgdG90YWwgc2l0ZSBzdG9yYWdlLCB0aGUgc2hhcmUgb2YgcmV0ZW50aW9uIGluIHBlcmNlbnQsIHRoZSBudW1iZXIgb2YgcmV0YWluZWQgZmlsZXMgYW5kIGhvdyBtYW55IHNpdGVzIGhhdmUgYSBQcmVzZXJ2YXRpb24gSG9sZCBsaWJyYXJ5LiBXaXRoIGBTY29wZWAgc2V0IHRvIGFsbCBzaXRlcyB0aGlzIGlzIHRoZSByZXRlbnRpb24gc3RvcmFnZSBvZiB0aGUgd2hvbGUgdGVuYW50LgotICoqUmV0ZW50aW9uIHN0b3JhZ2UgYnkgc2l0ZSB0eXBlKiog4oCTIHRoZSBzYW1lIHRvdGFscyBmb3IgU2hhcmVQb2ludCBzaXRlcyBhbmQgT25lRHJpdmVzLgotICoqVG9wIHNpdGVzIGJ5IHJldGVudGlvbiBzdG9yYWdlKiog4oCTIHRoZSBzaXRlcyB3aXRoIHRoZSBtb3N0IHJldGVudGlvbiBzdG9yYWdlICgxMCBieSBkZWZhdWx0LCBzZWUgYFRvcFNpdGVDb3VudGApLCBlYWNoIGNvbXBhcmVkIHdpdGggdGhlIHRvdGFsIHN0b3JhZ2Ugb2YgdGhlIHNpdGUuCi0gKipTaXRlcyB0aGF0IGNvdWxkIG5vdCBiZSByZWFkKiogYW5kICoqU2tpcHBlZCBzaXRlcyoqIOKAkyBsaXN0ZWQgd2hlbmV2ZXIgdGhleSBvY2N1cjsgdGhlaXIgcmV0ZW50aW9uIHN0b3JhZ2UgaXMgbWlzc2luZyBmcm9tIHRoZSB0b3RhbHMuCi0gKipEb3dubG9hZCBsaW5rKiog4oCTIHRoZSBjb21wbGV0ZSBkYXRhIHNldCB3aXRoIG9uZSByb3cgcGVyIHNpdGUgaW4gc2NvcGUgYXMgQ1NWIChlbmFibGVkIGJ5IGRlZmF1bHQpLiBUaGUgbGluayBleHBpcmVzIGFmdGVyIHRoZSBudW1iZXIgb2YgZGF5cyBjb25maWd1cmVkIGluIGBSSlJlcG9ydC5TdG9yYWdlQWNjb3VudC5MaW5rRXhwaXJ5RGF5c2AuCi0gKipFbWFpbCoqIOKAkyBvcHRpb25hbDsgc2VudCB3aXRoIHRoZSBDU1YgYXR0YWNoZWQgd2hlbiBgRW1haWxUb2AgaXMgc2V0LgoKIyMgSG93IHRoZSB2YWx1ZXMgYXJlIG1lYXN1cmVkCgotIFRoZSByZXRlbnRpb24gc3RvcmFnZSBvZiBhIHNpdGUgaXMgdGhlIHNpemUgb2YgaXRzIFByZXNlcnZhdGlvbiBIb2xkIGxpYnJhcnkgYXMgc2hvd24gb24gdGhlICpTdG9yYWdlIE1ldHJpY3MqIHBhZ2Ugb2YgdGhlIHNpdGUsIGluY2x1ZGluZyBhbGwgdmVyc2lvbnMgb2YgdGhlIHJldGFpbmVkIGZpbGVzLgotIFRoZSB0b3RhbCBzdG9yYWdlIG9mIGEgc2l0ZSBpcyB0aGUgc3RvcmFnZSB1c2FnZSByZXBvcnRlZCBieSB0aGUgU2hhcmVQb2ludCBhZG1pbiBjZW50ZXIuIFRoaXMgdmFsdWUgaXMgdXBkYXRlZCBieSBTaGFyZVBvaW50IHdpdGggYSBkZWxheSBvZiB1cCB0byBhIGRheSwgd2hpbGUgdGhlIHNpemUgb2YgdGhlIFByZXNlcnZhdGlvbiBIb2xkIGxpYnJhcnkgaXMgY3VycmVudC4gUmlnaHQgYWZ0ZXIgbGFyZ2UgZGVsZXRpb25zIHRoZSBzaGFyZSBjYW4gdGhlcmVmb3JlIGJyaWVmbHkgbG9vayB0b28gaGlnaC4KLSBTaXRlcyB3aXRob3V0IGEgUHJlc2VydmF0aW9uIEhvbGQgbGlicmFyeSBoYXZlIG5ldmVyIGJlZW4gdW5kZXIgcmV0ZW50aW9uIGFuZCByZXBvcnQgMC4KLSBPbmx5IHRoZSBQcmVzZXJ2YXRpb24gSG9sZCBsaWJyYXJ5IG9mIHRoZSByb290IHNpdGUgb2YgZWFjaCBzaXRlIGNvbGxlY3Rpb24gaXMgbWVhc3VyZWQuCgojIyBSZXNvdXJjZSB1c2FnZQoKLSBJbiBzY2hlZHVsZWQgbW9kZSwgc2l0ZXMgdGhhdCB1c2Ugbm8gc3RvcmFnZSBhcmUgbm90IGNvbnRhY3RlZCBhdCBhbGwsIGJlY2F1c2UgdGhleSBjYW5ub3QgaG9sZCByZXRhaW5lZCBjb250ZW50LiBUaGlzIGtlZXBzIHJ1bnMgb3ZlciBtYW55IHVudXNlZCBPbmVEcml2ZXMgc2hvcnQuCi0gRXZlcnkgb3RoZXIgc2l0ZSBpcyBjb250YWN0ZWQgb25jZS4gSW4gbGFyZ2UgdGVuYW50cyBhIHJ1biBjYW4gdGFrZSBzZXZlcmFsIGhvdXJzLiBBenVyZSBBdXRvbWF0aW9uIGNsb3VkIGpvYnMgYXJlIGxpbWl0ZWQgdG8gdGhyZWUgaG91cnM7IHNwbGl0IHRoZSBydW4gYnkgYFNjb3BlYCBvciB1c2UgYSBIeWJyaWQgUnVuYm9vayBXb3JrZXIgZm9yIHRlbmFudHMgd2l0aCBtYW55IHRob3VzYW5kIHNpdGVzLgotIEEgd2Vla2x5IG9yIG1vbnRobHkgc2NoZWR1bGUgaXMgdXN1YWxseSBzdWZmaWNpZW50LCBiZWNhdXNlIHJldGVudGlvbiBzdG9yYWdlIGNoYW5nZXMgc2xvd2x5LgoKIyMgU2tpcHBlZCBzaXRlcwoKLSBBcmNoaXZlZCBzaXRlcywgc2l0ZXMgbG9ja2VkIHdpdGggKk5vQWNjZXNzKiwgcmVkaXJlY3Qgc2l0ZXMgYW5kIHNpdGVzIHRoYXQgYXJlIG5vdCBhY3RpdmUgY2Fubm90IGJlIHJlYWQgYW5kIGFyZSBsaXN0ZWQgYXMgc2tpcHBlZC4KLSBTaXRlcyBsb2NrZWQgYXMgKlJlYWRPbmx5KiBhcmUgc3RpbGwgbWVhc3VyZWQuCgojIyBTZXR1cCByZWdhcmRpbmcgdGhlIGRvd25sb2FkIGxpbmsgYW5kIGVtYWlsCgotIFRoZSBkb3dubG9hZCBsaW5rIG5lZWRzIHRoZSBgUkpSZXBvcnQuU3RvcmFnZUFjY291bnQuKmAgdGVuYW50IHNldHRpbmdzIGFuZCB0aGUgKlJlYWRlciBhbmQgRGF0YSBBY2Nlc3MqIHJvbGUgZm9yIHRoZSBtYW5hZ2VkIGlkZW50aXR5IG9uIHRoZSBzdG9yYWdlIGFjY291bnQuIFN0YXJ0IHRoZSBydW5ib29rIHdpdGhvdXQgYSBkb3dubG9hZCBsaW5rIGlmIG5vIHN0b3JhZ2UgYWNjb3VudCBpcyBjb25maWd1cmVkLgotIFNlbmRpbmcgYW4gZW1haWwgcmVwb3J0IGlzIG9wdGlvbmFsIGFuZCBvbmx5IGhhcHBlbnMgd2hlbiBhIHJlY2lwaWVudCAoYEVtYWlsVG9gKSBpcyBwcm92aWRlZC4gVGhlIHNlbmRlciBhZGRyZXNzIGlzIHRha2VuIGZyb20gdGhlIGBSSlJlcG9ydC5FbWFpbFNlbmRlcmAgdGVuYW50IHNldHRpbmcuCgpTZWUgdGhlIFtSZWFsbUpvaW4gUmVwb3J0IFNldHRpbmdzIGRvY3VtZW50YXRpb25dKGh0dHBzOi8vZG9jcy5yZWFsbWpvaW4uY29tL2F1dG9tYXRpb24vcnVuYm9va3MvcnVuYm9vay1yZXBvcnQtc2V0dGluZ3MpIGZvciBkZXRhaWxzIG9uIGFsbCBhdmFpbGFibGUgc2V0dGluZ3MsIGluY2x1ZGluZyB0aGUgb3B0aW9uYWwgZW1haWwgYnJhbmRpbmcuCg==",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.Read.All\",\n                    \"Reason\": \"Reads /sites/root to derive the SharePoint admin center URL\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Reason\": \"Reads /organization to show the tenant display name in the report\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjRbReportEmail when EmailTo is configured\"\n                }\n            ]\n        },\n        {\n            \"Name\": \"Office 365 SharePoint Online\",\n            \"Id\": \"00000003-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Enumerates all site collections and OneDrives with Get-PnPTenantSite on the SharePoint admin center and reads the storage metrics of the hidden Preservation Hold library of every site with Get-PnPFolderStorageMetric; the tenant-admin endpoint requires full control\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"SharePoint Online: grant 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant.\",\n        \"Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "Mail.Send",
+            "Organization.Read.All",
+            "Sites.Read.All"
+          ]
+        },
+        {
+          "Name": "Office 365 SharePoint Online",
+          "Id": "00000003-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Sites.FullControl.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)",
+        "SharePoint Online: grant 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant."
+      ]
+    }
+  },
+  {
     "RunbookDisplayName": "Report Sharepoint Tenant Storage_Scheduled",
     "RunbookDisplayPath": "Org \\ Collab \\ Report Sharepoint Tenant Storage_Scheduled",
-    "RelativeRunbookPath": "org/collab/report-sharepoint-tenant-storage_scheduled.ps1",
+    "RelativeRunbookPath": "org/collab/report-SharePoint-tenant-storage_scheduled.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
     "SubFolder": "Collab",
     "Synopsis": "Monitor SharePoint storage and alert when limits are exceeded",
-    "Description": "Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.",
+    "Description": "Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. Active and archived (Microsoft 365 Archive) site collections are listed separately, because archived sites do not count against the tenant storage quota. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.",
     "Notes": null,
     "Parameters": [
       {
@@ -8261,7 +9565,7 @@
         "defaultValue": "10",
         "description": [
           {
-            "Text": "How many of the largest site collections are listed."
+            "Text": "How many of the largest site collections are listed, separately for active and archived sites."
           }
         ],
         "globbing": "false",
@@ -8675,6 +9979,445 @@
       "Roles": [],
       "ManualPermissions": [
         "Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)"
+      ]
+    }
+  },
+  {
+    "RunbookDisplayName": "Set Sharepoint Sitecollection Settings",
+    "RunbookDisplayPath": "Org \\ Collab \\ Set Sharepoint Sitecollection Settings",
+    "RelativeRunbookPath": "org/collab/set-SharePoint-SiteCollection-settings.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "Change settings of a SharePoint site collection",
+    "Description": "Changes one or more settings of a SharePoint site collection or OneDrive, given by its URL, with Set-PnPTenantSite. Only the settings that are filled in are changed; all other settings keep their current value. The current and the new value of every changed setting are shown in the output.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "Enables or disables file-level archiving for the site. This setting only takes effect if the tenant-level setting AllowFileArchive is enabled. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "AllowFileArchive",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "-1",
+        "description": [
+          {
+            "Text": "Specifies all anonymous/anyone links that have been created (or will be created) will expire after the set number of days. Only applies if OverrideTenantAnonymousLinkExpirationPolicy is set to true, which the runbook does automatically. To remove the expiration requirement, set the value to zero (0). Leave at -1 to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "AnonymousLinkExpirationInDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "24",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "This parameter allows you to remove the assigned Microsoft 365 group ID on a site, when the group is permanently deleted."
+          }
+        ],
+        "globbing": "false",
+        "name": "ClearGroupId",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "Determines whether company-wide sharing links are disabled in collection. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "DisableCompanyWideSharingLinks",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "Determines whether flows are disabled in the site collection. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "DisableFlows",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "-1",
+        "description": [
+          {
+            "Text": "Specifies number of days the external users remain active on the site. Only applies if OverrideTenantExternalUserExpirationPolicy is set to true, which the runbook does automatically. Leave at -1 to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "ExternalUserExpirationInDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "Marks the site collection as authoritative or not authoritative. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "IsAuthoritative",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "Sets the lockState of a site. Possible values: Unlock, NoAccess, ReadOnly. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "LockState",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "9",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "When the feature is enabled, videos can have transcripts generated on demand or generated automatically in certain scenarios. This is the default because the policy is default on. If a video owner decides they don't want the transcript, they can always hide or delete it from that video. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "MediaTranscription",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "10",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Specifies owner(s) to add as site collection administrators. They will be added as additional site collection administrators. Existing administrators will stay. Can be both users and groups. Separate multiple owners by commas. Leave empty to not add owners."
+          }
+        ],
+        "globbing": "false",
+        "name": "Owners",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "11",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Specifies the user to set as the primary site collection administrator. This will replace the current primary site collection administrator. To add additional site collection administrators, use the Owners parameter. Leave empty to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "PrimarySiteCollectionAdmin",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "12",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Remove the assigned sensitivity label of a site. Cannot be combined with SensitivityLabel."
+          }
+        ],
+        "globbing": "false",
+        "name": "RemoveLabel",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "13",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "Enables or disables the Request Files link on the site. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "RequestFilesLinkEnabled",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "14",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "To restrict content from being searchable organization-wide and Copilot. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "RestrictContentOrgWideSearch",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "Restricts content discovery for Copilot and agents on the site collection. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "RestrictedContentDiscoveryForCopilotAndAgents",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "16",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Set the sensitivity label. Use the ID (GUID) of the label. Leave empty to not change it. Cannot be combined with RemoveLabel."
+          }
+        ],
+        "globbing": "false",
+        "name": "SensitivityLabel",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "17",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "Specifies what the sharing capabilities are for the site. Possible values: Disabled, ExternalUserSharingOnly, ExternalUserAndGuestSharing, ExistingExternalUserSharingOnly. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "SharingCapability",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "18",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Keep",
+        "description": [
+          {
+            "Text": "To enable the option to search for existing guest users at Site Collection Level, set this parameter to true. Leave on \"Keep current value\" to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "ShowPeoplePickerSuggestionsForGuestUsers",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "19",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Full URL of the site collection or OneDrive, e.g. https://contoso.sharepoint.com/sites/project."
+          }
+        ],
+        "globbing": "false",
+        "name": "SiteUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "-1",
+        "description": [
+          {
+            "Text": "Specifies the storage quota for this site collection in megabytes. This value must not exceed the company's available quota. Leave at -1 to not change it. Cannot be combined with StorageQuotaReset."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageQuota",
+        "parameterValue": "Int64",
+        "pipelineInput": "false",
+        "position": "20",
+        "required": "false",
+        "type": {
+          "name": "Int64"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Resets the OneDrive for Business storage quota to the tenant's new default storage space. Cannot be combined with StorageQuota or StorageQuotaWarningLevel."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageQuotaReset",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "21",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "-1",
+        "description": [
+          {
+            "Text": "Specifies the warning level for the storage quota in megabytes. This value must not exceed the values set for the StorageQuota parameter. Leave at -1 to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageQuotaWarningLevel",
+        "parameterValue": "Int64",
+        "pipelineInput": "false",
+        "position": "22",
+        "required": "false",
+        "type": {
+          "name": "Int64"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Specifies the title of the site. Leave empty to not change it."
+          }
+        ],
+        "globbing": "false",
+        "name": "Title",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "23",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      }
+    ],
+    "DocsContent": "## Common use cases\n\n- Lock a site collection (read-only or no access) or unlock it again.\n- Change the external sharing level, the storage quota or the title of a single site.\n- Replace the primary site collection administrator or add further administrators.\n- Set or remove the sensitivity label of a site.\n- Exclude a site from organization-wide search and Copilot.\n- Remove the Microsoft 365 group ID of a site whose group was permanently deleted.\n\n## Parameter behaviour\n\n- Only the settings that are filled in are changed. A single setting or any combination of settings can be changed in one run; all other settings keep their current value.\n- Settings with a selection keep the current value on *Keep current value*. Number settings keep the current value at `-1`. Text settings keep the current value when left empty.\n- `AnonymousLinkExpirationInDays` and `ExternalUserExpirationInDays` only apply when the tenant policy is overridden on the site. The runbook therefore also sets `OverrideTenantAnonymousLinkExpirationPolicy` or `OverrideTenantExternalUserExpirationPolicy` to true.\n- `Owners` adds site collection administrators; existing administrators stay. `PrimarySiteCollectionAdmin` replaces the primary administrator.\n- `SensitivityLabel` expects the ID (GUID) of the label.\n- The following combinations are rejected before anything is changed: `SensitivityLabel` with `RemoveLabel`, `StorageQuotaReset` with `StorageQuota` or `StorageQuotaWarningLevel`, and a `StorageQuotaWarningLevel` above `StorageQuota`.\n\n## Lock state\n\n`LockState` is set with a separate call, because Set-PnPTenantSite does not accept it together with other settings. When the site is unlocked, the lock is removed first and the other settings are changed afterwards. When the site is locked, the other settings are changed first and the lock is set last.\n\n## Output\n\nFor every changed setting the requested value and the value before and after the change are shown. Some settings (e.g. `MediaTranscription`, `IsAuthoritative`) are not returned by Get-PnPTenantSite and are shown as *(not readable)*.\n",
+    "DocsContentEncoded": "IyMgQ29tbW9uIHVzZSBjYXNlcwoKLSBMb2NrIGEgc2l0ZSBjb2xsZWN0aW9uIChyZWFkLW9ubHkgb3Igbm8gYWNjZXNzKSBvciB1bmxvY2sgaXQgYWdhaW4uCi0gQ2hhbmdlIHRoZSBleHRlcm5hbCBzaGFyaW5nIGxldmVsLCB0aGUgc3RvcmFnZSBxdW90YSBvciB0aGUgdGl0bGUgb2YgYSBzaW5nbGUgc2l0ZS4KLSBSZXBsYWNlIHRoZSBwcmltYXJ5IHNpdGUgY29sbGVjdGlvbiBhZG1pbmlzdHJhdG9yIG9yIGFkZCBmdXJ0aGVyIGFkbWluaXN0cmF0b3JzLgotIFNldCBvciByZW1vdmUgdGhlIHNlbnNpdGl2aXR5IGxhYmVsIG9mIGEgc2l0ZS4KLSBFeGNsdWRlIGEgc2l0ZSBmcm9tIG9yZ2FuaXphdGlvbi13aWRlIHNlYXJjaCBhbmQgQ29waWxvdC4KLSBSZW1vdmUgdGhlIE1pY3Jvc29mdCAzNjUgZ3JvdXAgSUQgb2YgYSBzaXRlIHdob3NlIGdyb3VwIHdhcyBwZXJtYW5lbnRseSBkZWxldGVkLgoKIyMgUGFyYW1ldGVyIGJlaGF2aW91cgoKLSBPbmx5IHRoZSBzZXR0aW5ncyB0aGF0IGFyZSBmaWxsZWQgaW4gYXJlIGNoYW5nZWQuIEEgc2luZ2xlIHNldHRpbmcgb3IgYW55IGNvbWJpbmF0aW9uIG9mIHNldHRpbmdzIGNhbiBiZSBjaGFuZ2VkIGluIG9uZSBydW47IGFsbCBvdGhlciBzZXR0aW5ncyBrZWVwIHRoZWlyIGN1cnJlbnQgdmFsdWUuCi0gU2V0dGluZ3Mgd2l0aCBhIHNlbGVjdGlvbiBrZWVwIHRoZSBjdXJyZW50IHZhbHVlIG9uICpLZWVwIGN1cnJlbnQgdmFsdWUqLiBOdW1iZXIgc2V0dGluZ3Mga2VlcCB0aGUgY3VycmVudCB2YWx1ZSBhdCBgLTFgLiBUZXh0IHNldHRpbmdzIGtlZXAgdGhlIGN1cnJlbnQgdmFsdWUgd2hlbiBsZWZ0IGVtcHR5LgotIGBBbm9ueW1vdXNMaW5rRXhwaXJhdGlvbkluRGF5c2AgYW5kIGBFeHRlcm5hbFVzZXJFeHBpcmF0aW9uSW5EYXlzYCBvbmx5IGFwcGx5IHdoZW4gdGhlIHRlbmFudCBwb2xpY3kgaXMgb3ZlcnJpZGRlbiBvbiB0aGUgc2l0ZS4gVGhlIHJ1bmJvb2sgdGhlcmVmb3JlIGFsc28gc2V0cyBgT3ZlcnJpZGVUZW5hbnRBbm9ueW1vdXNMaW5rRXhwaXJhdGlvblBvbGljeWAgb3IgYE92ZXJyaWRlVGVuYW50RXh0ZXJuYWxVc2VyRXhwaXJhdGlvblBvbGljeWAgdG8gdHJ1ZS4KLSBgT3duZXJzYCBhZGRzIHNpdGUgY29sbGVjdGlvbiBhZG1pbmlzdHJhdG9yczsgZXhpc3RpbmcgYWRtaW5pc3RyYXRvcnMgc3RheS4gYFByaW1hcnlTaXRlQ29sbGVjdGlvbkFkbWluYCByZXBsYWNlcyB0aGUgcHJpbWFyeSBhZG1pbmlzdHJhdG9yLgotIGBTZW5zaXRpdml0eUxhYmVsYCBleHBlY3RzIHRoZSBJRCAoR1VJRCkgb2YgdGhlIGxhYmVsLgotIFRoZSBmb2xsb3dpbmcgY29tYmluYXRpb25zIGFyZSByZWplY3RlZCBiZWZvcmUgYW55dGhpbmcgaXMgY2hhbmdlZDogYFNlbnNpdGl2aXR5TGFiZWxgIHdpdGggYFJlbW92ZUxhYmVsYCwgYFN0b3JhZ2VRdW90YVJlc2V0YCB3aXRoIGBTdG9yYWdlUXVvdGFgIG9yIGBTdG9yYWdlUXVvdGFXYXJuaW5nTGV2ZWxgLCBhbmQgYSBgU3RvcmFnZVF1b3RhV2FybmluZ0xldmVsYCBhYm92ZSBgU3RvcmFnZVF1b3RhYC4KCiMjIExvY2sgc3RhdGUKCmBMb2NrU3RhdGVgIGlzIHNldCB3aXRoIGEgc2VwYXJhdGUgY2FsbCwgYmVjYXVzZSBTZXQtUG5QVGVuYW50U2l0ZSBkb2VzIG5vdCBhY2NlcHQgaXQgdG9nZXRoZXIgd2l0aCBvdGhlciBzZXR0aW5ncy4gV2hlbiB0aGUgc2l0ZSBpcyB1bmxvY2tlZCwgdGhlIGxvY2sgaXMgcmVtb3ZlZCBmaXJzdCBhbmQgdGhlIG90aGVyIHNldHRpbmdzIGFyZSBjaGFuZ2VkIGFmdGVyd2FyZHMuIFdoZW4gdGhlIHNpdGUgaXMgbG9ja2VkLCB0aGUgb3RoZXIgc2V0dGluZ3MgYXJlIGNoYW5nZWQgZmlyc3QgYW5kIHRoZSBsb2NrIGlzIHNldCBsYXN0LgoKIyMgT3V0cHV0CgpGb3IgZXZlcnkgY2hhbmdlZCBzZXR0aW5nIHRoZSByZXF1ZXN0ZWQgdmFsdWUgYW5kIHRoZSB2YWx1ZSBiZWZvcmUgYW5kIGFmdGVyIHRoZSBjaGFuZ2UgYXJlIHNob3duLiBTb21lIHNldHRpbmdzIChlLmcuIGBNZWRpYVRyYW5zY3JpcHRpb25gLCBgSXNBdXRob3JpdGF0aXZlYCkgYXJlIG5vdCByZXR1cm5lZCBieSBHZXQtUG5QVGVuYW50U2l0ZSBhbmQgYXJlIHNob3duIGFzICoobm90IHJlYWRhYmxlKSouCg==",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Office 365 SharePoint Online\",\n            \"Id\": \"00000003-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Required by Connect-PnPOnline against the SharePoint admin center and by the tenant-admin cmdlets Get-PnPTenantSite and Set-PnPTenantSite, which read and change the settings of any site collection or OneDrive\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant.\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Office 365 SharePoint Online",
+          "Id": "00000003-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Sites.FullControl.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant."
       ]
     }
   },
@@ -25124,6 +26867,330 @@
     }
   },
   {
+    "RunbookDisplayName": "Cleanup Inactive Guests_Scheduled",
+    "RunbookDisplayPath": "Org \\ Security \\ Cleanup Inactive Guests_Scheduled",
+    "RelativeRunbookPath": "org/security/cleanup-inactive-guests_scheduled.ps1",
+    "RelativeRunbookPath_PathOnly": "org/security",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Security",
+    "Synopsis": "Disable and delete guest accounts without recent sign-in",
+    "Description": "Evaluates every guest account in Entra ID by its last sign-in. Guests without a sign-in for the configured number of days are disabled; guests that are already disabled and have no sign-in for a longer period are deleted. Guests that never signed in are measured from their creation date. Members of the ignore groups are never touched. A dry run lists all actions without changing anything. All actions are written to a CSV report that can be sent by email or provided as a download link.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingAccentColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "10",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterLink",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "9",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingHeaderImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingTextColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "11",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "17",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "cleanup-inactive-guests",
+        "description": [
+          {
+            "Text": "Storage container the report files are uploaded to. Set per runbook."
+          }
+        ],
+        "globbing": "false",
+        "name": "ContainerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "13",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Also upload the CSV report and return a download link that expires after a few days."
+          }
+        ],
+        "globbing": "false",
+        "name": "CreateDownloadLink",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "12",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "180",
+        "description": [
+          {
+            "Text": "Disabled guests with no sign-in for at least this many days are deleted. Must be greater than \"Disable after (days)\"."
+          }
+        ],
+        "globbing": "false",
+        "name": "DeleteAfterDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "14",
+        "description": [
+          {
+            "Text": "Guests with no sign-in for at least this many days are disabled."
+          }
+        ],
+        "globbing": "false",
+        "name": "DisableAfterDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Sender address of the report email. Taken from the tenant setting RJReport.EmailSender."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailFrom",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Send the report to these addresses, separated by commas. Leave empty to send no email."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailTo",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "@()",
+        "description": [
+          {
+            "Text": "Guests that are members of one of these groups, directly or through nested groups, are never disabled or deleted."
+          }
+        ],
+        "globbing": "false",
+        "name": "IgnoreGroupIds",
+        "parameterValue": "String[]",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "String[]"
+        }
+      },
+      {
+        "defaultValue": "6",
+        "description": [
+          {
+            "Text": "Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays."
+          }
+        ],
+        "globbing": "false",
+        "name": "LinkExpiryDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "16",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup."
+          }
+        ],
+        "globbing": "false",
+        "name": "ResourceGroupName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "14",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageAccountName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "True",
+        "description": [
+          {
+            "Text": "Only reports what would be disabled or deleted without changing anything."
+          }
+        ],
+        "globbing": "false",
+        "name": "WhatIfMode",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      }
+    ],
+    "DocsContent": "## Guest lifecycle\n\nThis runbook works together with **Remove Inactive Guests From SharePoint** (Org/Collab). With the default values a guest without sign-in goes through these stages:\n\n| Days without sign-in | Runbook | Action |\n| --- | --- | --- |\n| 14 (`DisableAfterDays`) | Cleanup Inactive Guests | Account is disabled |\n| 90 (`RemoveAfterDays`) | Remove Inactive Guests From SharePoint | Guest is removed from all SharePoint sites and OneDrives |\n| 180 (`DeleteAfterDays`) | Cleanup Inactive Guests | Disabled account is deleted |\n\nDeleting a guest without the SharePoint cleanup leads to a *site user ID mismatch* when the same person is invited again later. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).\n\nThe two runbooks do not exchange any state; the order follows only from the configured days. Keep `RemoveAfterDays` of Remove Inactive Guests From SharePoint well below `DeleteAfterDays`, so the SharePoint cleanup has run at least once before the account is deleted.\n\nRecommended schedule: this runbook daily, Remove Inactive Guests From SharePoint weekly. Use the same `IgnoreGroupIds` in both runbooks. In large tenants where a full scan of all sites exceeds the runtime limit, schedule Remove Inactive Guests From SharePoint twice, once with `Scope` = `SharePoint` and once with `Scope` = `OneDrive`.\n\n## How the last sign-in is determined\n\n- The most recent of the interactive, non-interactive and last successful sign-in (`signInActivity`) is used.\n- Guests that never signed in (for example invitations that were never redeemed) are measured from their creation date, so a newly invited guest is not disabled right away.\n- Reading `signInActivity` requires an Entra ID P1 license in the tenant.\n\n## Behavior\n\n- Only accounts with `userType` *Guest* are evaluated.\n- A guest is only deleted when it is already disabled. An enabled guest that exceeds `DeleteAfterDays` is disabled first and deleted in a later run.\n- A guest who was re-enabled manually but still has no new sign-in is disabled again in the next run. Add such guests to an ignore group instead.\n- If an ignore group cannot be read, the run is aborted so that no protected guest is processed.\n- Deleted guests are moved to the Entra ID recycle bin and can be restored for 30 days.\n## Recommended first run\n\n1. Run with *Dry run* enabled (default) and a download link or email recipient.\n2. Review the CSV report.\n3. Disable the dry run only after the list has been reviewed.\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.\n",
+    "DocsContentEncoded": "IyMgR3Vlc3QgbGlmZWN5Y2xlCgpUaGlzIHJ1bmJvb2sgd29ya3MgdG9nZXRoZXIgd2l0aCAqKlJlbW92ZSBJbmFjdGl2ZSBHdWVzdHMgRnJvbSBTaGFyZVBvaW50KiogKE9yZy9Db2xsYWIpLiBXaXRoIHRoZSBkZWZhdWx0IHZhbHVlcyBhIGd1ZXN0IHdpdGhvdXQgc2lnbi1pbiBnb2VzIHRocm91Z2ggdGhlc2Ugc3RhZ2VzOgoKfCBEYXlzIHdpdGhvdXQgc2lnbi1pbiB8IFJ1bmJvb2sgfCBBY3Rpb24gfAp8IC0tLSB8IC0tLSB8IC0tLSB8CnwgMTQgKGBEaXNhYmxlQWZ0ZXJEYXlzYCkgfCBDbGVhbnVwIEluYWN0aXZlIEd1ZXN0cyB8IEFjY291bnQgaXMgZGlzYWJsZWQgfAp8IDkwIChgUmVtb3ZlQWZ0ZXJEYXlzYCkgfCBSZW1vdmUgSW5hY3RpdmUgR3Vlc3RzIEZyb20gU2hhcmVQb2ludCB8IEd1ZXN0IGlzIHJlbW92ZWQgZnJvbSBhbGwgU2hhcmVQb2ludCBzaXRlcyBhbmQgT25lRHJpdmVzIHwKfCAxODAgKGBEZWxldGVBZnRlckRheXNgKSB8IENsZWFudXAgSW5hY3RpdmUgR3Vlc3RzIHwgRGlzYWJsZWQgYWNjb3VudCBpcyBkZWxldGVkIHwKCkRlbGV0aW5nIGEgZ3Vlc3Qgd2l0aG91dCB0aGUgU2hhcmVQb2ludCBjbGVhbnVwIGxlYWRzIHRvIGEgKnNpdGUgdXNlciBJRCBtaXNtYXRjaCogd2hlbiB0aGUgc2FtZSBwZXJzb24gaXMgaW52aXRlZCBhZ2FpbiBsYXRlci4gU2VlIFtGaXggc2l0ZSB1c2VyIElEIG1pc21hdGNoIGluIFNoYXJlUG9pbnQgb3IgT25lRHJpdmVdKGh0dHBzOi8vbGVhcm4ubWljcm9zb2Z0LmNvbS9lbi11cy90cm91Ymxlc2hvb3Qvc2hhcmVwb2ludC9zaGFyaW5nLWFuZC1wZXJtaXNzaW9ucy9maXgtc2l0ZS11c2VyLWlkLW1pc21hdGNoKS4KClRoZSB0d28gcnVuYm9va3MgZG8gbm90IGV4Y2hhbmdlIGFueSBzdGF0ZTsgdGhlIG9yZGVyIGZvbGxvd3Mgb25seSBmcm9tIHRoZSBjb25maWd1cmVkIGRheXMuIEtlZXAgYFJlbW92ZUFmdGVyRGF5c2Agb2YgUmVtb3ZlIEluYWN0aXZlIEd1ZXN0cyBGcm9tIFNoYXJlUG9pbnQgd2VsbCBiZWxvdyBgRGVsZXRlQWZ0ZXJEYXlzYCwgc28gdGhlIFNoYXJlUG9pbnQgY2xlYW51cCBoYXMgcnVuIGF0IGxlYXN0IG9uY2UgYmVmb3JlIHRoZSBhY2NvdW50IGlzIGRlbGV0ZWQuCgpSZWNvbW1lbmRlZCBzY2hlZHVsZTogdGhpcyBydW5ib29rIGRhaWx5LCBSZW1vdmUgSW5hY3RpdmUgR3Vlc3RzIEZyb20gU2hhcmVQb2ludCB3ZWVrbHkuIFVzZSB0aGUgc2FtZSBgSWdub3JlR3JvdXBJZHNgIGluIGJvdGggcnVuYm9va3MuIEluIGxhcmdlIHRlbmFudHMgd2hlcmUgYSBmdWxsIHNjYW4gb2YgYWxsIHNpdGVzIGV4Y2VlZHMgdGhlIHJ1bnRpbWUgbGltaXQsIHNjaGVkdWxlIFJlbW92ZSBJbmFjdGl2ZSBHdWVzdHMgRnJvbSBTaGFyZVBvaW50IHR3aWNlLCBvbmNlIHdpdGggYFNjb3BlYCA9IGBTaGFyZVBvaW50YCBhbmQgb25jZSB3aXRoIGBTY29wZWAgPSBgT25lRHJpdmVgLgoKIyMgSG93IHRoZSBsYXN0IHNpZ24taW4gaXMgZGV0ZXJtaW5lZAoKLSBUaGUgbW9zdCByZWNlbnQgb2YgdGhlIGludGVyYWN0aXZlLCBub24taW50ZXJhY3RpdmUgYW5kIGxhc3Qgc3VjY2Vzc2Z1bCBzaWduLWluIChgc2lnbkluQWN0aXZpdHlgKSBpcyB1c2VkLgotIEd1ZXN0cyB0aGF0IG5ldmVyIHNpZ25lZCBpbiAoZm9yIGV4YW1wbGUgaW52aXRhdGlvbnMgdGhhdCB3ZXJlIG5ldmVyIHJlZGVlbWVkKSBhcmUgbWVhc3VyZWQgZnJvbSB0aGVpciBjcmVhdGlvbiBkYXRlLCBzbyBhIG5ld2x5IGludml0ZWQgZ3Vlc3QgaXMgbm90IGRpc2FibGVkIHJpZ2h0IGF3YXkuCi0gUmVhZGluZyBgc2lnbkluQWN0aXZpdHlgIHJlcXVpcmVzIGFuIEVudHJhIElEIFAxIGxpY2Vuc2UgaW4gdGhlIHRlbmFudC4KCiMjIEJlaGF2aW9yCgotIE9ubHkgYWNjb3VudHMgd2l0aCBgdXNlclR5cGVgICpHdWVzdCogYXJlIGV2YWx1YXRlZC4KLSBBIGd1ZXN0IGlzIG9ubHkgZGVsZXRlZCB3aGVuIGl0IGlzIGFscmVhZHkgZGlzYWJsZWQuIEFuIGVuYWJsZWQgZ3Vlc3QgdGhhdCBleGNlZWRzIGBEZWxldGVBZnRlckRheXNgIGlzIGRpc2FibGVkIGZpcnN0IGFuZCBkZWxldGVkIGluIGEgbGF0ZXIgcnVuLgotIEEgZ3Vlc3Qgd2hvIHdhcyByZS1lbmFibGVkIG1hbnVhbGx5IGJ1dCBzdGlsbCBoYXMgbm8gbmV3IHNpZ24taW4gaXMgZGlzYWJsZWQgYWdhaW4gaW4gdGhlIG5leHQgcnVuLiBBZGQgc3VjaCBndWVzdHMgdG8gYW4gaWdub3JlIGdyb3VwIGluc3RlYWQuCi0gSWYgYW4gaWdub3JlIGdyb3VwIGNhbm5vdCBiZSByZWFkLCB0aGUgcnVuIGlzIGFib3J0ZWQgc28gdGhhdCBubyBwcm90ZWN0ZWQgZ3Vlc3QgaXMgcHJvY2Vzc2VkLgotIERlbGV0ZWQgZ3Vlc3RzIGFyZSBtb3ZlZCB0byB0aGUgRW50cmEgSUQgcmVjeWNsZSBiaW4gYW5kIGNhbiBiZSByZXN0b3JlZCBmb3IgMzAgZGF5cy4KIyMgUmVjb21tZW5kZWQgZmlyc3QgcnVuCgoxLiBSdW4gd2l0aCAqRHJ5IHJ1biogZW5hYmxlZCAoZGVmYXVsdCkgYW5kIGEgZG93bmxvYWQgbGluayBvciBlbWFpbCByZWNpcGllbnQuCjIuIFJldmlldyB0aGUgQ1NWIHJlcG9ydC4KMy4gRGlzYWJsZSB0aGUgZHJ5IHJ1biBvbmx5IGFmdGVyIHRoZSBsaXN0IGhhcyBiZWVuIHJldmlld2VkLgoKIyMgU2V0dXAgcmVnYXJkaW5nIGVtYWlsIHNlbmRpbmcKClNlbmRpbmcgYW4gZW1haWwgcmVwb3J0IGlzIG9wdGlvbmFsIGFuZCBvbmx5IGhhcHBlbnMgd2hlbiBhIHJlY2lwaWVudCAoYEVtYWlsVG9gKSBpcyBwcm92aWRlZC4gVGhlIHNlbmRlciBhZGRyZXNzIGlzIHRha2VuIGZyb20gdGhlIGBSSlJlcG9ydC5FbWFpbFNlbmRlcmAgdGVuYW50IHNldHRpbmcuIFNlZSB0aGUgW1JlYWxtSm9pbiBSZXBvcnQgU2V0dGluZ3MgZG9jdW1lbnRhdGlvbl0oaHR0cHM6Ly9kb2NzLnJlYWxtam9pbi5jb20vYXV0b21hdGlvbi9ydW5ib29rcy9ydW5ib29rLXJlcG9ydC1zZXR0aW5ncykgZm9yIGRldGFpbHMgb24gYWxsIGF2YWlsYWJsZSBzZXR0aW5ncywgaW5jbHVkaW5nIHRoZSBvcHRpb25hbCBlbWFpbCBicmFuZGluZy4K",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"User.ReadWrite.All\",\n                    \"Reason\": \"Lists all guest accounts, disables inactive guests (accountEnabled = false) and deletes disabled guests\"\n                },\n                {\n                    \"Value\": \"AuditLog.Read.All\",\n                    \"Reason\": \"Reads signInActivity of the guest accounts to determine the last sign-in\"\n                },\n                {\n                    \"Value\": \"GroupMember.Read.All\",\n                    \"Reason\": \"Reads the transitive members of the ignore groups\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Reason\": \"Reads /organization to show the tenant display name in the report\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjReportEmail when EmailTo is configured\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "AuditLog.Read.All",
+            "GroupMember.Read.All",
+            "Mail.Send",
+            "Organization.Read.All",
+            "User.ReadWrite.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)"
+      ]
+    }
+  },
+  {
     "RunbookDisplayName": "Find SMS Auth Phone Number",
     "RunbookDisplayPath": "Org \\ Security \\ Find SMS Auth Phone Number",
     "RelativeRunbookPath": "org/security/find-SMS-auth-phone-number.ps1",
@@ -28193,7 +30260,7 @@
   {
     "RunbookDisplayName": "Pre Provision Onedrive",
     "RunbookDisplayPath": "User \\ Collab \\ Pre Provision Onedrive",
-    "RelativeRunbookPath": "user/collab/pre-provision-onedrive.ps1",
+    "RelativeRunbookPath": "user/collab/pre-provision-OneDrive.ps1",
     "RelativeRunbookPath_PathOnly": "user/collab",
     "PrimaryFolder": "User",
     "SubFolder": "Collab",

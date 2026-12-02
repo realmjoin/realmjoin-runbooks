@@ -24,10 +24,17 @@
 <a name='org-collab'></a>
 ## Collab
   - [Check Onedrive Status](collab/check-onedrive-status.md)
+  - [Fix Sharepoint User Id Mismatch](collab/fix-sharepoint-user-id-mismatch.md)
+  - [Get Sharepoint Sitecollection Settings](collab/get-sharepoint-sitecollection-settings.md)
+  - [Get Sharepoint Tenant Settings](collab/get-sharepoint-tenant-settings.md)
   - [List Sharepoint Sitecollection Permission](collab/list-sharepoint-sitecollection-permission.md)
+  - [List Sharepoint Sitecollections](collab/list-sharepoint-sitecollections.md)
+  - [Remove Inactive Guests From Sharepoint (Scheduled)](collab/remove-inactive-guests-from-sharepoint_scheduled.md)
   - [Report Shared Channel Members (Scheduled)](collab/report-shared-channel-members_scheduled.md)
+  - [Report Sharepoint Retention Storage (Scheduled)](collab/report-sharepoint-retention-storage_scheduled.md)
   - [Report Sharepoint Tenant Storage (Scheduled)](collab/report-sharepoint-tenant-storage_scheduled.md)
   - [Report Teams Channels (Scheduled)](collab/report-teams-channels_scheduled.md)
+  - [Set Sharepoint Sitecollection Settings](collab/set-sharepoint-sitecollection-settings.md)
 <a name='org-devices'></a>
 ## Devices
   - [Add Autopilot Device](devices/add-autopilot-device.md)
@@ -115,6 +122,7 @@
 ## Security
   - [Add Defender Indicator](security/add-defender-indicator.md)
   - [Backup Conditional Access Policies](security/backup-conditional-access-policies.md)
+  - [Cleanup Inactive Guests (Scheduled)](security/cleanup-inactive-guests_scheduled.md)
   - [Find SMS Auth Phone Number](security/find-sms-auth-phone-number.md)
   - [List Admin Users](security/list-admin-users.md)
   - [List Expiring Role Assignments](security/list-expiring-role-assignments.md)

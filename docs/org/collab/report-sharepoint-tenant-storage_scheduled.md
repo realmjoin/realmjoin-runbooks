@@ -3,7 +3,7 @@
 Monitor SharePoint storage and alert when limits are exceeded
 
 ## Detailed description
-Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.
+Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. Active and archived (Microsoft 365 Archive) site collections are listed separately, because archived sites do not count against the tenant storage quota. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.
 
 ## Where to find
 Org \ Collab \ Report Sharepoint Tenant Storage_Scheduled
@@ -84,7 +84,7 @@ Send an alert when the licensed storage that no site uses exceeds this many giga
 | Type | Int32 |
 
 ### TopSiteCount
-How many of the largest site collections are listed.
+How many of the largest site collections are listed, separately for active and archived sites.
 
 | Property | Value |
 |----------|-------|

@@ -81,10 +81,17 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Update Application Registration](#update-application-registration)
   - [Collab](#org-collab)
       - [Check Onedrive Status](#check-onedrive-status)
+      - [Fix Sharepoint User Id Mismatch](#fix-sharepoint-user-id-mismatch)
+      - [Get Sharepoint Sitecollection Settings](#get-sharepoint-sitecollection-settings)
+      - [Get Sharepoint Tenant Settings](#get-sharepoint-tenant-settings)
       - [List Sharepoint Sitecollection Permission](#list-sharepoint-sitecollection-permission)
+      - [List Sharepoint Sitecollections](#list-sharepoint-sitecollections)
+      - [Remove Inactive Guests From Sharepoint (Scheduled)](#remove-inactive-guests-from-sharepoint-(scheduled))
       - [Report Shared Channel Members (Scheduled)](#report-shared-channel-members-(scheduled))
+      - [Report Sharepoint Retention Storage (Scheduled)](#report-sharepoint-retention-storage-(scheduled))
       - [Report Sharepoint Tenant Storage (Scheduled)](#report-sharepoint-tenant-storage-(scheduled))
       - [Report Teams Channels (Scheduled)](#report-teams-channels-(scheduled))
+      - [Set Sharepoint Sitecollection Settings](#set-sharepoint-sitecollection-settings)
   - [Devices](#org-devices)
       - [Add Autopilot Device](#add-autopilot-device)
       - [Add Device Via Corporate Identifier](#add-device-via-corporate-identifier)
@@ -167,6 +174,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Security](#org-security)
       - [Add Defender Indicator](#add-defender-indicator)
       - [Backup Conditional Access Policies](#backup-conditional-access-policies)
+      - [Cleanup Inactive Guests (Scheduled)](#cleanup-inactive-guests-(scheduled))
       - [Find SMS Auth Phone Number](#find-sms-auth-phone-number)
       - [List Admin Users](#list-admin-users)
       - [List Expiring Role Assignments](#list-expiring-role-assignments)
@@ -2244,6 +2252,147 @@ The runbook is strictly read-only and makes no changes to the tenant.
  
  
 
+<a name='org-collab-fix-sharepoint-user-id-mismatch'></a>
+
+### Fix Sharepoint User Id Mismatch
+#### Find and remove SharePoint site user ID mismatches for selected users
+
+#### Description
+
+A site user ID mismatch occurs when a user account is deleted and recreated with the same user principal name. The new account gets a new ID (PUID), but the user information list of every site the old account visited still holds the old ID, which blocks access for the new account. For each selected user the current ID is read from the SharePoint user profile, and every site collection and/or OneDrive in scope is checked for an entry with the same login name but a different ID. Without dry run the stale entries are removed (including the site collection administrator role), so SharePoint adds the user again with the correct ID on the next access. Permissions and SharePoint group memberships are not restored; the groups are listed in the report so they can be granted again. A stale entry on the old OneDrive owned by the user is only reported. Archived, redirect and inaccessible sites are skipped.
+
+#### Where to find
+
+Org \ Collab \ Fix Sharepoint User Id Mismatch
+
+## Why this runbook exists
+
+SharePoint keeps an entry for every user in the user information list of each site collection and OneDrive the user has accessed. The entry stores the account's ID (PUID). When a user account is deleted and recreated with the same user principal name, the new account gets a new PUID, but the sites still hold the old one and access fails with a *site user ID mismatch*. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).
+
+For guests this can be prevented in advance with **Remove Inactive Guests From SharePoint**. This runbook fixes the mismatch after it has occurred, for members and guests.
+
+## How it works
+
+1. The current PUID of each selected user is read from the SharePoint user profile (property `SID`). Users without a profile are skipped and listed in the *Users* table.
+2. Every site in scope is checked for an entry with the same login name but a different PUID.
+3. Without dry run the stale entry is removed with `Remove-PnPUser`. If the entry is a site collection administrator, that role is removed first. SharePoint adds the user again with the correct PUID on the next access.
+
+## What is not restored
+
+- Permissions and SharePoint group memberships of a removed entry are **not** restored. The groups are listed in the *SharePointGroups* column of the report so they can be granted again. Permissions granted directly to the user (outside of a group) are not listed.
+- Site collection administrator roles are not restored; the *IsSiteAdmin* column shows where the user was an administrator.
+
+## Entries that are not removed
+
+- The old OneDrive of the deleted account is owned by the same user principal name. The primary owner cannot be removed, so the entry is reported as *Skipped*. The recreated account gets a new OneDrive.
+- On read-only sites the mismatch is reported but not removed.
+- Sites with lock state *NoAccess*, archived sites and redirect sites are not scanned and are listed in the *Skipped sites* table. Sites whose users cannot be read for other reasons are reported as *ReadFailed*.
+
+## Resource usage
+
+- Every site in scope is visited once. Up to `BulkLoadThreshold` users (default 10) are looked up individually per site; above that, all users of a site are loaded once and matched against all selected users.
+- In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; limit the scope (e.g. *OneDrives only*) or use a Hybrid Runbook Worker for tenants with many thousand sites.
+
+## Recommended first run
+
+1. Run with *Dry run* enabled (default) and a download link or email recipient.
+2. Review the mismatches and note the SharePoint groups that have to be granted again.
+3. Disable the dry run only after the list has been reviewed.
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-get-sharepoint-sitecollection-settings'></a>
+
+### Get Sharepoint Sitecollection Settings
+#### List the settings of a SharePoint site collection
+
+#### Description
+
+Lists all settings of a SharePoint site collection or OneDrive, given by its URL, as returned by Get-PnPTenantSite. The settings are grouped into categories such as general, sharing, access and security, storage and versioning. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ Get Sharepoint Sitecollection Settings
+
+## Common use cases
+
+- Check the current settings of a single site collection or OneDrive, e.g. before changing them with *Set SharePoint SiteCollection Settings*.
+- Find out why sharing, downloads or Copilot behave differently on one site (sharing level, link defaults, Conditional Access, search restrictions).
+- Check the lock state, sensitivity label, storage quota and version policy of a site.
+
+## Parameter behaviour
+
+- `SiteUrl` must point at the root of a site collection or OneDrive (for example `https://contoso.sharepoint.com/sites/marketing`), not at a sub-site or library.
+- Nothing is changed. The runbook only reads the site with Get-PnPTenantSite.
+
+## Output
+
+The settings are listed grouped by category: General, Sharing, Access and security, Storage and versioning, Pages and display. Settings that are not assigned to a category (e.g. new properties of a newer PnP.PowerShell version) are listed under *Other*, so no setting is left out.
+
+- Setting names are the property names of Get-PnPTenantSite and match the parameters of Set-PnPTenantSite.
+- Enum values are shown by name (e.g. `SharingCapability` = `Disabled`), lists are comma-separated and empty values are shown as *(empty)*.
+- Storage values (`StorageQuota`, `StorageQuotaWarningLevel`, `StorageUsageCurrent`) are in MB.
+- Properties that only exist to add or remove list entries with Set-PnPTenantSite (`...ToAdd`, `...ToRemove`) are not listed, as they are always empty.
+
+The Output Data tab contains all listed settings as one table with the columns Category, Setting and Value.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-get-sharepoint-tenant-settings'></a>
+
+### Get Sharepoint Tenant Settings
+#### List the SharePoint and OneDrive tenant settings
+
+#### Description
+
+Lists all SharePoint Online and OneDrive tenant settings as returned by Get-PnPTenant. The settings are grouped into categories such as general, sharing, access and security, information protection, storage and versioning, OneDrive and sync, Copilot and AI, and features and display. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ Get Sharepoint Tenant Settings
+
+## Common use cases
+
+- Check the current SharePoint and OneDrive tenant settings, e.g. during an assessment or before changing them in the SharePoint admin center.
+- Find out why sharing, downloads, versioning or Copilot behave a certain way across all sites (tenant sharing level, link defaults, unmanaged device policy, version limits, Copilot search settings).
+- Document the tenant configuration by exporting the Output Data table.
+
+## Parameter behaviour
+
+- The runbook has no parameters. All settings are always listed.
+- Nothing is changed. The runbook only reads the tenant settings with Get-PnPTenant.
+
+## Output
+
+The settings are listed grouped by category: General, Sharing, Access and security, Information protection, Storage and versioning, OneDrive and sync, Copilot and AI, and Features and display. Settings that are not assigned to a category (e.g. new properties of a newer PnP.PowerShell version or internal flight flags) are listed under *Other*, so no setting is left out.
+
+- Setting names are the property names of Get-PnPTenant and match the parameters of Set-PnPTenant.
+- Enum values are shown by name (e.g. `SharingCapability` = `ExternalUserAndGuestSharing`), lists are comma-separated, nested objects (e.g. `DefaultContentCenterSite`) are shown as compact JSON and empty values are shown as *(empty)*.
+- Storage quota values (`StorageQuota`, `OneDriveStorageQuota`, `BonusStorageQuotaMB`, `ArchivedFileStorageUsageMB`) are in MB.
+
+The Output Data tab contains all listed settings as one table with the columns Category, Setting and Value.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org-collab-list-sharepoint-sitecollection-permission'></a>
 
 ### List Sharepoint Sitecollection Permission
@@ -2261,6 +2410,111 @@ Org \ Collab \ List Sharepoint Sitecollection Permission
 
 - `SiteUrl` must point at a site collection root (for example `https://contoso.sharepoint.com/sites/marketing`), not at a sub-site. A sub-site URL still returns results, but they describe the parent site collection; the runbook logs a warning when this happens.
 - The Owners, Members and Visitors groups are resolved via the site's associated-group properties, not by matching localized group names, so the report is accurate regardless of the tenant language. Any of the three groups may be absent (common on Teams-connected sites) and is then reported as "not configured" instead of causing a failure.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-list-sharepoint-sitecollections'></a>
+
+### List Sharepoint Sitecollections
+#### List all SharePoint site collections of the tenant
+
+#### Description
+
+Lists all SharePoint site collections of the tenant, as returned by Get-PnPTenantSite. Choose all sites, SharePoint sites only or OneDrives only. The run output shows the most important properties of every site, grouped into general, sharing, access and security, and storage. All properties of every site are offered as a CSV download link. Storage values are converted to GB. Owner email, sensitivity label and subsite count are only read when every site is read individually, which is optional because it takes much longer. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ List Sharepoint Sitecollections
+
+## Common use cases
+
+- Get an inventory of all SharePoint site collections and OneDrives of the tenant, or of only one of them.
+- Find sites by template, owner, sharing level, sensitivity label, hub or Teams connection.
+- Compare the storage use and quota of all sites, including files archived with Microsoft 365 Archive.
+
+## Parameter behaviour
+
+- `Scope` selects the sites to list: SharePoint sites and OneDrives (default), SharePoint sites only, or OneDrives only.
+- When all sites are listed, Get-PnPTenantSite leaves `OwnerEmail`, `OwnerName`, `OwnerLoginName` and `SensitivityLabel` empty and returns `0` for `WebsCount`, also with `-Detailed`. Choose *Read every site individually* to fill them. This calls Get-PnPTenantSite once per site and takes much longer in large tenants. Sites that cannot be read individually keep the values of the overview and are listed in a separate table.
+- Nothing is changed. The runbook only reads the sites with Get-PnPTenantSite.
+- A download link requires the `RJReport.StorageAccount.*` tenant settings.
+
+## Output
+
+The run output shows the number of sites, the total storage used and the number of sites per template.
+
+The Output Data tab shows the most important properties of every site in four tables, grouped like in *Get SharePoint SiteCollection Settings*: General, Sharing, Access and security, and Storage and versioning. Every table starts with Title and Url.
+
+- `Owner` holds the user principal name for OneDrives and classic sites. For group-connected sites it is empty; `GroupId` names the Microsoft 365 group that owns the site.
+- `OwnerEmail`, `WebsCount` and `SensitivityLabel` are only shown when every site is read individually. Otherwise they are empty and only part of the CSV file.
+
+The download link points to a CSV file with all properties returned by Get-PnPTenantSite for every site. The columns are ordered by the same categories; properties without a category follow at the end, so no property is left out.
+
+- All storage values are in GB: `StorageQuotaGB`, `StorageQuotaWarningLevelGB`, `StorageUsageCurrentGB` (converted from MB) and `ArchivedFileDiskUsedGB` (converted from bytes).
+- Enum values are shown by name (e.g. `SharingCapability` = `Disabled`), lists are separated by semicolons.
+- Properties that only exist to add or remove list entries with Set-PnPTenantSite (`...ToAdd`, `...ToRemove`) are not included, as they are always empty.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-remove-inactive-guests-from-sharepoint-(scheduled)'></a>
+
+### Remove Inactive Guests From Sharepoint (Scheduled)
+#### Remove disabled inactive guests from all SharePoint sites and OneDrives
+
+#### Description
+
+Finds disabled guest accounts without a sign-in for the configured number of days and removes them from the user information list of every SharePoint site collection and OneDrive (equivalent to Remove-SPOUser). This prevents the site user ID mismatch that occurs when a deleted guest is invited again later. All guests are determined first; the expensive pass over all site collections only starts when at least one guest needs to be removed, and every site is visited only once for all guests together. Locked, archived and redirect sites are skipped. The scan can be limited to SharePoint sites or OneDrives, so large tenants can split the work into two scheduled runs. Members of the ignore groups are never touched. Nothing is written to the guest account itself. A dry run lists all removals without changing anything.
+
+#### Where to find
+
+Org \ Collab \ Remove Inactive Guests From Sharepoint_Scheduled
+
+## Why this runbook exists
+
+SharePoint keeps an entry for every user in the user information list of each site collection and OneDrive. When a guest account is deleted in Entra ID and the same person is invited again later, the new account no longer matches the stored entry and access fails with a *site user ID mismatch*. Removing the guest from all sites before the account is deleted prevents this. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).
+
+The removal is equivalent to `Remove-SPOUser -Site <url> -LoginName <upn>` and is done with PnP PowerShell (`Remove-PnPUser`) for every site collection including OneDrives.
+
+## Interaction with Cleanup Inactive Guests
+
+- **Cleanup Inactive Guests** (Org/Security) disables inactive guests and later deletes them.
+- This runbook processes guests that are **disabled** and have no sign-in for `RemoveAfterDays` days.
+- The two runbooks do not exchange any state and nothing is written to the guest account. The order follows only from the configured days: keep `RemoveAfterDays` well below `DeleteAfterDays` of Cleanup Inactive Guests, so the guest is removed from SharePoint before the account is deleted.
+- A disabled guest is processed in every run until Cleanup Inactive Guests deletes it. Sites from which it was already removed simply no longer list it.
+- Use the same `IgnoreGroupIds` in both runbooks.
+
+## Resource usage
+
+- All guests are determined first via Microsoft Graph. When no guest needs to be removed, SharePoint is not contacted at all.
+- Otherwise every site collection and OneDrive is visited exactly once. The user information list of each site is read once and matched against all guests together, so the run time depends on the number of sites, not on the number of guests.
+- In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; use a Hybrid Runbook Worker for tenants with many thousand sites.
+- A weekly schedule is usually sufficient.
+
+## Skipped sites
+
+- Sites with lock state *ReadOnly* or *NoAccess*, archived sites and redirect sites are skipped, because they are not writable. They are listed in the *Skipped sites* table and CSV.
+- Sites whose users cannot be read for other reasons are reported as *ReadFailed* and should be checked manually.
+- If the removal from a site fails, the next run tries again.
+
+## Recommended first run
+
+1. Run with *Dry run* enabled (default) and a download link or email recipient.
+2. Review the CSV reports (guests, site removals, skipped sites).
+3. Disable the dry run only after the list has been reviewed.
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.
 
 
 
@@ -2383,6 +2637,75 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
  
  
 
+<a name='org-collab-report-sharepoint-retention-storage-(scheduled)'></a>
+
+### Report Sharepoint Retention Storage (Scheduled)
+#### Report how much storage retention uses in SharePoint sites and OneDrives
+
+#### Description
+
+Measures the hidden Preservation Hold library of SharePoint site collections and OneDrives. When a retention policy, retention label or hold applies to a site, SharePoint keeps deleted content and the original version of edited content in this library, so it grows over time. For every site the size of the library is compared with the total storage the site uses. The run output lists the total retention storage of all scanned sites, a breakdown by site type and the sites with the most retention storage; the complete data set is offered as a CSV download link and can also be sent by email. Give a site URL for an ad hoc analysis of one site collection, or leave it empty and choose all sites, SharePoint sites only or OneDrives only for a scheduled analysis of the whole tenant. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ Report Sharepoint Retention Storage_Scheduled
+
+## Why this runbook exists
+
+When a Microsoft Purview retention policy, a retention label or an eDiscovery hold applies to a SharePoint site or OneDrive, SharePoint creates the hidden **Preservation Hold library** in that site. Every deleted file and the original version of every edited file is kept there until the retention period ends. The library counts towards the storage of the site and of the tenant, and in sites with a lot of activity it can grow to a considerable share of the total storage without anyone noticing. This runbook makes that storage visible.
+
+## Common use cases
+
+- Scheduled weekly or monthly analysis of how much tenant storage is used by retention.
+- Ad hoc analysis of a single site collection or OneDrive, for example when a site runs out of quota.
+- Finding the sites where retention uses the most storage before reviewing the retention policies that apply to them.
+
+## Ad hoc and scheduled analysis
+
+- **Ad hoc:** enter the URL of one site collection or OneDrive in `SiteUrl`. Only that site is analyzed; `Scope` is ignored.
+- **Scheduled:** leave `SiteUrl` empty and choose the `Scope`: all sites, SharePoint sites only or OneDrives only. In large tenants where a full scan exceeds the runtime limit, schedule one run for SharePoint sites and one for OneDrives.
+
+## Output
+
+- **Retention storage** – the totals of all sites in scope: retention storage, total site storage, the share of retention in percent, the number of retained files and how many sites have a Preservation Hold library. With `Scope` set to all sites this is the retention storage of the whole tenant.
+- **Retention storage by site type** – the same totals for SharePoint sites and OneDrives.
+- **Top sites by retention storage** – the sites with the most retention storage (10 by default, see `TopSiteCount`), each compared with the total storage of the site.
+- **Sites that could not be read** and **Skipped sites** – listed whenever they occur; their retention storage is missing from the totals.
+- **Download link** – the complete data set with one row per site in scope as CSV (enabled by default). The link expires after the number of days configured in `RJReport.StorageAccount.LinkExpiryDays`.
+- **Email** – optional; sent with the CSV attached when `EmailTo` is set.
+
+## How the values are measured
+
+- The retention storage of a site is the size of its Preservation Hold library as shown on the *Storage Metrics* page of the site, including all versions of the retained files.
+- The total storage of a site is the storage usage reported by the SharePoint admin center. This value is updated by SharePoint with a delay of up to a day, while the size of the Preservation Hold library is current. Right after large deletions the share can therefore briefly look too high.
+- Sites without a Preservation Hold library have never been under retention and report 0.
+- Only the Preservation Hold library of the root site of each site collection is measured.
+
+## Resource usage
+
+- In scheduled mode, sites that use no storage are not contacted at all, because they cannot hold retained content. This keeps runs over many unused OneDrives short.
+- Every other site is contacted once. In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; split the run by `Scope` or use a Hybrid Runbook Worker for tenants with many thousand sites.
+- A weekly or monthly schedule is usually sufficient, because retention storage changes slowly.
+
+## Skipped sites
+
+- Archived sites, sites locked with *NoAccess*, redirect sites and sites that are not active cannot be read and are listed as skipped.
+- Sites locked as *ReadOnly* are still measured.
+
+## Setup regarding the download link and email
+
+- The download link needs the `RJReport.StorageAccount.*` tenant settings and the *Reader and Data Access* role for the managed identity on the storage account. Start the runbook without a download link if no storage account is configured.
+- Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org-collab-report-sharepoint-tenant-storage-(scheduled)'></a>
 
 ### Report Sharepoint Tenant Storage (Scheduled)
@@ -2390,7 +2713,7 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 
 #### Description
 
-Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.
+Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. Active and archived (Microsoft 365 Archive) site collections are listed separately, because archived sites do not count against the tenant storage quota. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.
 
 #### Where to find
 
@@ -2512,6 +2835,52 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 - The report is read-only. Owners and members of private and shared channels are changed in the Teams admin center or in Teams itself; the runbooks **Sync Channel Or Group Members (Scheduled)** and **Sync Shared Channel Owners (Scheduled)** cover the automated cases for shared channels.
 - Standard channels are not listed; their membership equals the team membership, which the RealmJoin Portal shows.
 - The member list of a shared channel contains its direct members. People who reach a shared channel through another team that the channel is shared with are not listed; **Report Shared Channel Members (Scheduled)** lists them with one row per member.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-set-sharepoint-sitecollection-settings'></a>
+
+### Set Sharepoint Sitecollection Settings
+#### Change settings of a SharePoint site collection
+
+#### Description
+
+Changes one or more settings of a SharePoint site collection or OneDrive, given by its URL, with Set-PnPTenantSite. Only the settings that are filled in are changed; all other settings keep their current value. The current and the new value of every changed setting are shown in the output.
+
+#### Where to find
+
+Org \ Collab \ Set Sharepoint Sitecollection Settings
+
+## Common use cases
+
+- Lock a site collection (read-only or no access) or unlock it again.
+- Change the external sharing level, the storage quota or the title of a single site.
+- Replace the primary site collection administrator or add further administrators.
+- Set or remove the sensitivity label of a site.
+- Exclude a site from organization-wide search and Copilot.
+- Remove the Microsoft 365 group ID of a site whose group was permanently deleted.
+
+## Parameter behaviour
+
+- Only the settings that are filled in are changed. A single setting or any combination of settings can be changed in one run; all other settings keep their current value.
+- Settings with a selection keep the current value on *Keep current value*. Number settings keep the current value at `-1`. Text settings keep the current value when left empty.
+- `AnonymousLinkExpirationInDays` and `ExternalUserExpirationInDays` only apply when the tenant policy is overridden on the site. The runbook therefore also sets `OverrideTenantAnonymousLinkExpirationPolicy` or `OverrideTenantExternalUserExpirationPolicy` to true.
+- `Owners` adds site collection administrators; existing administrators stay. `PrimarySiteCollectionAdmin` replaces the primary administrator.
+- `SensitivityLabel` expects the ID (GUID) of the label.
+- The following combinations are rejected before anything is changed: `SensitivityLabel` with `RemoveLabel`, `StorageQuotaReset` with `StorageQuota` or `StorageQuotaWarningLevel`, and a `StorageQuotaWarningLevel` above `StorageQuota`.
+
+## Lock state
+
+`LockState` is set with a separate call, because Set-PnPTenantSite does not accept it together with other settings. When the site is unlocked, the lock is removed first and the other settings are changed afterwards. When the site is locked, the other settings are changed first and the lock is set last.
+
+## Output
+
+For every changed setting the requested value and the value before and after the change are shown. Some settings (e.g. `MediaTranscription`, `IsAuthoritative`) are not returned by Get-PnPTenantSite and are shown as *(not readable)*.
 
 
 
@@ -6118,6 +6487,65 @@ Exports every Conditional Access policy of the tenant as JSON and uploads them a
 #### Where to find
 
 Org \ Security \ Backup Conditional Access Policies
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-security-cleanup-inactive-guests-(scheduled)'></a>
+
+### Cleanup Inactive Guests (Scheduled)
+#### Disable and delete guest accounts without recent sign-in
+
+#### Description
+
+Evaluates every guest account in Entra ID by its last sign-in. Guests without a sign-in for the configured number of days are disabled; guests that are already disabled and have no sign-in for a longer period are deleted. Guests that never signed in are measured from their creation date. Members of the ignore groups are never touched. A dry run lists all actions without changing anything. All actions are written to a CSV report that can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Security \ Cleanup Inactive Guests_Scheduled
+
+## Guest lifecycle
+
+This runbook works together with **Remove Inactive Guests From SharePoint** (Org/Collab). With the default values a guest without sign-in goes through these stages:
+
+| Days without sign-in | Runbook | Action |
+| --- | --- | --- |
+| 14 (`DisableAfterDays`) | Cleanup Inactive Guests | Account is disabled |
+| 90 (`RemoveAfterDays`) | Remove Inactive Guests From SharePoint | Guest is removed from all SharePoint sites and OneDrives |
+| 180 (`DeleteAfterDays`) | Cleanup Inactive Guests | Disabled account is deleted |
+
+Deleting a guest without the SharePoint cleanup leads to a *site user ID mismatch* when the same person is invited again later. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).
+
+The two runbooks do not exchange any state; the order follows only from the configured days. Keep `RemoveAfterDays` of Remove Inactive Guests From SharePoint well below `DeleteAfterDays`, so the SharePoint cleanup has run at least once before the account is deleted.
+
+Recommended schedule: this runbook daily, Remove Inactive Guests From SharePoint weekly. Use the same `IgnoreGroupIds` in both runbooks. In large tenants where a full scan of all sites exceeds the runtime limit, schedule Remove Inactive Guests From SharePoint twice, once with `Scope` = `SharePoint` and once with `Scope` = `OneDrive`.
+
+## How the last sign-in is determined
+
+- The most recent of the interactive, non-interactive and last successful sign-in (`signInActivity`) is used.
+- Guests that never signed in (for example invitations that were never redeemed) are measured from their creation date, so a newly invited guest is not disabled right away.
+- Reading `signInActivity` requires an Entra ID P1 license in the tenant.
+
+## Behavior
+
+- Only accounts with `userType` *Guest* are evaluated.
+- A guest is only deleted when it is already disabled. An enabled guest that exceeds `DeleteAfterDays` is disabled first and deleted in a later run.
+- A guest who was re-enabled manually but still has no new sign-in is disabled again in the next run. Add such guests to an ignore group instead.
+- If an ignore group cannot be read, the run is aborted so that no protected guest is processed.
+- Deleted guests are moved to the Entra ID recycle bin and can be restored for 30 days.
+## Recommended first run
+
+1. Run with *Dry run* enabled (default) and a download link or email recipient.
+2. Review the CSV report.
+3. Disable the dry run only after the list has been reviewed.
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.
+
 
 
 [Back to Table of Content](#table-of-contents)
