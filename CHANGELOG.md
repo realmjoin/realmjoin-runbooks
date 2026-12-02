@@ -1,5 +1,12 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-02
+- Update **Auto Approve Driver Updates (scheduled)** Runbook in Org/Devices (v1.6.0)
+  - Add optional parameter `MinimumDriverAge` to approve only drivers released at least that many days ago, holding back new drivers for a while.
+  - Combine with `MaximumDriverAge` to limit approval to a release-date window; a minimum larger than the maximum stops the run before anything is approved.
+  - List the minimum age under "Filters Applied" in the report email.
+
+
 ## 2026-12-01
 
 - Update **Rename Devices By Group Tag (Scheduled)** Runbook in Org/Devices (v1.1.0)
@@ -69,7 +76,7 @@
 - Update **Delegate Send As Runbook** in User/Mail
   - Add support for granting or removing Exchange Online Send As for multiple delegates in a single run via a multi user picker. The picker returns user principal names, so selected delegates are readable in the runbook log from the first line on.
   - Skip delegates without a mailbox instead of aborting the run, and treat already-granted or already-absent delegations as no-ops.
-  - Print a per-delegate summary of changed, unchanged, failed, and skipped delegations; the run reports a failure if any delegate could not be processed, so a partial success is visible instead of being reported as a clean run. 
+  - Print a per-delegate summary of changed, unchanged, failed, and skipped delegations; the run reports a failure if any delegate could not be processed, so a partial success is visible instead of being reported as a clean run.
 
 ## 2026-11-18
 

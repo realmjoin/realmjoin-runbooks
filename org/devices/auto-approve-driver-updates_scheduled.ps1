@@ -3,7 +3,7 @@
 	Approve pending driver updates in Intune driver update policies
 
 	.DESCRIPTION
-	Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a maximum driver age, and a dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
+	Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a minimum and maximum driver age. A dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
 
 	.PARAMETER PolicyNames
 	Only these driver update policies, separated by commas. Leave empty for all policies.
@@ -22,6 +22,9 @@
 
 	.PARAMETER DriverManufacturer
 	Only drivers from this manufacturer.
+
+	.PARAMETER MinimumDriverAge
+	Only drivers released at least this many days ago, for example 14, so new drivers are held back for a while before they are approved. Leave empty for any age.
 
 	.PARAMETER MaximumDriverAge
 	Only drivers released within this many days, for example 30. Leave empty for any age.
@@ -102,6 +105,9 @@
 			},
 			"DriverManufacturer": {
 				"DisplayName": "Manufacturer filter"
+			},
+			"MinimumDriverAge": {
+				"DisplayName": "Minimum driver age (days)"
 			},
 			"MaximumDriverAge": {
 				"DisplayName": "Maximum driver age (days)"
@@ -201,6 +207,8 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$DriverManufacturer,
     [Parameter(Mandatory = $false)]
+    [int]$MinimumDriverAge,
+    [Parameter(Mandatory = $false)]
     [int]$MaximumDriverAge,
     [Parameter(Mandatory = $false)]
     [bool]$OnlyNeedsReview = $true,
@@ -249,7 +257,7 @@ if ($CallerName) {
     Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 }
 
-$Version = "1.5.0"
+$Version = "1.6.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "PolicyNames: $PolicyNames" -Verbose
@@ -258,6 +266,7 @@ Write-RjRbLog -Message "DriverCategory: $DriverCategory" -Verbose
 Write-RjRbLog -Message "DriverDisplayNamePattern: $DriverDisplayNamePattern" -Verbose
 Write-RjRbLog -Message "DriverClass: $DriverClass" -Verbose
 Write-RjRbLog -Message "DriverManufacturer: $DriverManufacturer" -Verbose
+Write-RjRbLog -Message "MinimumDriverAge: $MinimumDriverAge" -Verbose
 Write-RjRbLog -Message "MaximumDriverAge: $MaximumDriverAge" -Verbose
 Write-RjRbLog -Message "OnlyNeedsReview: $OnlyNeedsReview" -Verbose
 Write-RjRbLog -Message "WhatIf: $WhatIf" -Verbose
@@ -302,8 +311,14 @@ if ($PolicyNameList.Count -eq 0 -and $PolicyIdList.Count -eq 0) {
 }
 
 # Validate driver filter criteria
-if ($DriverCategory -eq 'All' -and -not $DriverDisplayNamePattern -and -not $DriverClass -and -not $DriverManufacturer -and -not $MaximumDriverAge) {
+if ($DriverCategory -eq 'All' -and -not $DriverDisplayNamePattern -and -not $DriverClass -and -not $DriverManufacturer -and -not $MinimumDriverAge -and -not $MaximumDriverAge) {
     Write-RjRbLog -Message "WARNING: No driver filter specified - will approve ALL pending drivers in selected policies" -Verbose
+}
+
+# A minimum age above the maximum age leaves no release date that matches both
+if ($MinimumDriverAge -and $MaximumDriverAge -and $MinimumDriverAge -gt $MaximumDriverAge) {
+    Write-Error "Minimum driver age ($MinimumDriverAge days) is larger than maximum driver age ($MaximumDriverAge days), so no driver could match. Lower the minimum or raise the maximum driver age." -ErrorAction Continue
+    throw "MinimumDriverAge ($MinimumDriverAge) must not be larger than MaximumDriverAge ($MaximumDriverAge)."
 }
 
 # A target storage account is required to create a download link
@@ -473,6 +488,19 @@ foreach ($policy in $targetPolicies) {
         if ($DriverManufacturer) {
             Write-RjRbLog -Message "Filtering by manufacturer: $DriverManufacturer" -Verbose
             $driversToApprove = $driversToApprove | Where-Object { $_.manufacturer -like $DriverManufacturer }
+        }
+
+        # Filter by minimum driver age (release date) - holds back drivers released too recently
+        if ($MinimumDriverAge) {
+            $minimumAgeCutoffDate = (Get-Date).AddDays(-$MinimumDriverAge)
+            Write-RjRbLog -Message "Filtering by minimum driver age: $MinimumDriverAge days (released on or before $(Get-Date $minimumAgeCutoffDate -Format 'yyyy-MM-dd'))" -Verbose
+            $driversToApprove = $driversToApprove | Where-Object {
+                $releaseDate = $null
+                if ($_.releaseDateTime) {
+                    $releaseDate = [DateTime]::Parse($_.releaseDateTime)
+                }
+                $releaseDate -and $releaseDate -le $minimumAgeCutoffDate
+            }
         }
 
         # Filter by maximum driver age (release date)
@@ -784,6 +812,7 @@ $(if ($PolicyIdList.Count -gt 0) { "- **Policy IDs:** $($PolicyIdList -join ', '
 $(if ($DriverDisplayNamePattern) { "- **Driver Name Pattern:** $DriverDisplayNamePattern" })
 $(if ($DriverClass) { "- **Driver Class:** $DriverClass" })
 $(if ($DriverManufacturer) { "- **Manufacturer:** $DriverManufacturer" })
+$(if ($MinimumDriverAge) { "- **Minimum Driver Age:** $MinimumDriverAge days" })
 $(if ($MaximumDriverAge) { "- **Maximum Driver Age:** $MaximumDriverAge days" })
 "@
 
