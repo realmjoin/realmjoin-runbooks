@@ -6,13 +6,13 @@
     Builds the computer name of every Autopilot device from a template of group tag and serial number or random digits, for example SITE01-7ABCD12. The new name goes into the Autopilot record for the next deployment, and enrolled devices are renamed through Intune and take it after a restart. Names that fit the template or a keep pattern stay. Hybrid joined and personal devices are only reported. A dry run lists all changes without writing anything.
 
     .PARAMETER NameTemplate
-    Pattern of the computer name. %GROUPTAG% is replaced by the group tag, %SERIAL% by the serial number and %RAND:3% by three random digits; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement.
+    %GROUPTAG% is replaced by the group tag, %GROUPTAG:2% by its first two characters, %SERIAL% by the serial number and %RAND:3% by three random digits. Other text stays as typed. The finished name has at most 15 letters, digits and hyphens.
 
     .PARAMETER SerialTruncation
-    Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened.
+    Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. Keeping the end matches what Autopilot itself does with %SERIAL%.
 
     .PARAMETER KeepNamePattern
-    Devices whose current name matches one of these comma-separated patterns keep it; %GROUPTAG% is the group tag of the device and * matches any characters, for example %GROUPTAG%NB*. Leave empty to rename every name that does not fit the template.
+    Devices whose current name matches one of these comma-separated patterns keep it. %GROUPTAG% is the group tag of the device, %GROUPTAG:2% its first two characters, * any characters. Leave empty to rename every name that does not fit the template.
 
     .PARAMETER GroupTagFilter
     Only devices with one of these Autopilot group tags, separated by commas; SITE1* matches every tag that starts with SITE1. Leave empty for all devices that have a group tag.
@@ -45,10 +45,12 @@
                         {
                             "Display": "Keep the end of the serial number",
                             "ParameterValue": "KeepEnd",
+                            "Parameters": {}
                         },
                         {
                             "Display": "Keep the start of the serial number",
                             "ParameterValue": "KeepStart",
+                            "Parameters": {}
                         }
                     ]
                 }
@@ -87,7 +89,7 @@ param(
 
     [Parameter(Mandatory = $false)]
     [ValidateSet("KeepEnd", "KeepStart")]
-    [string]$SerialTruncation = "KeepStart",
+    [string]$SerialTruncation = "KeepEnd",
 
     [Parameter(Mandatory = $false)]
     [string]$KeepNamePattern = "",
@@ -181,6 +183,38 @@ function Get-SanitizedNamePart {
     return $clean.Trim('-')
 }
 
+# %GROUPTAG:x% (or %ORDERID:x%) keeps the first x characters of the group tag. x must leave room for at
+# least one character of the serial number or the random digits, so 1 to 14.
+function Test-GroupTagLength {
+    param([string]$Text)
+    foreach ($lengthMatch in [regex]::Matches($Text, '%(?:GROUPTAG|ORDERID):(\d+)%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
+        $digits = $lengthMatch.Groups[1].Value
+        if ($digits.Length -gt 2 -or [int]$digits -lt 1 -or [int]$digits -gt 14) {
+            return $false
+        }
+    }
+    return $true
+}
+
+# Replaces %GROUPTAG% with the cleaned group tag and %GROUPTAG:x% with its first x characters (%ORDERID% and
+# %ORDERID:x% are aliases). A group tag of x characters or fewer is used whole; a shortened group tag that
+# ends on a hyphen drops it, like the shortened serial number. Expects a text checked by Test-GroupTagLength.
+function Expand-GroupTagPlaceholder {
+    param(
+        [string]$Text,
+        [string]$GroupTag
+    )
+    return ($Text -ireplace '%(?:GROUPTAG|ORDERID)(?::(\d+))?%', {
+            $tagLength = $_.Groups[1].Value
+            if ($tagLength -eq "" -or [int]$tagLength -ge $GroupTag.Length) {
+                $GroupTag
+            }
+            else {
+                $GroupTag.Substring(0, [int]$tagLength).TrimEnd('-')
+            }
+        })
+}
+
 # Windows computer name rules (same as the Rename Device runbook): 1-15 characters, letters, digits
 # and hyphens, starting and ending with a letter or digit, not digits only.
 function Test-ComputerName {
@@ -199,12 +233,15 @@ function Test-NameTemplate {
     }
     $serialCount = [regex]::Matches($Template, '%SERIAL%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase).Count
     $randMatches = [regex]::Matches($Template, '%RAND:(\d+)%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    $tagCount = [regex]::Matches($Template, '%(GROUPTAG|ORDERID)%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase).Count
+    $tagCount = [regex]::Matches($Template, '%(GROUPTAG|ORDERID)(:\d+)?%', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase).Count
     if ($serialCount -gt 1 -or $randMatches.Count -gt 1 -or ($serialCount + $randMatches.Count) -eq 0) {
         throw "NameTemplate '$Template' must contain %SERIAL% or %RAND:x% (x random digits), each at most once. Without one of them every device of a location would get the same name."
     }
     if ($tagCount -ne 1) {
-        throw "NameTemplate '$Template' must contain %GROUPTAG% (or %ORDERID%) exactly once."
+        throw "NameTemplate '$Template' must contain %GROUPTAG% or %GROUPTAG:x% (the first x characters of the group tag) exactly once; %ORDERID% works as well."
+    }
+    if (-not (Test-GroupTagLength -Text $Template)) {
+        throw "NameTemplate '$Template' shortens the group tag to an unusable length. %GROUPTAG:x% keeps the first 1 to 14 characters of the group tag, for example %GROUPTAG:3%."
     }
     $randLength = 0
     if ($randMatches.Count -eq 1) {
@@ -216,9 +253,9 @@ function Test-NameTemplate {
             throw "NameTemplate '$Template' asks for 0 random digits. Use at least one digit, for example %RAND:3%."
         }
     }
-    $literal = $Template -ireplace '%(SERIAL|GROUPTAG|ORDERID|RAND:\d+)%', ''
+    $literal = $Template -ireplace '%(SERIAL|GROUPTAG(:\d+)?|ORDERID(:\d+)?|RAND:\d+)%', ''
     if ($literal.Contains('%')) {
-        throw "NameTemplate '$Template' contains an unknown placeholder. Supported placeholders are %GROUPTAG% (or %ORDERID%), %SERIAL% and %RAND:x%."
+        throw "NameTemplate '$Template' contains an unknown placeholder. Supported placeholders are %GROUPTAG% (or %ORDERID%), %GROUPTAG:x%, %SERIAL% and %RAND:x%."
     }
     if ($literal -notmatch '^[A-Za-z0-9-]*$') {
         throw "NameTemplate '$Template' contains characters that are not allowed in a computer name. Use letters, digits and hyphens only."
@@ -229,7 +266,8 @@ function Test-NameTemplate {
 }
 
 # Builds the expected name for one Autopilot record. Only the serial number is shortened when the
-# name would exceed 15 characters; template text, group tag and random digits are never cut.
+# name would exceed 15 characters; template text, group tag and random digits are never cut (the group tag
+# is only shortened by %GROUPTAG:x%). GroupTagPart is the whole cleaned group tag, for the keep patterns.
 # With %RAND:x% the digits are not drawn here: the result describes the name as NamePrefix + x digits +
 # NameSuffix, and NamePattern matches every name that fits it. Name then shows the digits as '#'.
 function Get-DeviceNameFromTemplate {
@@ -273,7 +311,7 @@ function Get-DeviceNameFromTemplate {
         }
     }
 
-    $withTag = $Template -ireplace '%(GROUPTAG|ORDERID)%', $tag
+    $withTag = Expand-GroupTagPlaceholder -Text $Template -GroupTag $tag
     $fixedPart = $withTag -ireplace '%(SERIAL|RAND:\d+)%', ''
     $room = 15 - $fixedPart.Length - $result.RandomLength
     # A template with %SERIAL% needs room for at least one serial character; without it the name may fill all 15.
@@ -323,8 +361,8 @@ function Get-DeviceNameFromTemplate {
 }
 
 # Keep patterns: a device whose current name matches one of them keeps it. %GROUPTAG% (or %ORDERID%)
-# stands for the cleaned group tag of the device and '*' for any characters; the comparison is
-# case-insensitive and covers the whole name.
+# stands for the cleaned group tag of the device, %GROUPTAG:x% for its first x characters (independent of
+# the template) and '*' for any characters; the comparison is case-insensitive and covers the whole name.
 function Test-KeepNamePattern {
     param(
         [string]$Name,
@@ -334,8 +372,8 @@ function Test-KeepNamePattern {
     if ([string]::IsNullOrWhiteSpace($Name) -or $null -eq $Patterns -or $Patterns.Count -eq 0) { return $false }
     foreach ($pattern in $Patterns) {
         # Without a usable group tag a pattern with %GROUPTAG% would shrink to its fixed text; it never matches.
-        if ($GroupTag -eq "" -and $pattern -imatch '%(GROUPTAG|ORDERID)%') { continue }
-        if ($Name -like ($pattern -ireplace '%(GROUPTAG|ORDERID)%', $GroupTag)) {
+        if ($GroupTag -eq "" -and $pattern -imatch '%(GROUPTAG|ORDERID)(:\d+)?%') { continue }
+        if ($Name -like (Expand-GroupTagPlaceholder -Text $pattern -GroupTag $GroupTag)) {
             return $true
         }
     }
@@ -467,9 +505,13 @@ $groupTagPatterns = @(ConvertTo-FilterList -RawValue $GroupTagFilter)
 $groupTagExcludePatterns = @(ConvertTo-FilterList -RawValue $GroupTagExcludeFilter)
 $keepNamePatterns = @(ConvertTo-FilterList -RawValue $KeepNamePattern)
 foreach ($pattern in $keepNamePatterns) {
-    $patternText = $pattern -ireplace '%(GROUPTAG|ORDERID)%', ''
+    if (-not (Test-GroupTagLength -Text $pattern)) {
+        Write-Error "KeepNamePattern entry '$pattern' shortens the group tag to an unusable length. %GROUPTAG:x% keeps the first 1 to 14 characters of the group tag, for example %GROUPTAG:3%LTP*." -ErrorAction Continue
+        throw "Invalid parameter: KeepNamePattern"
+    }
+    $patternText = $pattern -ireplace '%(GROUPTAG|ORDERID)(:\d+)?%', ''
     if ($patternText -notmatch '^[A-Za-z0-9*-]*$') {
-        Write-Error "KeepNamePattern entry '$pattern' contains characters that cannot occur in a computer name. Use letters, digits, hyphens, * as wildcard and %GROUPTAG% for the group tag of the device, for example %GROUPTAG%LTP*." -ErrorAction Continue
+        Write-Error "KeepNamePattern entry '$pattern' contains characters that cannot occur in a computer name. Use letters, digits, hyphens, * as wildcard, %GROUPTAG% for the group tag of the device and %GROUPTAG:x% for its first x characters, for example %GROUPTAG%LTP*." -ErrorAction Continue
         throw "Invalid parameter: KeepNamePattern"
     }
 }
