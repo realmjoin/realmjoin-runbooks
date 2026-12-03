@@ -22,10 +22,11 @@ The name is built from `NameTemplate`. These placeholders are replaced, case-ins
 | Placeholder | Replaced by |
 |---|---|
 | `%GROUPTAG%` (or `%ORDERID%`) | the Autopilot group tag of the device |
+| `%GROUPTAG:x%` (or `%ORDERID:x%`) | the first x characters of the group tag, for example `%GROUPTAG:3%` for `BER` from the group tag `BER01`; x is 1 to 14 |
 | `%SERIAL%` | the serial number of the Autopilot record |
 | `%RAND:x%` | x random digits, for example `%RAND:3%` for three digits (the same syntax as in the naming template of an Autopilot deployment profile) |
 
-Every other character of the template is used as typed, at the start, in the middle or at the end, for example `%GROUPTAG%-%SERIAL%`, `PC-%GROUPTAG%%SERIAL%` or `%GROUPTAG%LTP9%RAND:3%`. `%GROUPTAG%` must appear exactly once, because there is nothing else to derive the location from. At least one of `%SERIAL%` and `%RAND:x%` is required and each may appear once: without them all devices of a location would share one name.
+Every other character of the template is used as typed, at the start, in the middle or at the end, for example `%GROUPTAG%-%SERIAL%`, `PC-%GROUPTAG%%SERIAL%` or `%GROUPTAG%LTP9%RAND:3%`. `%GROUPTAG%` or `%GROUPTAG:x%` must appear exactly once, because there is nothing else to derive the location from. At least one of `%SERIAL%` and `%RAND:x%` is required and each may appear once: without them all devices of a location would share one name.
 
 ### Random digits
 
@@ -35,9 +36,9 @@ When two devices fit the template with the same name, for example because a depl
 
 A dry run stores nothing, so every dry run shows newly drawn digits for the devices that would change. When all numbers of a location are taken, for example 100 devices with `%RAND:2%`, the remaining devices are skipped with the reason `NoFreeName`; choose enough digits for the number of devices per location.
 
-Group tag and serial number are cleaned before they are inserted: characters other than letters, digits and hyphens are removed, so a group tag `SITE_01` becomes `SITE01` and a serial number `VMware-42 1a 2b` becomes `VMware-421a2b`. Repeated hyphens are collapsed into one, and hyphens at the start or end of a cleaned value or of the shortened serial number are dropped, so the virtual machine serial number `1234-5678-9012-3456-7890-1234-56` with the template `%GROUPTAG%-%SERIAL%` and group tag `SITE01` becomes `SITE01-1234-56` and not `SITE01--1234-56`. The finished name must follow the Windows computer name rules: 15 characters at most, letters, digits and hyphens only, starting and ending with a letter or digit, not digits only. A device whose name would break these rules is reported and skipped.
+Group tag and serial number are cleaned before they are inserted: characters other than letters, digits and hyphens are removed, so a group tag `SITE_01` becomes `SITE01` and a serial number `VMware-42 1a 2b` becomes `VMware-421a2b`. Repeated hyphens are collapsed into one, and hyphens at the start or end of a cleaned value or of the shortened serial number are dropped, so the virtual machine serial number `1234-5678-9012-3456-7890-1234-56` with the template `%GROUPTAG%-%SERIAL%` and group tag `SITE01` becomes `SITE01-1234-56` and not `SITE01--1234-56`. `%GROUPTAG:x%` counts the characters of the cleaned group tag; a group tag with x characters or fewer is used whole, and a hyphen at the end of the shortened group tag is dropped, so `%GROUPTAG:4%` turns `BER-SALES` into `BER` and `HH` into `HH`. The finished name must follow the Windows computer name rules: 15 characters at most, letters, digits and hyphens only, starting and ending with a letter or digit, not digits only. A device whose name would break these rules is reported and skipped.
 
-When the assembled name is longer than 15 characters, only the serial number is shortened; the template text, the group tag and the random digits stay intact. A template without `%SERIAL%` whose name would be longer than 15 characters for a group tag is skipped for those devices with the reason `NameTooLong`. `SerialTruncation` decides which end of the serial number survives:
+When the assembled name is longer than 15 characters, only the serial number is shortened; the template text, the group tag (as far as `%GROUPTAG:x%` lets it through) and the random digits stay intact. A template without `%SERIAL%` whose name would be longer than 15 characters for a group tag is skipped for those devices with the reason `NameTooLong`. `SerialTruncation` decides which end of the serial number survives:
 
 | Serial number | `%GROUPTAG%-%SERIAL%` with tag `SITE01` | Keep the end | Keep the start |
 |---|---|---|---|
@@ -49,7 +50,7 @@ The `%SERIAL%` macro of an Autopilot deployment profile truncates the serial num
 
 ## Keeping existing names
 
-*Keep names matching* (`KeepNamePattern`) protects devices that already carry a name of an earlier scheme. Without it, every device whose name does not fit the template is renamed, which after a change from `%GROUPTAG%LTP7%RAND:3%` to `%GROUPTAG%LTP9%RAND:3%` would rename every existing device of the location. The value is a comma-separated list of patterns: `*` stands for any characters and `%GROUPTAG%` (or `%ORDERID%`) for the cleaned group tag of the device. A pattern covers the whole name, case-insensitive, so end it with `*` to allow anything after the fixed part.
+*Keep names matching* (`KeepNamePattern`) protects devices that already carry a name of an earlier scheme. Without it, every device whose name does not fit the template is renamed, which after a change from `%GROUPTAG%LTP7%RAND:3%` to `%GROUPTAG%LTP9%RAND:3%` would rename every existing device of the location. The value is a comma-separated list of patterns: `*` stands for any characters, `%GROUPTAG%` (or `%ORDERID%`) for the cleaned group tag of the device and `%GROUPTAG:x%` for its first x characters, with the same rules as in the template. The x of a pattern does not have to match the template, so with group tag `BER01` the pattern `%GROUPTAG:3%LTP*` keeps `BERLTP7234` under any template. A pattern covers the whole name, case-insensitive, so end it with `*` to allow anything after the fixed part.
 
 A device keeps its current name when its Intune name, or else its Autopilot display name, matches one of the patterns and is a valid computer name. This also applies when no valid name can be built from the template for that device, for example because of a placeholder serial number. The device is not renamed in Intune. Its Autopilot record is set to the kept name if it differs, so the device gets the same name again after a reset.
 
@@ -118,7 +119,7 @@ The `Reason` column of the skipped devices names the problem when no valid name 
 
 ## Parameters
 ### NameTemplate
-Pattern of the computer name. %GROUPTAG% is replaced by the group tag, %SERIAL% by the serial number and %RAND:3% by three random digits; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement.
+%GROUPTAG% is replaced by the group tag, %GROUPTAG:2% by its first two characters, %SERIAL% by the serial number and %RAND:3% by three random digits. Other text stays as typed. The finished name has at most 15 letters, digits and hyphens.
 
 | Property | Value |
 |----------|-------|
@@ -127,16 +128,16 @@ Pattern of the computer name. %GROUPTAG% is replaced by the group tag, %SERIAL% 
 | Type | String |
 
 ### SerialTruncation
-Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened.
+Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. Keeping the end matches what Autopilot itself does with %SERIAL%.
 
 | Property | Value |
 |----------|-------|
-| Default Value | KeepStart |
+| Default Value | KeepEnd |
 | Required | false |
 | Type | String |
 
 ### KeepNamePattern
-Devices whose current name matches one of these comma-separated patterns keep it; %GROUPTAG% is the group tag of the device and * matches any characters, for example %GROUPTAG%NB*. Leave empty to rename every name that does not fit the template.
+Devices whose current name matches one of these comma-separated patterns keep it. %GROUPTAG% is the group tag of the device, %GROUPTAG:2% its first two characters, * any characters. Leave empty to rename every name that does not fit the template.
 
 | Property | Value |
 |----------|-------|

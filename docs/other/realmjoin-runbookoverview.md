@@ -2940,7 +2940,7 @@ Org \ Devices \ Add Device Via Corporate Identifier
 
 #### Description
 
-Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a maximum driver age, and a dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
+Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a minimum and maximum driver age. A dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
 
 #### Where to find
 
@@ -2951,6 +2951,8 @@ Org \ Devices \ Auto Approve Driver Updates_Scheduled
 - Test the filters first: use the `WhatIf` parameter to preview which drivers would be approved.
 - Auto-approve all drivers: run without any filter parameter.
 - Approve specific manufacturers: use `DriverManufacturer` to target vendors such as "Intel" or "AMD".
+- Hold new drivers back: use `MinimumDriverAge` (for example 14) so a driver is only approved once it has been released for that many days, giving time for problems to surface first.
+- Approve an age window: combine `MinimumDriverAge` and `MaximumDriverAge`, for example 14 and 90, to approve drivers that are at least two weeks but no more than three months old.
 - Target specific policies: use `PolicyNames` or `PolicyIds` to scope the run to test policies first.
 - Monitor the approvals: configure `EmailTo` to receive a detailed report after each run.
 
@@ -2959,6 +2961,7 @@ Org \ Devices \ Auto Approve Driver Updates_Scheduled
 - Without a policy filter, all driver update policies are processed.
 - Without a driver filter, all pending drivers of the selected policies are approved.
 - `PolicyNames` and `PolicyIds` can be combined; both filters apply independently.
+- `MinimumDriverAge` and `MaximumDriverAge` are measured from the driver's release date. When either is set, drivers without a release date are skipped. A minimum larger than the maximum stops the run before anything is approved.
 - `WhatIf` simulates the approvals without making changes, which is useful for testing the filters.
 
 ## Prerequisites
@@ -3741,10 +3744,11 @@ The name is built from `NameTemplate`. These placeholders are replaced, case-ins
 | Placeholder | Replaced by |
 |---|---|
 | `%GROUPTAG%` (or `%ORDERID%`) | the Autopilot group tag of the device |
+| `%GROUPTAG:x%` (or `%ORDERID:x%`) | the first x characters of the group tag, for example `%GROUPTAG:3%` for `BER` from the group tag `BER01`; x is 1 to 14 |
 | `%SERIAL%` | the serial number of the Autopilot record |
 | `%RAND:x%` | x random digits, for example `%RAND:3%` for three digits (the same syntax as in the naming template of an Autopilot deployment profile) |
 
-Every other character of the template is used as typed, at the start, in the middle or at the end, for example `%GROUPTAG%-%SERIAL%`, `PC-%GROUPTAG%%SERIAL%` or `%GROUPTAG%LTP9%RAND:3%`. `%GROUPTAG%` must appear exactly once, because there is nothing else to derive the location from. At least one of `%SERIAL%` and `%RAND:x%` is required and each may appear once: without them all devices of a location would share one name.
+Every other character of the template is used as typed, at the start, in the middle or at the end, for example `%GROUPTAG%-%SERIAL%`, `PC-%GROUPTAG%%SERIAL%` or `%GROUPTAG%LTP9%RAND:3%`. `%GROUPTAG%` or `%GROUPTAG:x%` must appear exactly once, because there is nothing else to derive the location from. At least one of `%SERIAL%` and `%RAND:x%` is required and each may appear once: without them all devices of a location would share one name.
 
 ### Random digits
 
@@ -3754,9 +3758,9 @@ When two devices fit the template with the same name, for example because a depl
 
 A dry run stores nothing, so every dry run shows newly drawn digits for the devices that would change. When all numbers of a location are taken, for example 100 devices with `%RAND:2%`, the remaining devices are skipped with the reason `NoFreeName`; choose enough digits for the number of devices per location.
 
-Group tag and serial number are cleaned before they are inserted: characters other than letters, digits and hyphens are removed, so a group tag `SITE_01` becomes `SITE01` and a serial number `VMware-42 1a 2b` becomes `VMware-421a2b`. Repeated hyphens are collapsed into one, and hyphens at the start or end of a cleaned value or of the shortened serial number are dropped, so the virtual machine serial number `1234-5678-9012-3456-7890-1234-56` with the template `%GROUPTAG%-%SERIAL%` and group tag `SITE01` becomes `SITE01-1234-56` and not `SITE01--1234-56`. The finished name must follow the Windows computer name rules: 15 characters at most, letters, digits and hyphens only, starting and ending with a letter or digit, not digits only. A device whose name would break these rules is reported and skipped.
+Group tag and serial number are cleaned before they are inserted: characters other than letters, digits and hyphens are removed, so a group tag `SITE_01` becomes `SITE01` and a serial number `VMware-42 1a 2b` becomes `VMware-421a2b`. Repeated hyphens are collapsed into one, and hyphens at the start or end of a cleaned value or of the shortened serial number are dropped, so the virtual machine serial number `1234-5678-9012-3456-7890-1234-56` with the template `%GROUPTAG%-%SERIAL%` and group tag `SITE01` becomes `SITE01-1234-56` and not `SITE01--1234-56`. `%GROUPTAG:x%` counts the characters of the cleaned group tag; a group tag with x characters or fewer is used whole, and a hyphen at the end of the shortened group tag is dropped, so `%GROUPTAG:4%` turns `BER-SALES` into `BER` and `HH` into `HH`. The finished name must follow the Windows computer name rules: 15 characters at most, letters, digits and hyphens only, starting and ending with a letter or digit, not digits only. A device whose name would break these rules is reported and skipped.
 
-When the assembled name is longer than 15 characters, only the serial number is shortened; the template text, the group tag and the random digits stay intact. A template without `%SERIAL%` whose name would be longer than 15 characters for a group tag is skipped for those devices with the reason `NameTooLong`. `SerialTruncation` decides which end of the serial number survives:
+When the assembled name is longer than 15 characters, only the serial number is shortened; the template text, the group tag (as far as `%GROUPTAG:x%` lets it through) and the random digits stay intact. A template without `%SERIAL%` whose name would be longer than 15 characters for a group tag is skipped for those devices with the reason `NameTooLong`. `SerialTruncation` decides which end of the serial number survives:
 
 | Serial number | `%GROUPTAG%-%SERIAL%` with tag `SITE01` | Keep the end | Keep the start |
 |---|---|---|---|
@@ -3768,7 +3772,7 @@ The `%SERIAL%` macro of an Autopilot deployment profile truncates the serial num
 
 ## Keeping existing names
 
-*Keep names matching* (`KeepNamePattern`) protects devices that already carry a name of an earlier scheme. Without it, every device whose name does not fit the template is renamed, which after a change from `%GROUPTAG%LTP7%RAND:3%` to `%GROUPTAG%LTP9%RAND:3%` would rename every existing device of the location. The value is a comma-separated list of patterns: `*` stands for any characters and `%GROUPTAG%` (or `%ORDERID%`) for the cleaned group tag of the device. A pattern covers the whole name, case-insensitive, so end it with `*` to allow anything after the fixed part.
+*Keep names matching* (`KeepNamePattern`) protects devices that already carry a name of an earlier scheme. Without it, every device whose name does not fit the template is renamed, which after a change from `%GROUPTAG%LTP7%RAND:3%` to `%GROUPTAG%LTP9%RAND:3%` would rename every existing device of the location. The value is a comma-separated list of patterns: `*` stands for any characters, `%GROUPTAG%` (or `%ORDERID%`) for the cleaned group tag of the device and `%GROUPTAG:x%` for its first x characters, with the same rules as in the template. The x of a pattern does not have to match the template, so with group tag `BER01` the pattern `%GROUPTAG:3%LTP*` keeps `BERLTP7234` under any template. A pattern covers the whole name, case-insensitive, so end it with `*` to allow anything after the fixed part.
 
 A device keeps its current name when its Intune name, or else its Autopilot display name, matches one of the patterns and is a valid computer name. This also applies when no valid name can be built from the template for that device, for example because of a placeholder serial number. The device is not renamed in Intune. Its Autopilot record is set to the kept name if it differs, so the device gets the same name again after a reset.
 

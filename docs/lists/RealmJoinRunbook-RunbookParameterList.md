@@ -1360,6 +1360,7 @@ Approve pending driver updates in Intune driver update policies
 | DriverDisplayNamePattern |  | String | Only drivers whose name matches this pattern; wildcards such as * are allowed. |
 | DriverClass |  | String | Only these driver classes, separated by commas, for example Bluetooth,Networking,Firmware. |
 | DriverManufacturer |  | String | Only drivers from this manufacturer. |
+| MinimumDriverAge |  | Int32 | Only drivers released at least this many days ago, for example 14, so new drivers are held back for a while before they are approved. Leave empty for any age. |
 | MaximumDriverAge |  | Int32 | Only drivers released within this many days, for example 30. Leave empty for any age. |
 | OnlyNeedsReview |  | Boolean | Approves only drivers with the status "needs review". Turn off to also re-approve suspended or declined drivers. |
 | WhatIf |  | SwitchParameter | Only shows which drivers would be approved and sends the report; nothing is approved. |
@@ -1642,9 +1643,9 @@ Name Autopilot devices by group tag and serial number or random digits
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
-| NameTemplate |  | String | Pattern of the computer name. %GROUPTAG% is replaced by the group tag, %SERIAL% by the serial number and %RAND:3% by three random digits; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement. |
-| SerialTruncation |  | String | Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. |
-| KeepNamePattern |  | String | Devices whose current name matches one of these comma-separated patterns keep it; %GROUPTAG% is the group tag of the device and * matches any characters, for example %GROUPTAG%NB*. Leave empty to rename every name that does not fit the template. |
+| NameTemplate |  | String | %GROUPTAG% is replaced by the group tag, %GROUPTAG:2% by its first two characters, %SERIAL% by the serial number and %RAND:3% by three random digits. Other text stays as typed. The finished name has at most 15 letters, digits and hyphens. |
+| SerialTruncation |  | String | Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. Keeping the end matches what Autopilot itself does with %SERIAL%. |
+| KeepNamePattern |  | String | Devices whose current name matches one of these comma-separated patterns keep it. %GROUPTAG% is the group tag of the device, %GROUPTAG:2% its first two characters, * any characters. Leave empty to rename every name that does not fit the template. |
 | GroupTagFilter |  | String | Only devices with one of these Autopilot group tags, separated by commas; SITE1* matches every tag that starts with SITE1. Leave empty for all devices that have a group tag. |
 | GroupTagExcludeFilter |  | String | Devices with one of these Autopilot group tags are left alone, separated by commas; KIOSK* matches every tag that starts with KIOSK. Applied after the group tag filter. Leave empty to exclude nothing. |
 | RenameEnrolledDevices |  | Boolean | Also rename devices that are already enrolled in Intune. When off, only the Autopilot record is updated and the name is applied at the next Autopilot deployment. |

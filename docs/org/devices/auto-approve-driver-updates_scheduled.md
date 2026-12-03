@@ -3,7 +3,7 @@
 Approve pending driver updates in Intune driver update policies
 
 ## Detailed description
-Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a maximum driver age, and a dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
+Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a minimum and maximum driver age. A dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
 
 ## Where to find
 Org \ Devices \ Auto Approve Driver Updates_Scheduled
@@ -13,6 +13,8 @@ Org \ Devices \ Auto Approve Driver Updates_Scheduled
 - Test the filters first: use the `WhatIf` parameter to preview which drivers would be approved.
 - Auto-approve all drivers: run without any filter parameter.
 - Approve specific manufacturers: use `DriverManufacturer` to target vendors such as "Intel" or "AMD".
+- Hold new drivers back: use `MinimumDriverAge` (for example 14) so a driver is only approved once it has been released for that many days, giving time for problems to surface first.
+- Approve an age window: combine `MinimumDriverAge` and `MaximumDriverAge`, for example 14 and 90, to approve drivers that are at least two weeks but no more than three months old.
 - Target specific policies: use `PolicyNames` or `PolicyIds` to scope the run to test policies first.
 - Monitor the approvals: configure `EmailTo` to receive a detailed report after each run.
 
@@ -21,6 +23,7 @@ Org \ Devices \ Auto Approve Driver Updates_Scheduled
 - Without a policy filter, all driver update policies are processed.
 - Without a driver filter, all pending drivers of the selected policies are approved.
 - `PolicyNames` and `PolicyIds` can be combined; both filters apply independently.
+- `MinimumDriverAge` and `MaximumDriverAge` are measured from the driver's release date. When either is set, drivers without a release date are skipped. A minimum larger than the maximum stops the run before anything is approved.
 - `WhatIf` simulates the approvals without making changes, which is useful for testing the filters.
 
 ## Prerequisites
@@ -110,6 +113,15 @@ Only drivers from this manufacturer.
 | Default Value |  |
 | Required | false |
 | Type | String |
+
+### MinimumDriverAge
+Only drivers released at least this many days ago, for example 14, so new drivers are held back for a while before they are approved. Leave empty for any age.
+
+| Property | Value |
+|----------|-------|
+| Default Value | 0 |
+| Required | false |
+| Type | Int32 |
 
 ### MaximumDriverAge
 Only drivers released within this many days, for example 30. Leave empty for any age.
