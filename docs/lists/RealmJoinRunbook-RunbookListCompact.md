@@ -177,6 +177,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Resize Windows365 | Resize the Windows 365 Cloud PC of this user |
 |  |  | Unassign Windows365 | Remove the Windows 365 Cloud PC of this user |
 |  | Mail | Add Or Remove Email Address | Add an email address to this user's mailbox or remove one |
+|  |  | Add Or Remove Shared Mailbox Access | Grant or remove this user's access to several shared mailboxes |
 |  |  | Assign OWA Mailbox Policy | Assign an Outlook on the web policy to this user's mailbox |
 |  |  | Convert To Shared Mailbox | Convert this user's mailbox to a shared mailbox or back |
 |  |  | Delegate Full Access | Grant or remove full access to this user's mailbox |

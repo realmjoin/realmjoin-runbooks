@@ -23,6 +23,7 @@
 <a name='user-mail'></a>
 ## Mail
   - [Add Or Remove Email Address](mail/add-or-remove-email-address.md)
+  - [Add Or Remove Shared Mailbox Access](mail/add-or-remove-shared-mailbox-access.md)
   - [Assign Owa Mailbox Policy](mail/assign-owa-mailbox-policy.md)
   - [Convert To Shared Mailbox](mail/convert-to-shared-mailbox.md)
   - [Delegate Full Access](mail/delegate-full-access.md)

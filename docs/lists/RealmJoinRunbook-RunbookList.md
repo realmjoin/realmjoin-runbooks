@@ -208,6 +208,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - Unassign Windows365
   - [Mail](#user-mail)
     - Add Or Remove Email Address
+    - Add Or Remove Shared Mailbox Access
     - Assign OWA Mailbox Policy
     - Convert To Shared Mailbox
     - Delegate Full Access
@@ -553,6 +554,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Runbook Name | Synopsis |
 |--------------|----------|
 | Add Or Remove Email Address | Add an email address to this user's mailbox or remove one |
+| Add Or Remove Shared Mailbox Access | Grant or remove this user's access to several shared mailboxes |
 | Assign OWA Mailbox Policy | Assign an Outlook on the web policy to this user's mailbox |
 | Convert To Shared Mailbox | Convert this user's mailbox to a shared mailbox or back |
 | Delegate Full Access | Grant or remove full access to this user's mailbox |

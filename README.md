@@ -243,6 +243,7 @@ Apart from the following runbook descriptions, further content such as runbook o
   - [Mail](docs/user/README.md#user-mail)
 
     - [Add Or Remove Email Address](docs/user/mail/add-or-remove-email-address.md)
+    - [Add Or Remove Shared Mailbox Access](docs/user/mail/add-or-remove-shared-mailbox-access.md)
     - [Assign Owa Mailbox Policy](docs/user/mail/assign-owa-mailbox-policy.md)
     - [Convert To Shared Mailbox](docs/user/mail/convert-to-shared-mailbox.md)
     - [Delegate Full Access](docs/user/mail/delegate-full-access.md)

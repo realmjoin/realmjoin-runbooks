@@ -33258,6 +33258,173 @@
     }
   },
   {
+    "RunbookDisplayName": "Add Or Remove Shared Mailbox Access",
+    "RunbookDisplayPath": "User \\ Mail \\ Add Or Remove Shared Mailbox Access",
+    "RelativeRunbookPath": "user/mail/add-or-remove-shared-mailbox-access.ps1",
+    "RelativeRunbookPath_PathOnly": "user/mail",
+    "PrimaryFolder": "User",
+    "SubFolder": "Mail",
+    "Synopsis": "Grant or remove this user's access to several shared mailboxes",
+    "Description": "Gives this user full access, Send As or Send on Behalf on the selected shared mailboxes in one run, or removes that access again. The current access is shown before and after the change, and a failure on one mailbox does not stop the others. Mailboxes that are not shared mailboxes are skipped, and explicit Deny entries are never changed.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "True",
+        "description": [
+          {
+            "Text": "Makes the shared mailboxes appear automatically in this user's Outlook. Applies only when full access is granted."
+          }
+        ],
+        "globbing": "false",
+        "name": "AutoMapping",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "True",
+        "description": [
+          {
+            "Text": "Full access lets this user open the shared mailboxes and read and manage their content."
+          }
+        ],
+        "globbing": "false",
+        "name": "FullAccess",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Grant access gives this user the selected permissions on every selected mailbox, Remove access takes them away."
+          }
+        ],
+        "globbing": "false",
+        "name": "Remove",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Send As lets this user send email that appears to come from the shared mailbox itself."
+          }
+        ],
+        "globbing": "false",
+        "name": "SendAs",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Send on Behalf lets this user send email for the shared mailbox. Recipients see this user's name \"on behalf of\" the mailbox."
+          }
+        ],
+        "globbing": "false",
+        "name": "SendOnBehalf",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Shared mailboxes this user gets or loses access to. You can pick several at once; mailboxes of any other type are skipped."
+          }
+        ],
+        "globbing": "false",
+        "name": "SharedMailboxes",
+        "parameterValue": "String[]",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "true",
+        "type": {
+          "name": "String[]"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "User principal name of the user the runbook acts on. Set by the portal from the selected user."
+          }
+        ],
+        "globbing": "false",
+        "name": "UserName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      }
+    ],
+    "DocsContent": "## How it works\n\nThe runbook starts from the **user**: it answers \"which shared mailboxes may this user access\". The `delegate-*` runbooks in User/Mail start from the **mailbox** instead (\"who may access this mailbox\"). Use this runbook when one person needs access to many shared mailboxes, for example a new team member.\n\nOn each run the runbook:\n\n1. Connects to Exchange Online with the Automation account's managed identity.\n2. Verifies that the selected user has a mailbox. Without one the run stops before anything is changed.\n3. Resolves every selected mailbox and keeps only shared mailboxes (see below).\n4. Reads and prints the current access of the user on each mailbox for every selected permission (*Access before*).\n5. Grants or removes each selected permission on each mailbox, one at a time.\n6. Reads the access again (*Access after*) and prints a summary.\n\n### Selecting the mailboxes\n\nThe **Shared mailboxes** field is a multi-select user picker. Shared mailboxes are user accounts with sign-in disabled, so the picker only offers member accounts whose sign-in is blocked (`accountEnabled eq false`). This list can also contain disabled regular users, for example former employees.\n\nThe runbook therefore checks every selected entry in Exchange Online and only processes mailboxes of the type **SharedMailbox**. Everything else is skipped with a reason:\n\n- regular user mailboxes, room and equipment mailboxes\n- entries without a mailbox in Exchange Online\n- entries that match more than one recipient\n- the user's own mailbox\n\nTwo picker entries that resolve to the same mailbox are processed once. If no shared mailbox remains, the run stops.\n\n### Permissions\n\nAll selected permissions are applied to every selected mailbox with the same action:\n\n- **Full access** - `Add-MailboxPermission` / `Remove-MailboxPermission` with `FullAccess`. When access is granted, **Map the mailboxes in Outlook automatically?** decides whether the mailboxes appear in the user's Outlook on their own.\n- **Send As** - `Add-RecipientPermission` / `Remove-RecipientPermission` with `SendAs`. Mail sent this way shows only the shared mailbox as the sender.\n- **Send on Behalf** - `Set-Mailbox -GrantSendOnBehalfTo @{Add=...}` / `@{Remove=...}`. Other trustees of the mailbox stay untouched. Recipients see \"user on behalf of mailbox\".\n\nAt least one permission must be selected, otherwise the run stops during parameter validation.\n\n### Idempotent by design\n\nNothing is done twice and nothing fails just because it was already true. Granting a permission the user already holds, or removing one the user does not have, is reported as *unchanged*. When the current state cannot be read, the runbook calls Exchange Online anyway and lets its response decide.\n\n### Results\n\nThe Output Data tab shows these tables:\n\n- **Access before** and **Access after** - one row per mailbox with a column per selected permission. The values are `Yes`, `No`, `Inherited`, `Deny` or `Unknown` (the state could not be read).\n- **Changes**, **Unchanged** and **Failed** - one row per mailbox and permission, with the reason for unchanged and failed entries.\n- **Skipped mailboxes** - selected entries that were not processed, with the reason.\n- **Summary** - counts per outcome.\n\nA failure on one mailbox does not stop the others. If any change failed, the job still ends as failed after all mailboxes were processed, so a partial success does not look like a clean run.\n\n## Shared mailboxes that allow sign-in\n\nSome tenants enable sign-in for shared mailboxes. Those mailboxes do not appear in the picker. To offer all member accounts instead, override the picker filter in the runbook customization. The runbook still processes shared mailboxes only.\n\n```json\n{\n    \"Runbooks\": {\n        \"rjgit-user_mail_add-or-remove-shared-mailbox-access\": {\n            \"Parameters\": {\n                \"SharedMailboxes\": {\n                    \"GraphFilter\": \"userType eq 'Member'\"\n                }\n            }\n        }\n    }\n}\n```\n\nSee the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization) for details.\n\n## Notes and limitations\n\n- **Explicit Deny entries are never changed.** A grant on a mailbox with a Deny entry for the user is reported as failed, because the Deny entry would still block the access. Remove the Deny entry in the Exchange admin center first.\n- **Inherited access cannot be removed.** Access that comes from a group or role assignment is shown as `Inherited` and has to be removed there.\n- **Access through groups is not shown.** The before and after tables list permissions assigned to the user directly. A user can still have access to a mailbox through a mail-enabled security group.\n- **AutoMapping is set when full access is granted.** For a user who already has full access, the mapping is not changed. Remove the access and grant it again to change it.\n- Outlook can take a while to show newly mapped mailboxes or the new sender options.\n",
+    "DocsContentEncoded": "IyMgSG93IGl0IHdvcmtzCgpUaGUgcnVuYm9vayBzdGFydHMgZnJvbSB0aGUgKip1c2VyKio6IGl0IGFuc3dlcnMgIndoaWNoIHNoYXJlZCBtYWlsYm94ZXMgbWF5IHRoaXMgdXNlciBhY2Nlc3MiLiBUaGUgYGRlbGVnYXRlLSpgIHJ1bmJvb2tzIGluIFVzZXIvTWFpbCBzdGFydCBmcm9tIHRoZSAqKm1haWxib3gqKiBpbnN0ZWFkICgid2hvIG1heSBhY2Nlc3MgdGhpcyBtYWlsYm94IikuIFVzZSB0aGlzIHJ1bmJvb2sgd2hlbiBvbmUgcGVyc29uIG5lZWRzIGFjY2VzcyB0byBtYW55IHNoYXJlZCBtYWlsYm94ZXMsIGZvciBleGFtcGxlIGEgbmV3IHRlYW0gbWVtYmVyLgoKT24gZWFjaCBydW4gdGhlIHJ1bmJvb2s6CgoxLiBDb25uZWN0cyB0byBFeGNoYW5nZSBPbmxpbmUgd2l0aCB0aGUgQXV0b21hdGlvbiBhY2NvdW50J3MgbWFuYWdlZCBpZGVudGl0eS4KMi4gVmVyaWZpZXMgdGhhdCB0aGUgc2VsZWN0ZWQgdXNlciBoYXMgYSBtYWlsYm94LiBXaXRob3V0IG9uZSB0aGUgcnVuIHN0b3BzIGJlZm9yZSBhbnl0aGluZyBpcyBjaGFuZ2VkLgozLiBSZXNvbHZlcyBldmVyeSBzZWxlY3RlZCBtYWlsYm94IGFuZCBrZWVwcyBvbmx5IHNoYXJlZCBtYWlsYm94ZXMgKHNlZSBiZWxvdykuCjQuIFJlYWRzIGFuZCBwcmludHMgdGhlIGN1cnJlbnQgYWNjZXNzIG9mIHRoZSB1c2VyIG9uIGVhY2ggbWFpbGJveCBmb3IgZXZlcnkgc2VsZWN0ZWQgcGVybWlzc2lvbiAoKkFjY2VzcyBiZWZvcmUqKS4KNS4gR3JhbnRzIG9yIHJlbW92ZXMgZWFjaCBzZWxlY3RlZCBwZXJtaXNzaW9uIG9uIGVhY2ggbWFpbGJveCwgb25lIGF0IGEgdGltZS4KNi4gUmVhZHMgdGhlIGFjY2VzcyBhZ2FpbiAoKkFjY2VzcyBhZnRlciopIGFuZCBwcmludHMgYSBzdW1tYXJ5LgoKIyMjIFNlbGVjdGluZyB0aGUgbWFpbGJveGVzCgpUaGUgKipTaGFyZWQgbWFpbGJveGVzKiogZmllbGQgaXMgYSBtdWx0aS1zZWxlY3QgdXNlciBwaWNrZXIuIFNoYXJlZCBtYWlsYm94ZXMgYXJlIHVzZXIgYWNjb3VudHMgd2l0aCBzaWduLWluIGRpc2FibGVkLCBzbyB0aGUgcGlja2VyIG9ubHkgb2ZmZXJzIG1lbWJlciBhY2NvdW50cyB3aG9zZSBzaWduLWluIGlzIGJsb2NrZWQgKGBhY2NvdW50RW5hYmxlZCBlcSBmYWxzZWApLiBUaGlzIGxpc3QgY2FuIGFsc28gY29udGFpbiBkaXNhYmxlZCByZWd1bGFyIHVzZXJzLCBmb3IgZXhhbXBsZSBmb3JtZXIgZW1wbG95ZWVzLgoKVGhlIHJ1bmJvb2sgdGhlcmVmb3JlIGNoZWNrcyBldmVyeSBzZWxlY3RlZCBlbnRyeSBpbiBFeGNoYW5nZSBPbmxpbmUgYW5kIG9ubHkgcHJvY2Vzc2VzIG1haWxib3hlcyBvZiB0aGUgdHlwZSAqKlNoYXJlZE1haWxib3gqKi4gRXZlcnl0aGluZyBlbHNlIGlzIHNraXBwZWQgd2l0aCBhIHJlYXNvbjoKCi0gcmVndWxhciB1c2VyIG1haWxib3hlcywgcm9vbSBhbmQgZXF1aXBtZW50IG1haWxib3hlcwotIGVudHJpZXMgd2l0aG91dCBhIG1haWxib3ggaW4gRXhjaGFuZ2UgT25saW5lCi0gZW50cmllcyB0aGF0IG1hdGNoIG1vcmUgdGhhbiBvbmUgcmVjaXBpZW50Ci0gdGhlIHVzZXIncyBvd24gbWFpbGJveAoKVHdvIHBpY2tlciBlbnRyaWVzIHRoYXQgcmVzb2x2ZSB0byB0aGUgc2FtZSBtYWlsYm94IGFyZSBwcm9jZXNzZWQgb25jZS4gSWYgbm8gc2hhcmVkIG1haWxib3ggcmVtYWlucywgdGhlIHJ1biBzdG9wcy4KCiMjIyBQZXJtaXNzaW9ucwoKQWxsIHNlbGVjdGVkIHBlcm1pc3Npb25zIGFyZSBhcHBsaWVkIHRvIGV2ZXJ5IHNlbGVjdGVkIG1haWxib3ggd2l0aCB0aGUgc2FtZSBhY3Rpb246CgotICoqRnVsbCBhY2Nlc3MqKiAtIGBBZGQtTWFpbGJveFBlcm1pc3Npb25gIC8gYFJlbW92ZS1NYWlsYm94UGVybWlzc2lvbmAgd2l0aCBgRnVsbEFjY2Vzc2AuIFdoZW4gYWNjZXNzIGlzIGdyYW50ZWQsICoqTWFwIHRoZSBtYWlsYm94ZXMgaW4gT3V0bG9vayBhdXRvbWF0aWNhbGx5PyoqIGRlY2lkZXMgd2hldGhlciB0aGUgbWFpbGJveGVzIGFwcGVhciBpbiB0aGUgdXNlcidzIE91dGxvb2sgb24gdGhlaXIgb3duLgotICoqU2VuZCBBcyoqIC0gYEFkZC1SZWNpcGllbnRQZXJtaXNzaW9uYCAvIGBSZW1vdmUtUmVjaXBpZW50UGVybWlzc2lvbmAgd2l0aCBgU2VuZEFzYC4gTWFpbCBzZW50IHRoaXMgd2F5IHNob3dzIG9ubHkgdGhlIHNoYXJlZCBtYWlsYm94IGFzIHRoZSBzZW5kZXIuCi0gKipTZW5kIG9uIEJlaGFsZioqIC0gYFNldC1NYWlsYm94IC1HcmFudFNlbmRPbkJlaGFsZlRvIEB7QWRkPS4uLn1gIC8gYEB7UmVtb3ZlPS4uLn1gLiBPdGhlciB0cnVzdGVlcyBvZiB0aGUgbWFpbGJveCBzdGF5IHVudG91Y2hlZC4gUmVjaXBpZW50cyBzZWUgInVzZXIgb24gYmVoYWxmIG9mIG1haWxib3giLgoKQXQgbGVhc3Qgb25lIHBlcm1pc3Npb24gbXVzdCBiZSBzZWxlY3RlZCwgb3RoZXJ3aXNlIHRoZSBydW4gc3RvcHMgZHVyaW5nIHBhcmFtZXRlciB2YWxpZGF0aW9uLgoKIyMjIElkZW1wb3RlbnQgYnkgZGVzaWduCgpOb3RoaW5nIGlzIGRvbmUgdHdpY2UgYW5kIG5vdGhpbmcgZmFpbHMganVzdCBiZWNhdXNlIGl0IHdhcyBhbHJlYWR5IHRydWUuIEdyYW50aW5nIGEgcGVybWlzc2lvbiB0aGUgdXNlciBhbHJlYWR5IGhvbGRzLCBvciByZW1vdmluZyBvbmUgdGhlIHVzZXIgZG9lcyBub3QgaGF2ZSwgaXMgcmVwb3J0ZWQgYXMgKnVuY2hhbmdlZCouIFdoZW4gdGhlIGN1cnJlbnQgc3RhdGUgY2Fubm90IGJlIHJlYWQsIHRoZSBydW5ib29rIGNhbGxzIEV4Y2hhbmdlIE9ubGluZSBhbnl3YXkgYW5kIGxldHMgaXRzIHJlc3BvbnNlIGRlY2lkZS4KCiMjIyBSZXN1bHRzCgpUaGUgT3V0cHV0IERhdGEgdGFiIHNob3dzIHRoZXNlIHRhYmxlczoKCi0gKipBY2Nlc3MgYmVmb3JlKiogYW5kICoqQWNjZXNzIGFmdGVyKiogLSBvbmUgcm93IHBlciBtYWlsYm94IHdpdGggYSBjb2x1bW4gcGVyIHNlbGVjdGVkIHBlcm1pc3Npb24uIFRoZSB2YWx1ZXMgYXJlIGBZZXNgLCBgTm9gLCBgSW5oZXJpdGVkYCwgYERlbnlgIG9yIGBVbmtub3duYCAodGhlIHN0YXRlIGNvdWxkIG5vdCBiZSByZWFkKS4KLSAqKkNoYW5nZXMqKiwgKipVbmNoYW5nZWQqKiBhbmQgKipGYWlsZWQqKiAtIG9uZSByb3cgcGVyIG1haWxib3ggYW5kIHBlcm1pc3Npb24sIHdpdGggdGhlIHJlYXNvbiBmb3IgdW5jaGFuZ2VkIGFuZCBmYWlsZWQgZW50cmllcy4KLSAqKlNraXBwZWQgbWFpbGJveGVzKiogLSBzZWxlY3RlZCBlbnRyaWVzIHRoYXQgd2VyZSBub3QgcHJvY2Vzc2VkLCB3aXRoIHRoZSByZWFzb24uCi0gKipTdW1tYXJ5KiogLSBjb3VudHMgcGVyIG91dGNvbWUuCgpBIGZhaWx1cmUgb24gb25lIG1haWxib3ggZG9lcyBub3Qgc3RvcCB0aGUgb3RoZXJzLiBJZiBhbnkgY2hhbmdlIGZhaWxlZCwgdGhlIGpvYiBzdGlsbCBlbmRzIGFzIGZhaWxlZCBhZnRlciBhbGwgbWFpbGJveGVzIHdlcmUgcHJvY2Vzc2VkLCBzbyBhIHBhcnRpYWwgc3VjY2VzcyBkb2VzIG5vdCBsb29rIGxpa2UgYSBjbGVhbiBydW4uCgojIyBTaGFyZWQgbWFpbGJveGVzIHRoYXQgYWxsb3cgc2lnbi1pbgoKU29tZSB0ZW5hbnRzIGVuYWJsZSBzaWduLWluIGZvciBzaGFyZWQgbWFpbGJveGVzLiBUaG9zZSBtYWlsYm94ZXMgZG8gbm90IGFwcGVhciBpbiB0aGUgcGlja2VyLiBUbyBvZmZlciBhbGwgbWVtYmVyIGFjY291bnRzIGluc3RlYWQsIG92ZXJyaWRlIHRoZSBwaWNrZXIgZmlsdGVyIGluIHRoZSBydW5ib29rIGN1c3RvbWl6YXRpb24uIFRoZSBydW5ib29rIHN0aWxsIHByb2Nlc3NlcyBzaGFyZWQgbWFpbGJveGVzIG9ubHkuCgpgYGBqc29uCnsKICAgICJSdW5ib29rcyI6IHsKICAgICAgICAicmpnaXQtdXNlcl9tYWlsX2FkZC1vci1yZW1vdmUtc2hhcmVkLW1haWxib3gtYWNjZXNzIjogewogICAgICAgICAgICAiUGFyYW1ldGVycyI6IHsKICAgICAgICAgICAgICAgICJTaGFyZWRNYWlsYm94ZXMiOiB7CiAgICAgICAgICAgICAgICAgICAgIkdyYXBoRmlsdGVyIjogInVzZXJUeXBlIGVxICdNZW1iZXInIgogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQp9CmBgYAoKU2VlIHRoZSBbUnVuYm9vayBDdXN0b21pemF0aW9uIEd1aWRlXShodHRwczovL2RvY3MucmVhbG1qb2luLmNvbS9hdXRvbWF0aW9uL3J1bmJvb2tzL3J1bmJvb2stY3VzdG9taXphdGlvbikgZm9yIGRldGFpbHMuCgojIyBOb3RlcyBhbmQgbGltaXRhdGlvbnMKCi0gKipFeHBsaWNpdCBEZW55IGVudHJpZXMgYXJlIG5ldmVyIGNoYW5nZWQuKiogQSBncmFudCBvbiBhIG1haWxib3ggd2l0aCBhIERlbnkgZW50cnkgZm9yIHRoZSB1c2VyIGlzIHJlcG9ydGVkIGFzIGZhaWxlZCwgYmVjYXVzZSB0aGUgRGVueSBlbnRyeSB3b3VsZCBzdGlsbCBibG9jayB0aGUgYWNjZXNzLiBSZW1vdmUgdGhlIERlbnkgZW50cnkgaW4gdGhlIEV4Y2hhbmdlIGFkbWluIGNlbnRlciBmaXJzdC4KLSAqKkluaGVyaXRlZCBhY2Nlc3MgY2Fubm90IGJlIHJlbW92ZWQuKiogQWNjZXNzIHRoYXQgY29tZXMgZnJvbSBhIGdyb3VwIG9yIHJvbGUgYXNzaWdubWVudCBpcyBzaG93biBhcyBgSW5oZXJpdGVkYCBhbmQgaGFzIHRvIGJlIHJlbW92ZWQgdGhlcmUuCi0gKipBY2Nlc3MgdGhyb3VnaCBncm91cHMgaXMgbm90IHNob3duLioqIFRoZSBiZWZvcmUgYW5kIGFmdGVyIHRhYmxlcyBsaXN0IHBlcm1pc3Npb25zIGFzc2lnbmVkIHRvIHRoZSB1c2VyIGRpcmVjdGx5LiBBIHVzZXIgY2FuIHN0aWxsIGhhdmUgYWNjZXNzIHRvIGEgbWFpbGJveCB0aHJvdWdoIGEgbWFpbC1lbmFibGVkIHNlY3VyaXR5IGdyb3VwLgotICoqQXV0b01hcHBpbmcgaXMgc2V0IHdoZW4gZnVsbCBhY2Nlc3MgaXMgZ3JhbnRlZC4qKiBGb3IgYSB1c2VyIHdobyBhbHJlYWR5IGhhcyBmdWxsIGFjY2VzcywgdGhlIG1hcHBpbmcgaXMgbm90IGNoYW5nZWQuIFJlbW92ZSB0aGUgYWNjZXNzIGFuZCBncmFudCBpdCBhZ2FpbiB0byBjaGFuZ2UgaXQuCi0gT3V0bG9vayBjYW4gdGFrZSBhIHdoaWxlIHRvIHNob3cgbmV3bHkgbWFwcGVkIG1haWxib3hlcyBvciB0aGUgbmV3IHNlbmRlciBvcHRpb25zLgo=",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Office 365 Exchange Online\",\n            \"Id\": \"00000002-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Exchange.ManageAsApp\",\n                    \"Reason\": \"Manages full access, Send As and Send on Behalf on shared mailboxes in the app-only Exchange Online session\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [\n        {\n            \"Name\": \"Exchange Administrator\",\n            \"TemplateId\": \"29232cdf-9323-42fd-ade2-1d097af3e4de\",\n            \"Reason\": \"Required for the app-only Exchange Online session that changes mailbox and recipient permissions\"\n        }\n    ],\n    \"ManualPermissions\": []\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Office 365 Exchange Online",
+          "Id": "00000002-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Exchange.ManageAsApp"
+          ]
+        }
+      ],
+      "Roles": [
+        "Exchange Administrator"
+      ],
+      "ManualPermissions": []
+    }
+  },
+  {
     "RunbookDisplayName": "Assign Owa Mailbox Policy",
     "RunbookDisplayPath": "User \\ Mail \\ Assign Owa Mailbox Policy",
     "RelativeRunbookPath": "user/mail/assign-owa-mailbox-policy.ps1",

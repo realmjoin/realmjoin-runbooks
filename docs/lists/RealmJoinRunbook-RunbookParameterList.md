@@ -208,6 +208,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Unassign Windows365](#user-general-unassign-windows365)
   - [Mail](#user-mail)
     - [Add Or Remove Email Address](#user-mail-add-or-remove-email-address)
+    - [Add Or Remove Shared Mailbox Access](#user-mail-add-or-remove-shared-mailbox-access)
     - [Assign OWA Mailbox Policy](#user-mail-assign-owa-mailbox-policy)
     - [Convert To Shared Mailbox](#user-mail-convert-to-shared-mailbox)
     - [Delegate Full Access](#user-mail-delegate-full-access)
@@ -3356,6 +3357,22 @@ Add an email address to this user's mailbox or remove one
 | EmailAddress | ✓ | String | Address to add or remove, for example jane.doe@contoso.com. |
 | Remove |  | Boolean | Whether the address is removed instead of added. Set by the "Action" choice. |
 | asPrimary |  | Boolean | Makes this address the primary one that outgoing mail is sent from. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='user-mail-add-or-remove-shared-mailbox-access'></a>
+
+### Add Or Remove Shared Mailbox Access
+Grant or remove this user's access to several shared mailboxes
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| UserName | ✓ | String | User principal name of the user the runbook acts on. Set by the portal from the selected user. |
+| SharedMailboxes | ✓ | String Array | Shared mailboxes this user gets or loses access to. You can pick several at once; mailboxes of any other type are skipped. |
+| Remove |  | Boolean | Grant access gives this user the selected permissions on every selected mailbox, Remove access takes them away. |
+| FullAccess |  | Boolean | Full access lets this user open the shared mailboxes and read and manage their content. |
+| AutoMapping |  | Boolean | Makes the shared mailboxes appear automatically in this user's Outlook. Applies only when full access is granted. |
+| SendAs |  | Boolean | Send As lets this user send email that appears to come from the shared mailbox itself. |
+| SendOnBehalf |  | Boolean | Send on Behalf lets this user send email for the shared mailbox. Recipients see this user's name "on behalf of" the mailbox. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
 <a name='user-mail-assign-owa-mailbox-policy'></a>
