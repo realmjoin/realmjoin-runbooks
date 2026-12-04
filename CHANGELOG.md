@@ -1,5 +1,12 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-03
+
+- Add **Add Or Remove Shared Mailbox Access** Runbook in User/Mail (v1.0.0)
+  - Grants or removes full access, Send As and Send on Behalf for this user on several shared mailboxes in one run.
+  - Processes only shared mailboxes; other mailbox types, unknown entries and the user's own mailbox are skipped with a reason.
+  - Shows the access before and after the change and the changed, unchanged, failed and skipped entries as Output Data tables.
+
 ## 2026-12-02
 - Update **Rename Devices By Group Tag (Scheduled)** Runbook in Org/Devices (v1.1.0)
   - The name template accepts `%RAND:x%` for x random digits, so names like `%GROUPTAG%LTP9%RAND:3%` are possible; `%SERIAL%` is optional when `%RAND:x%` is used and the 15-character limit is still enforced.
