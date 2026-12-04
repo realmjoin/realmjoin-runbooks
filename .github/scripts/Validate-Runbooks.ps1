@@ -310,7 +310,7 @@ function Assert-HelpIsComplete {
 		throw "Synopsis and Description must not be identical. Make .DESCRIPTION more detailed than .SYNOPSIS."
 	}
 
-	# @() keeps a single parameter name an array (StrictMode has no .Count on a string)
+	# Wrap in @() - PowerShell unrolls a single-element array on return, and StrictMode rejects .Count on a scalar string
 	$declaredParams = @(Get-DeclaredParameterNames -FilePath $RunbookPath)
 	if ($declaredParams.Count -eq 0) {
 		return

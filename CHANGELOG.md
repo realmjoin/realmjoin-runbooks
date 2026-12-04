@@ -1,5 +1,25 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-03
+
+- Add **Add Or Remove Shared Mailbox Access** Runbook in User/Mail (v1.0.0)
+  - Grants or removes full access, Send As and Send on Behalf for this user on several shared mailboxes in one run.
+  - Processes only shared mailboxes; other mailbox types, unknown entries and the user's own mailbox are skipped with a reason.
+  - Shows the access before and after the change and the changed, unchanged, failed and skipped entries as Output Data tables.
+
+## 2026-12-02
+- Update **Rename Devices By Group Tag (Scheduled)** Runbook in Org/Devices (v1.1.0)
+  - The name template accepts `%RAND:x%` for x random digits, so names like `%GROUPTAG%LTP9%RAND:3%` are possible; `%SERIAL%` is optional when `%RAND:x%` is used and the 15-character limit is still enforced.
+  - A device whose current name already fits the template, with any digits in the random part, keeps it, so random names stay stable between runs.
+  - The name template and the keep patterns accept `%GROUPTAG:x%` for the first x characters of the group tag, for example `%GROUPTAG:3%-%SERIAL%`.
+  - New optional parameter "Keep names matching" (`KeepNamePattern`): devices whose current name matches one of the patterns, for example `%GROUPTAG%LTP*`, keep their name and are not renamed after a template change.
+  - Defaults are unchanged; existing schedules behave as before.
+- Update **Auto Approve Driver Updates (scheduled)** Runbook in Org/Devices (v1.6.0)
+  - Add optional parameter `MinimumDriverAge` to approve only drivers released at least that many days ago, holding back new drivers for a while.
+  - Combine with `MaximumDriverAge` to limit approval to a release-date window; a minimum larger than the maximum stops the run before anything is approved.
+  - List the minimum age under "Filters Applied" in the report email.
+
+
 ## 2026-12-01
 
 - Update **Rename Devices By Group Tag (Scheduled)** Runbook in Org/Devices (v1.1.0)
@@ -7,6 +27,28 @@
   - Names that already fit the template keep their digits, so random names stay stable between runs
   - Add parameter **KeepNamePattern**: devices whose current name matches one of these patterns (`*` as wildcard, `%GROUPTAG%` for the group tag of the device) keep their name
   - Change the default of **SerialTruncation** to keep the start of the serial number; scheduled runs without an explicit value can produce different names, so run a dry run first
+- Update **Report SharePoint Tenant Storage (Scheduled)** Runbook in Org/Collab (v1.6.0)
+  - Lists active and archived (Microsoft 365 Archive) site collections separately, because archived sites do not count against the tenant storage quota
+  - Shows the archived storage and the combined active and archived storage in the run output, the Output Data tab and the alert email
+  - **TopSiteCount** now applies separately to active and archived sites
+- Add **List SharePoint SiteCollections** Runbook in Org/Collab (v1.0.0)
+  - Lists all site collections of the tenant with Get-PnPTenantSite: all sites, SharePoint sites only or OneDrives only; nothing is changed
+  - Shows the most important properties in the Output Data tab, grouped into General, Sharing, Access and security, and Storage and versioning
+  - Offers all properties of every site as a CSV download link; all storage values are converted to GB
+  - Add option to read every site individually, which fills owner email, sensitivity label and subsite count; slow in large tenants, off by default
+- Add **Get SharePoint Tenant Settings** Runbook in Org/Collab (v1.0.0)
+  - Lists all SharePoint and OneDrive tenant settings with Get-PnPTenant; nothing is changed
+  - Groups the settings into General, Sharing, Access and security, Information protection, Storage and versioning, OneDrive and sync, Copilot and AI, and Features and display
+  - Shows enum values by name and lists the settings in the Output Data tab; settings without a category are listed under Other, never left out
+- Add **Set SharePoint SiteCollection Settings** Runbook in Org/Collab (v1.0.0)
+  - Changes the settings of a site collection or OneDrive given by its URL with Set-PnPTenantSite
+  - Changes a single setting or any combination of the 22 supported settings in one run; settings that are not filled in keep their current value
+  - Covers lock state, sharing, link and guest expiration, storage quota, title, site collection administrators, sensitivity label, Copilot and search restrictions and more
+  - Shows the value before and after the change for every changed setting
+- Add **Get SharePoint SiteCollection Settings** Runbook in Org/Collab (v1.0.0)
+  - Lists all settings of a site collection or OneDrive given by its URL with Get-PnPTenantSite; nothing is changed
+  - Groups the settings into General, Sharing, Access and security, Storage and versioning, and Pages and display
+  - Shows enum values by name and lists the settings in the Output Data tab; settings without a category are listed under Other, never left out
 
 ## 2026-11-25
 
@@ -47,12 +89,22 @@
 - Update **Delegate Send As Runbook** in User/Mail
   - Add support for granting or removing Exchange Online Send As for multiple delegates in a single run via a multi user picker. The picker returns user principal names, so selected delegates are readable in the runbook log from the first line on.
   - Skip delegates without a mailbox instead of aborting the run, and treat already-granted or already-absent delegations as no-ops.
-  - Print a per-delegate summary of changed, unchanged, failed, and skipped delegations; the run reports a failure if any delegate could not be processed, so a partial success is visible instead of being reported as a clean run. 
+  - Print a per-delegate summary of changed, unchanged, failed, and skipped delegations; the run reports a failure if any delegate could not be processed, so a partial success is visible instead of being reported as a clean run.
 
 ## 2026-11-18
 
 - Update **Disable Auto Approve Driver Updates** Runbook in Org/Devices
   - Add Parameter Category to differentiate between Recommended or Other Drivers
+
+## 2026-11-17
+
+- Add **Report SharePoint Retention Storage (Scheduled)** Runbook in Org/Collab (v1.0.0)
+  - Measures the hidden Preservation Hold library that retention policies, retention labels and holds create in SharePoint sites and OneDrives
+  - Compares the retention storage of every site with the total storage the site uses
+  - Analyzes one site collection ad hoc, or all sites, SharePoint sites only or OneDrives only for a scheduled analysis
+  - Lists the retention storage of the whole tenant, a breakdown by site type and the top 10 sites by retention storage
+  - Offers the complete data set as CSV download link (enabled by default) and optionally sends it by email
+  - Names every gap: sites that are skipped or cannot be read are listed and counted, never silently left out
 
 ## 2026-11-12
 
@@ -89,6 +141,20 @@
 - Update **Add Or Remove Call Queue Authorized Users** Runbook in Org/Phone (v1.1.0)
   - Lists the changed, skipped and unchanged users and the authorized users after the run as separate tables in the Output Data tab
   - Shows per user what happened to the voice applications policy; a user with the Global policy gets a warning that it usually allows no changes
+
+## 2026-11-04
+
+- Update **Remove Inactive Guests From SharePoint (Scheduled)** Runbook in Org/Collab
+  - New `Scope` parameter: scan all site collections and OneDrives (default), only SharePoint sites or only OneDrives
+  - Large tenants whose full scan exceeds the runtime limit can schedule one run per scope
+
+## 2026-11-03
+
+- New **Fix SharePoint User ID Mismatch** Runbook in Org/Collab
+  - Finds stale user information list entries of the selected users whose ID (PUID) differs from the current account, e.g. after an account was deleted and recreated with the same user principal name
+  - Scans all site collections, only SharePoint sites or only OneDrives; without dry run the stale entries are removed (including the site collection administrator role) so SharePoint adds the user again with the correct ID
+  - Former SharePoint group memberships are listed in the report so they can be granted again; the old OneDrive of the user and read-only sites are only reported
+  - Dry run (default); users, mismatches and skipped sites are written to CSV reports that can be sent by email or provided as a download link
 
 ## 2026-11-02
 
@@ -323,6 +389,17 @@
   - The upload only retrieves the storage account key via `listKeys`; `Reader and Data Access` on the target storage account is the smallest built-in role with it
   - `Storage Account Contributor` keeps working but also allows changing and deleting the storage account; existing assignments can be reduced
   - The permission declarations, the runbook documentation and the error hints shown when the upload fails name the new role
+
+- New **Cleanup Inactive Guests (Scheduled)** Runbook in Org/Security
+  - Disables guest accounts without a sign-in for a configurable number of days (default 14) and deletes disabled guests without a sign-in for a longer period (default 180); guests that never signed in are measured from their creation date
+  - Members of the ignore groups (including nested groups) are never processed; a missing ignore group aborts the run
+  - Dry run (default); all actions are written to a CSV report that can be sent by email or provided as a download link
+
+- New **Remove Inactive Guests From SharePoint (Scheduled)** Runbook in Org/Collab
+  - Removes disabled guests without a sign-in for a configurable number of days (default 90) from the user information list of every site collection and OneDrive (equivalent to `Remove-SPOUser`)
+  - Determines all guests first and only scans the site collections when at least one guest needs to be removed; every site is read once for all guests together
+  - Skips locked, archived and redirect sites and reports them; nothing is written to the guest account
+  - Dry run (default); guests, site removals and skipped sites are written to CSV reports that can be sent by email or provided as a download link
 
 ## 2026-10-16
 

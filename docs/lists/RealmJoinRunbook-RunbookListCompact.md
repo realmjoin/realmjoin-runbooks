@@ -59,10 +59,17 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Report Expiring Application Credentials (Scheduled) | Report expiring client secrets and certificates of app registrations |
 |  |  | Update Application Registration | Update redirect URIs, SAML and sign-in settings of an app registration |
 |  | Collab | Check Onedrive Status | Check whether a user's OneDrive is active, locked or deleted |
+|  |  | Fix Sharepoint User Id Mismatch | Find and remove SharePoint site user ID mismatches for selected users |
+|  |  | Get Sharepoint Sitecollection Settings | List the settings of a SharePoint site collection |
+|  |  | Get Sharepoint Tenant Settings | List the SharePoint and OneDrive tenant settings |
 |  |  | List Sharepoint Sitecollection Permission | List the administrators and members of a SharePoint site |
+|  |  | List Sharepoint Sitecollections | List all SharePoint site collections of the tenant |
+|  |  | Remove Inactive Guests From Sharepoint (Scheduled) | Remove disabled inactive guests from all SharePoint sites and OneDrives |
 |  |  | Report Shared Channel Members (Scheduled) | List shared channels of all teams with direct and indirect members |
+|  |  | Report Sharepoint Retention Storage (Scheduled) | Report how much storage retention uses in SharePoint sites and OneDrives |
 |  |  | Report Sharepoint Tenant Storage (Scheduled) | Monitor SharePoint storage and alert when limits are exceeded |
 |  |  | Report Teams Channels (Scheduled) | List private and shared channels of all teams with their owners |
+|  |  | Set Sharepoint Sitecollection Settings | Change settings of a SharePoint site collection |
 |  | Devices | Add Autopilot Device | Register a Windows device in Windows Autopilot |
 |  |  | Add Device Via Corporate Identifier | Register a device in Intune by its corporate identifier |
 |  |  | Auto Approve Driver Updates (Scheduled) | Approve pending driver updates in Intune driver update policies |
@@ -76,7 +83,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Notify Users About Low Diskspace (Scheduled) | Email users whose devices are running out of disk space |
 |  |  | Notify Users About Stale Devices (Scheduled) | Email users about devices they have not used for a while |
 |  |  | Outphase Devices | Wipe and clean up several devices at once |
-|  |  | Rename Devices By Group Tag (Scheduled) | Name Autopilot devices after their group tag and serial number |
+|  |  | Rename Devices By Group Tag (Scheduled) | Name Autopilot devices by group tag and serial number or random digits |
 |  |  | Report Devices Low Diskspace (Scheduled) | Report devices that are running out of disk space |
 |  |  | Report Devices Without Primary User (Scheduled) | Report Intune devices without a primary user |
 |  |  | Report Primary User Mismatch (Scheduled) | Compare primary users and logons between Intune and RealmJoin |
@@ -140,6 +147,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Get Teams Phone Number Assignment | Check whether a phone number is assigned in Microsoft Teams |
 |  | Security | Add Defender Indicator | Add an allow or block indicator to Defender for Endpoint |
 |  |  | Backup Conditional Access Policies | Back up all Conditional Access policies to Azure Storage |
+|  |  | Cleanup Inactive Guests (Scheduled) | Disable and delete guest accounts without recent sign-in |
 |  |  | Find SMS Auth Phone Number | Find the user who holds an SMS sign-in phone number |
 |  |  | List Admin Users | List all Entra ID admins and check their MFA methods |
 |  |  | List Expiring Role Assignments | List Entra ID role assignments that expire soon |
@@ -169,6 +177,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Resize Windows365 | Resize the Windows 365 Cloud PC of this user |
 |  |  | Unassign Windows365 | Remove the Windows 365 Cloud PC of this user |
 |  | Mail | Add Or Remove Email Address | Add an email address to this user's mailbox or remove one |
+|  |  | Add Or Remove Shared Mailbox Access | Grant or remove this user's access to several shared mailboxes |
 |  |  | Assign OWA Mailbox Policy | Assign an Outlook on the web policy to this user's mailbox |
 |  |  | Convert To Shared Mailbox | Convert this user's mailbox to a shared mailbox or back |
 |  |  | Delegate Full Access | Grant or remove full access to this user's mailbox |
