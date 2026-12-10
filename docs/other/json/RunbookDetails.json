@@ -6197,14 +6197,422 @@
     }
   },
   {
+    "RunbookDisplayName": "List Inactive Applications_Scheduled",
+    "RunbookDisplayPath": "Org \\ Applications \\ List Inactive Applications_Scheduled",
+    "RelativeRunbookPath": "org/applications/list-inactive-applications_scheduled.ps1",
+    "RelativeRunbookPath_PathOnly": "org/applications",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Applications",
+    "Synopsis": "List unused or ownerless applications, optionally critical ones only",
+    "Description": "Lists applications that nobody has signed in to for a given number of days, or that have no enabled user as owner. The check can be limited to own, third-party or Microsoft apps and to apps holding critical API permissions or Entra ID roles. Nothing is changed. Usage data needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "Own and third-party apps",
+        "description": [
+          {
+            "Text": "Own apps are registered in this tenant, third-party apps in other organizations. \"All apps including Microsoft\" adds the service principals of Microsoft applications, which have no owner and can rarely be removed."
+          }
+        ],
+        "globbing": "false",
+        "name": "AppOrigin",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingAccentColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "11",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "9",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterLink",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "10",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingHeaderImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingTextColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "12",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "22",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "list-inactive-applications",
+        "description": [
+          {
+            "Text": "Storage container the report files are uploaded to. Set per runbook."
+          }
+        ],
+        "globbing": "false",
+        "name": "ContainerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "17",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Also upload the report and return a download link that expires after a few days."
+          }
+        ],
+        "globbing": "false",
+        "name": "CreateDownloadLink",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "16",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "Application.ReadWrite.All, AppRoleAssignment.ReadWrite.All, Directory.ReadWrite.All, Domain.ReadWrite.All, Policy.ReadWrite.PermissionGrant, PrivilegedAccess.ReadWrite.AzureADGroup, PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup, PrivilegedEligibilitySchedule.ReadWrite.AzureADGroup, RoleAssignmentSchedule.ReadWrite.Directory, RoleEligibilitySchedule.ReadWrite.Directory, RoleManagement.ReadWrite.Directory, UserAuthenticationMethod.ReadWrite.All",
+        "description": [
+          {
+            "Text": "Application permissions that make an app critical, separated by commas; for APIs other than Microsoft Graph write the API name and a slash first. Taken from the tenant setting CriticalAppAccess.ApiPermissions or a built-in list. Enter none to skip."
+          }
+        ],
+        "globbing": "false",
+        "name": "CriticalApiPermissions",
+        "parameterValue": "Object",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "Object"
+        }
+      },
+      {
+        "defaultValue": "Global Administrator, Privileged Role Administrator, Privileged Authentication Administrator, Application Administrator, Cloud Application Administrator, Hybrid Identity Administrator",
+        "description": [
+          {
+            "Text": "Entra ID roles that make an app critical when assigned to it for the whole tenant, by name or template ID, separated by commas. Taken from the tenant setting CriticalAppAccess.EntraRoles or a built-in list. Enter none to skip."
+          }
+        ],
+        "globbing": "false",
+        "name": "CriticalEntraRoles",
+        "parameterValue": "Object",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "Object"
+        }
+      },
+      {
+        "defaultValue": "90",
+        "description": [
+          {
+            "Text": "Applications with no sign-in for at least this many days, or none at all, count as inactive. With 0 the usage is not checked and the other filters alone decide."
+          }
+        ],
+        "globbing": "false",
+        "name": "Days",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Sender address of the report email. Taken from the tenant setting RJReport.EmailSender."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailFrom",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Send the report to these addresses. Separate several with commas; each recipient gets a separate email."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailTo",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "14",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "6",
+        "description": [
+          {
+            "Text": "Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays."
+          }
+        ],
+        "globbing": "false",
+        "name": "LinkExpiryDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "21",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "Ignore owner",
+        "description": [
+          {
+            "Text": "\"Ignore owner\" lists inactive apps. \"Only apps without owner\" lists inactive apps without an enabled user as owner, or all such apps at 0 days. \"Inactive or without owner\" lists apps where either applies and needs at least 1 day."
+          }
+        ],
+        "globbing": "false",
+        "name": "OwnerFilter",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Any permissions",
+        "description": [
+          {
+            "Text": "\"Any permissions\" checks every application in scope. \"Only apps with critical permissions or roles\" checks only applications holding at least one entry of \"Critical API permissions\" or \"Critical Entra ID roles\"."
+          }
+        ],
+        "globbing": "false",
+        "name": "PermissionFilter",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "CSV & XLSX",
+        "description": [
+          {
+            "Text": "Deliver the report as CSV, as an Excel workbook, or both."
+          }
+        ],
+        "globbing": "false",
+        "name": "ReportFileFormat",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup."
+          }
+        ],
+        "globbing": "false",
+        "name": "ResourceGroupName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "18",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Send the report to the recipient email address."
+          }
+        ],
+        "globbing": "false",
+        "name": "SendEmailReport",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "13",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageAccountName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "19",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "SubscriptionId",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "20",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      }
+    ],
+    "DocsContent": "## How it works\n\nThe runbook evaluates the service principals (enterprise applications) of the tenant, because they hold the granted permissions and the sign-in activity of an application. Managed identities are not included. An app registration of this tenant that has no service principal here cannot sign in or hold granted permissions in this tenant and is not listed.\n\nEvery application gets an origin:\n\n- **Own** - registered in this tenant\n- **Microsoft** - registered in one of Microsoft's own tenants\n- **Third-party** - registered in any other organization\n\nThe filters are applied in the order of the dialog and combined, so an application is only listed when it passes all of them:\n\n1. **Applications to check** - own apps only, own and third-party apps, or all apps including Microsoft\n2. **Permissions and roles** - optionally only applications that hold at least one critical API permission or Entra ID role\n3. **Days without sign-in** - applications without a sign-in for at least this many days, including applications that were never used; `0` turns the usage check off\n4. **Owner filter** - ignore the owner, list only applications without an owner, or list applications that are inactive or without an owner\n\nThe runbook only reads data. It does not change or remove any application.\n\n### Critical permissions and roles\n\nWith **Only apps with critical permissions or roles**, two lists decide which applications are checked:\n\n- **Critical API permissions** - granted application permissions (app roles). A name without an API refers to Microsoft Graph, for example `RoleManagement.ReadWrite.Directory`. For other APIs write the API name, a slash and the permission, for example `Office 365 Exchange Online/full_access_as_app`. Delegated permissions are not checked.\n- **Critical Entra ID roles** - Entra ID roles assigned directly to the application for the whole tenant, by display name or template ID. Assignments scoped to a single application or an administrative unit do not count.\n\nSeparate the entries with commas. Enter `none` to skip one kind of check; an empty field falls back to the default list. Entries that do not exist in the tenant are skipped and named in the run output and in the summary table.\n\nThe default lists cover the permissions and roles that let an application take over the tenant:\n\n- API permissions (Microsoft Graph): `Application.ReadWrite.All`, `AppRoleAssignment.ReadWrite.All`, `Directory.ReadWrite.All`, `Domain.ReadWrite.All`, `Policy.ReadWrite.PermissionGrant`, `PrivilegedAccess.ReadWrite.AzureADGroup`, `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup`, `PrivilegedEligibilitySchedule.ReadWrite.AzureADGroup`, `RoleAssignmentSchedule.ReadWrite.Directory`, `RoleEligibilitySchedule.ReadWrite.Directory`, `RoleManagement.ReadWrite.Directory`, `UserAuthenticationMethod.ReadWrite.All`\n- Entra ID roles: Global Administrator, Privileged Role Administrator, Privileged Authentication Administrator, Application Administrator, Cloud Application Administrator, Hybrid Identity Administrator\n\nTo use different lists in a tenant, set the tenant settings `CriticalAppAccess.ApiPermissions` and `CriticalAppAccess.EntraRoles` in the runbook customization, as a comma separated text or as a JSON array. They then prefill the fields in the dialog and can still be changed per run or schedule:\n\n```json\n{\n    \"Settings\": {\n        \"CriticalAppAccess\": {\n            \"ApiPermissions\": \"RoleManagement.ReadWrite.Directory, AppRoleAssignment.ReadWrite.All, Application.ReadWrite.All\",\n            \"EntraRoles\": [ \"Global Administrator\", \"Privileged Role Administrator\" ]\n        }\n    }\n}\n```\n\nTo change the lists for this runbook only, put the same `Settings` block into the runbook's own entry under `Runbooks`, keyed `rjgit-org_applications_list-inactive-applications_scheduled`; it takes precedence over the global `Settings`. See the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization) for where to add these blocks.\n\nA schedule keeps the lists that were in the dialog when it was saved. After changing the settings, open and save existing schedules again to use the new lists. Schedules saved without a tenant setting and without a change in the fields use the default lists of the current runbook version.\n\n### Owners\n\nOnly enabled users count as owners:\n\n- Own applications count the owners of the app registration and of the enterprise application.\n- Third-party and Microsoft applications count the owners of the enterprise application. Microsoft applications usually have none, so they all appear with **Only apps without owner** when Microsoft apps are included.\n- Disabled users and applications (service principals) set as owner do not count. The report still names them, marked with `(disabled)` or `(app)`.\n- Deleted users are no longer returned as owners and therefore do not count either.\n\nWhen the owners of an application cannot be read, the application shows the owner state `Unknown` and is never treated as an application without owner. The run output and the summary table name the number of such applications.\n\n### Usage data\n\nThe last sign-in comes from the Microsoft Entra **service principal sign-in activity** report. It keeps the last activity per application - delegated and app-only, as client and as resource - independent of the retention period of the sign-in logs, so a threshold of 180 days is as reliable as one of 7 days. The report needs a **Microsoft Entra ID P1 or P2** license. Without it the runbook stops, unless **Days without sign-in** is `0`; it then lists the applications by the other filters and shows no usage data.\n\n## Scheduling\n\nTypical schedules:\n\n- **Monthly review of critical applications** - *Only apps with critical permissions or roles*, 90 days, *Inactive or without owner*\n- **Overview of all critical applications** - *Only apps with critical permissions or roles*, 0 days, *Ignore owner*: every critical application with its last sign-in and its owners\n- **General clean-up list** - *Any permissions*, 90 days, *Ignore owner*\n\nAzure Automation links a schedule only once to the same runbook. For a second run with the same frequency, for example a second monthly run with other filters, create another schedule in the RealmJoin portal first (Runbook Logs, tab **Schedules**).\n\n## Report delivery\n\nReport files are only generated when a delivery method is selected via the **Report delivery** option (email and/or download link). With *Output Data only* selected, the results are read directly in the Output Data tab of the RealmJoin portal: a summary table plus one table per result list (*Inactive applications*, *No sign-in recorded*, *Active without owner*, or *Applications* when the usage check is off), each of which can also be exported to Excel. Email delivery and download link generation are independent and can be combined.\n\nFor the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).\n\nWhen no application matches the filters, no file is created. If email delivery is selected, the email is still sent, without attachments, and states that no application matches.\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as **Report delivery**; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.\n\nThis runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.\n\nSee the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.\n\n### Email branding\n\nThe report email honors the optional `RJReport.Branding.*` tenant settings:\n\n- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each\n- **Footer link** - target of the footer image\n- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`\n\nWhen these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.\n\nSetup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).\n\n## Notes and limitations\n\n- The runbook replaces **List Inactive Enterprise Applications**. Schedules, customizations and runbook permissions of that runbook do not carry over; create them again for this runbook.\n- Owners are read only for the applications the other filters leave in the report, in Graph batch requests, so large tenants with many applications are handled without one request per application. With *Inactive or without owner* every application in scope is checked for owners, which takes longer in large tenants.\n- Microsoft applications are recognized by the tenant they are registered in. A Microsoft application registered in another Microsoft tenant is shown as third-party.\n",
+    "DocsContentEncoded": "IyMgSG93IGl0IHdvcmtzCgpUaGUgcnVuYm9vayBldmFsdWF0ZXMgdGhlIHNlcnZpY2UgcHJpbmNpcGFscyAoZW50ZXJwcmlzZSBhcHBsaWNhdGlvbnMpIG9mIHRoZSB0ZW5hbnQsIGJlY2F1c2UgdGhleSBob2xkIHRoZSBncmFudGVkIHBlcm1pc3Npb25zIGFuZCB0aGUgc2lnbi1pbiBhY3Rpdml0eSBvZiBhbiBhcHBsaWNhdGlvbi4gTWFuYWdlZCBpZGVudGl0aWVzIGFyZSBub3QgaW5jbHVkZWQuIEFuIGFwcCByZWdpc3RyYXRpb24gb2YgdGhpcyB0ZW5hbnQgdGhhdCBoYXMgbm8gc2VydmljZSBwcmluY2lwYWwgaGVyZSBjYW5ub3Qgc2lnbiBpbiBvciBob2xkIGdyYW50ZWQgcGVybWlzc2lvbnMgaW4gdGhpcyB0ZW5hbnQgYW5kIGlzIG5vdCBsaXN0ZWQuCgpFdmVyeSBhcHBsaWNhdGlvbiBnZXRzIGFuIG9yaWdpbjoKCi0gKipPd24qKiAtIHJlZ2lzdGVyZWQgaW4gdGhpcyB0ZW5hbnQKLSAqKk1pY3Jvc29mdCoqIC0gcmVnaXN0ZXJlZCBpbiBvbmUgb2YgTWljcm9zb2Z0J3Mgb3duIHRlbmFudHMKLSAqKlRoaXJkLXBhcnR5KiogLSByZWdpc3RlcmVkIGluIGFueSBvdGhlciBvcmdhbml6YXRpb24KClRoZSBmaWx0ZXJzIGFyZSBhcHBsaWVkIGluIHRoZSBvcmRlciBvZiB0aGUgZGlhbG9nIGFuZCBjb21iaW5lZCwgc28gYW4gYXBwbGljYXRpb24gaXMgb25seSBsaXN0ZWQgd2hlbiBpdCBwYXNzZXMgYWxsIG9mIHRoZW06CgoxLiAqKkFwcGxpY2F0aW9ucyB0byBjaGVjayoqIC0gb3duIGFwcHMgb25seSwgb3duIGFuZCB0aGlyZC1wYXJ0eSBhcHBzLCBvciBhbGwgYXBwcyBpbmNsdWRpbmcgTWljcm9zb2Z0CjIuICoqUGVybWlzc2lvbnMgYW5kIHJvbGVzKiogLSBvcHRpb25hbGx5IG9ubHkgYXBwbGljYXRpb25zIHRoYXQgaG9sZCBhdCBsZWFzdCBvbmUgY3JpdGljYWwgQVBJIHBlcm1pc3Npb24gb3IgRW50cmEgSUQgcm9sZQozLiAqKkRheXMgd2l0aG91dCBzaWduLWluKiogLSBhcHBsaWNhdGlvbnMgd2l0aG91dCBhIHNpZ24taW4gZm9yIGF0IGxlYXN0IHRoaXMgbWFueSBkYXlzLCBpbmNsdWRpbmcgYXBwbGljYXRpb25zIHRoYXQgd2VyZSBuZXZlciB1c2VkOyBgMGAgdHVybnMgdGhlIHVzYWdlIGNoZWNrIG9mZgo0LiAqKk93bmVyIGZpbHRlcioqIC0gaWdub3JlIHRoZSBvd25lciwgbGlzdCBvbmx5IGFwcGxpY2F0aW9ucyB3aXRob3V0IGFuIG93bmVyLCBvciBsaXN0IGFwcGxpY2F0aW9ucyB0aGF0IGFyZSBpbmFjdGl2ZSBvciB3aXRob3V0IGFuIG93bmVyCgpUaGUgcnVuYm9vayBvbmx5IHJlYWRzIGRhdGEuIEl0IGRvZXMgbm90IGNoYW5nZSBvciByZW1vdmUgYW55IGFwcGxpY2F0aW9uLgoKIyMjIENyaXRpY2FsIHBlcm1pc3Npb25zIGFuZCByb2xlcwoKV2l0aCAqKk9ubHkgYXBwcyB3aXRoIGNyaXRpY2FsIHBlcm1pc3Npb25zIG9yIHJvbGVzKiosIHR3byBsaXN0cyBkZWNpZGUgd2hpY2ggYXBwbGljYXRpb25zIGFyZSBjaGVja2VkOgoKLSAqKkNyaXRpY2FsIEFQSSBwZXJtaXNzaW9ucyoqIC0gZ3JhbnRlZCBhcHBsaWNhdGlvbiBwZXJtaXNzaW9ucyAoYXBwIHJvbGVzKS4gQSBuYW1lIHdpdGhvdXQgYW4gQVBJIHJlZmVycyB0byBNaWNyb3NvZnQgR3JhcGgsIGZvciBleGFtcGxlIGBSb2xlTWFuYWdlbWVudC5SZWFkV3JpdGUuRGlyZWN0b3J5YC4gRm9yIG90aGVyIEFQSXMgd3JpdGUgdGhlIEFQSSBuYW1lLCBhIHNsYXNoIGFuZCB0aGUgcGVybWlzc2lvbiwgZm9yIGV4YW1wbGUgYE9mZmljZSAzNjUgRXhjaGFuZ2UgT25saW5lL2Z1bGxfYWNjZXNzX2FzX2FwcGAuIERlbGVnYXRlZCBwZXJtaXNzaW9ucyBhcmUgbm90IGNoZWNrZWQuCi0gKipDcml0aWNhbCBFbnRyYSBJRCByb2xlcyoqIC0gRW50cmEgSUQgcm9sZXMgYXNzaWduZWQgZGlyZWN0bHkgdG8gdGhlIGFwcGxpY2F0aW9uIGZvciB0aGUgd2hvbGUgdGVuYW50LCBieSBkaXNwbGF5IG5hbWUgb3IgdGVtcGxhdGUgSUQuIEFzc2lnbm1lbnRzIHNjb3BlZCB0byBhIHNpbmdsZSBhcHBsaWNhdGlvbiBvciBhbiBhZG1pbmlzdHJhdGl2ZSB1bml0IGRvIG5vdCBjb3VudC4KClNlcGFyYXRlIHRoZSBlbnRyaWVzIHdpdGggY29tbWFzLiBFbnRlciBgbm9uZWAgdG8gc2tpcCBvbmUga2luZCBvZiBjaGVjazsgYW4gZW1wdHkgZmllbGQgZmFsbHMgYmFjayB0byB0aGUgZGVmYXVsdCBsaXN0LiBFbnRyaWVzIHRoYXQgZG8gbm90IGV4aXN0IGluIHRoZSB0ZW5hbnQgYXJlIHNraXBwZWQgYW5kIG5hbWVkIGluIHRoZSBydW4gb3V0cHV0IGFuZCBpbiB0aGUgc3VtbWFyeSB0YWJsZS4KClRoZSBkZWZhdWx0IGxpc3RzIGNvdmVyIHRoZSBwZXJtaXNzaW9ucyBhbmQgcm9sZXMgdGhhdCBsZXQgYW4gYXBwbGljYXRpb24gdGFrZSBvdmVyIHRoZSB0ZW5hbnQ6CgotIEFQSSBwZXJtaXNzaW9ucyAoTWljcm9zb2Z0IEdyYXBoKTogYEFwcGxpY2F0aW9uLlJlYWRXcml0ZS5BbGxgLCBgQXBwUm9sZUFzc2lnbm1lbnQuUmVhZFdyaXRlLkFsbGAsIGBEaXJlY3RvcnkuUmVhZFdyaXRlLkFsbGAsIGBEb21haW4uUmVhZFdyaXRlLkFsbGAsIGBQb2xpY3kuUmVhZFdyaXRlLlBlcm1pc3Npb25HcmFudGAsIGBQcml2aWxlZ2VkQWNjZXNzLlJlYWRXcml0ZS5BenVyZUFER3JvdXBgLCBgUHJpdmlsZWdlZEFzc2lnbm1lbnRTY2hlZHVsZS5SZWFkV3JpdGUuQXp1cmVBREdyb3VwYCwgYFByaXZpbGVnZWRFbGlnaWJpbGl0eVNjaGVkdWxlLlJlYWRXcml0ZS5BenVyZUFER3JvdXBgLCBgUm9sZUFzc2lnbm1lbnRTY2hlZHVsZS5SZWFkV3JpdGUuRGlyZWN0b3J5YCwgYFJvbGVFbGlnaWJpbGl0eVNjaGVkdWxlLlJlYWRXcml0ZS5EaXJlY3RvcnlgLCBgUm9sZU1hbmFnZW1lbnQuUmVhZFdyaXRlLkRpcmVjdG9yeWAsIGBVc2VyQXV0aGVudGljYXRpb25NZXRob2QuUmVhZFdyaXRlLkFsbGAKLSBFbnRyYSBJRCByb2xlczogR2xvYmFsIEFkbWluaXN0cmF0b3IsIFByaXZpbGVnZWQgUm9sZSBBZG1pbmlzdHJhdG9yLCBQcml2aWxlZ2VkIEF1dGhlbnRpY2F0aW9uIEFkbWluaXN0cmF0b3IsIEFwcGxpY2F0aW9uIEFkbWluaXN0cmF0b3IsIENsb3VkIEFwcGxpY2F0aW9uIEFkbWluaXN0cmF0b3IsIEh5YnJpZCBJZGVudGl0eSBBZG1pbmlzdHJhdG9yCgpUbyB1c2UgZGlmZmVyZW50IGxpc3RzIGluIGEgdGVuYW50LCBzZXQgdGhlIHRlbmFudCBzZXR0aW5ncyBgQ3JpdGljYWxBcHBBY2Nlc3MuQXBpUGVybWlzc2lvbnNgIGFuZCBgQ3JpdGljYWxBcHBBY2Nlc3MuRW50cmFSb2xlc2AgaW4gdGhlIHJ1bmJvb2sgY3VzdG9taXphdGlvbiwgYXMgYSBjb21tYSBzZXBhcmF0ZWQgdGV4dCBvciBhcyBhIEpTT04gYXJyYXkuIFRoZXkgdGhlbiBwcmVmaWxsIHRoZSBmaWVsZHMgaW4gdGhlIGRpYWxvZyBhbmQgY2FuIHN0aWxsIGJlIGNoYW5nZWQgcGVyIHJ1biBvciBzY2hlZHVsZToKCmBgYGpzb24KewogICAgIlNldHRpbmdzIjogewogICAgICAgICJDcml0aWNhbEFwcEFjY2VzcyI6IHsKICAgICAgICAgICAgIkFwaVBlcm1pc3Npb25zIjogIlJvbGVNYW5hZ2VtZW50LlJlYWRXcml0ZS5EaXJlY3RvcnksIEFwcFJvbGVBc3NpZ25tZW50LlJlYWRXcml0ZS5BbGwsIEFwcGxpY2F0aW9uLlJlYWRXcml0ZS5BbGwiLAogICAgICAgICAgICAiRW50cmFSb2xlcyI6IFsgIkdsb2JhbCBBZG1pbmlzdHJhdG9yIiwgIlByaXZpbGVnZWQgUm9sZSBBZG1pbmlzdHJhdG9yIiBdCiAgICAgICAgfQogICAgfQp9CmBgYAoKVG8gY2hhbmdlIHRoZSBsaXN0cyBmb3IgdGhpcyBydW5ib29rIG9ubHksIHB1dCB0aGUgc2FtZSBgU2V0dGluZ3NgIGJsb2NrIGludG8gdGhlIHJ1bmJvb2sncyBvd24gZW50cnkgdW5kZXIgYFJ1bmJvb2tzYCwga2V5ZWQgYHJqZ2l0LW9yZ19hcHBsaWNhdGlvbnNfbGlzdC1pbmFjdGl2ZS1hcHBsaWNhdGlvbnNfc2NoZWR1bGVkYDsgaXQgdGFrZXMgcHJlY2VkZW5jZSBvdmVyIHRoZSBnbG9iYWwgYFNldHRpbmdzYC4gU2VlIHRoZSBbUnVuYm9vayBDdXN0b21pemF0aW9uIEd1aWRlXShodHRwczovL2RvY3MucmVhbG1qb2luLmNvbS9hdXRvbWF0aW9uL3J1bmJvb2tzL3J1bmJvb2stY3VzdG9taXphdGlvbikgZm9yIHdoZXJlIHRvIGFkZCB0aGVzZSBibG9ja3MuCgpBIHNjaGVkdWxlIGtlZXBzIHRoZSBsaXN0cyB0aGF0IHdlcmUgaW4gdGhlIGRpYWxvZyB3aGVuIGl0IHdhcyBzYXZlZC4gQWZ0ZXIgY2hhbmdpbmcgdGhlIHNldHRpbmdzLCBvcGVuIGFuZCBzYXZlIGV4aXN0aW5nIHNjaGVkdWxlcyBhZ2FpbiB0byB1c2UgdGhlIG5ldyBsaXN0cy4gU2NoZWR1bGVzIHNhdmVkIHdpdGhvdXQgYSB0ZW5hbnQgc2V0dGluZyBhbmQgd2l0aG91dCBhIGNoYW5nZSBpbiB0aGUgZmllbGRzIHVzZSB0aGUgZGVmYXVsdCBsaXN0cyBvZiB0aGUgY3VycmVudCBydW5ib29rIHZlcnNpb24uCgojIyMgT3duZXJzCgpPbmx5IGVuYWJsZWQgdXNlcnMgY291bnQgYXMgb3duZXJzOgoKLSBPd24gYXBwbGljYXRpb25zIGNvdW50IHRoZSBvd25lcnMgb2YgdGhlIGFwcCByZWdpc3RyYXRpb24gYW5kIG9mIHRoZSBlbnRlcnByaXNlIGFwcGxpY2F0aW9uLgotIFRoaXJkLXBhcnR5IGFuZCBNaWNyb3NvZnQgYXBwbGljYXRpb25zIGNvdW50IHRoZSBvd25lcnMgb2YgdGhlIGVudGVycHJpc2UgYXBwbGljYXRpb24uIE1pY3Jvc29mdCBhcHBsaWNhdGlvbnMgdXN1YWxseSBoYXZlIG5vbmUsIHNvIHRoZXkgYWxsIGFwcGVhciB3aXRoICoqT25seSBhcHBzIHdpdGhvdXQgb3duZXIqKiB3aGVuIE1pY3Jvc29mdCBhcHBzIGFyZSBpbmNsdWRlZC4KLSBEaXNhYmxlZCB1c2VycyBhbmQgYXBwbGljYXRpb25zIChzZXJ2aWNlIHByaW5jaXBhbHMpIHNldCBhcyBvd25lciBkbyBub3QgY291bnQuIFRoZSByZXBvcnQgc3RpbGwgbmFtZXMgdGhlbSwgbWFya2VkIHdpdGggYChkaXNhYmxlZClgIG9yIGAoYXBwKWAuCi0gRGVsZXRlZCB1c2VycyBhcmUgbm8gbG9uZ2VyIHJldHVybmVkIGFzIG93bmVycyBhbmQgdGhlcmVmb3JlIGRvIG5vdCBjb3VudCBlaXRoZXIuCgpXaGVuIHRoZSBvd25lcnMgb2YgYW4gYXBwbGljYXRpb24gY2Fubm90IGJlIHJlYWQsIHRoZSBhcHBsaWNhdGlvbiBzaG93cyB0aGUgb3duZXIgc3RhdGUgYFVua25vd25gIGFuZCBpcyBuZXZlciB0cmVhdGVkIGFzIGFuIGFwcGxpY2F0aW9uIHdpdGhvdXQgb3duZXIuIFRoZSBydW4gb3V0cHV0IGFuZCB0aGUgc3VtbWFyeSB0YWJsZSBuYW1lIHRoZSBudW1iZXIgb2Ygc3VjaCBhcHBsaWNhdGlvbnMuCgojIyMgVXNhZ2UgZGF0YQoKVGhlIGxhc3Qgc2lnbi1pbiBjb21lcyBmcm9tIHRoZSBNaWNyb3NvZnQgRW50cmEgKipzZXJ2aWNlIHByaW5jaXBhbCBzaWduLWluIGFjdGl2aXR5KiogcmVwb3J0LiBJdCBrZWVwcyB0aGUgbGFzdCBhY3Rpdml0eSBwZXIgYXBwbGljYXRpb24gLSBkZWxlZ2F0ZWQgYW5kIGFwcC1vbmx5LCBhcyBjbGllbnQgYW5kIGFzIHJlc291cmNlIC0gaW5kZXBlbmRlbnQgb2YgdGhlIHJldGVudGlvbiBwZXJpb2Qgb2YgdGhlIHNpZ24taW4gbG9ncywgc28gYSB0aHJlc2hvbGQgb2YgMTgwIGRheXMgaXMgYXMgcmVsaWFibGUgYXMgb25lIG9mIDcgZGF5cy4gVGhlIHJlcG9ydCBuZWVkcyBhICoqTWljcm9zb2Z0IEVudHJhIElEIFAxIG9yIFAyKiogbGljZW5zZS4gV2l0aG91dCBpdCB0aGUgcnVuYm9vayBzdG9wcywgdW5sZXNzICoqRGF5cyB3aXRob3V0IHNpZ24taW4qKiBpcyBgMGA7IGl0IHRoZW4gbGlzdHMgdGhlIGFwcGxpY2F0aW9ucyBieSB0aGUgb3RoZXIgZmlsdGVycyBhbmQgc2hvd3Mgbm8gdXNhZ2UgZGF0YS4KCiMjIFNjaGVkdWxpbmcKClR5cGljYWwgc2NoZWR1bGVzOgoKLSAqKk1vbnRobHkgcmV2aWV3IG9mIGNyaXRpY2FsIGFwcGxpY2F0aW9ucyoqIC0gKk9ubHkgYXBwcyB3aXRoIGNyaXRpY2FsIHBlcm1pc3Npb25zIG9yIHJvbGVzKiwgOTAgZGF5cywgKkluYWN0aXZlIG9yIHdpdGhvdXQgb3duZXIqCi0gKipPdmVydmlldyBvZiBhbGwgY3JpdGljYWwgYXBwbGljYXRpb25zKiogLSAqT25seSBhcHBzIHdpdGggY3JpdGljYWwgcGVybWlzc2lvbnMgb3Igcm9sZXMqLCAwIGRheXMsICpJZ25vcmUgb3duZXIqOiBldmVyeSBjcml0aWNhbCBhcHBsaWNhdGlvbiB3aXRoIGl0cyBsYXN0IHNpZ24taW4gYW5kIGl0cyBvd25lcnMKLSAqKkdlbmVyYWwgY2xlYW4tdXAgbGlzdCoqIC0gKkFueSBwZXJtaXNzaW9ucyosIDkwIGRheXMsICpJZ25vcmUgb3duZXIqCgpBenVyZSBBdXRvbWF0aW9uIGxpbmtzIGEgc2NoZWR1bGUgb25seSBvbmNlIHRvIHRoZSBzYW1lIHJ1bmJvb2suIEZvciBhIHNlY29uZCBydW4gd2l0aCB0aGUgc2FtZSBmcmVxdWVuY3ksIGZvciBleGFtcGxlIGEgc2Vjb25kIG1vbnRobHkgcnVuIHdpdGggb3RoZXIgZmlsdGVycywgY3JlYXRlIGFub3RoZXIgc2NoZWR1bGUgaW4gdGhlIFJlYWxtSm9pbiBwb3J0YWwgZmlyc3QgKFJ1bmJvb2sgTG9ncywgdGFiICoqU2NoZWR1bGVzKiopLgoKIyMgUmVwb3J0IGRlbGl2ZXJ5CgpSZXBvcnQgZmlsZXMgYXJlIG9ubHkgZ2VuZXJhdGVkIHdoZW4gYSBkZWxpdmVyeSBtZXRob2QgaXMgc2VsZWN0ZWQgdmlhIHRoZSAqKlJlcG9ydCBkZWxpdmVyeSoqIG9wdGlvbiAoZW1haWwgYW5kL29yIGRvd25sb2FkIGxpbmspLiBXaXRoICpPdXRwdXQgRGF0YSBvbmx5KiBzZWxlY3RlZCwgdGhlIHJlc3VsdHMgYXJlIHJlYWQgZGlyZWN0bHkgaW4gdGhlIE91dHB1dCBEYXRhIHRhYiBvZiB0aGUgUmVhbG1Kb2luIHBvcnRhbDogYSBzdW1tYXJ5IHRhYmxlIHBsdXMgb25lIHRhYmxlIHBlciByZXN1bHQgbGlzdCAoKkluYWN0aXZlIGFwcGxpY2F0aW9ucyosICpObyBzaWduLWluIHJlY29yZGVkKiwgKkFjdGl2ZSB3aXRob3V0IG93bmVyKiwgb3IgKkFwcGxpY2F0aW9ucyogd2hlbiB0aGUgdXNhZ2UgY2hlY2sgaXMgb2ZmKSwgZWFjaCBvZiB3aGljaCBjYW4gYWxzbyBiZSBleHBvcnRlZCB0byBFeGNlbC4gRW1haWwgZGVsaXZlcnkgYW5kIGRvd25sb2FkIGxpbmsgZ2VuZXJhdGlvbiBhcmUgaW5kZXBlbmRlbnQgYW5kIGNhbiBiZSBjb21iaW5lZC4KCkZvciB0aGUgZG93bmxvYWQgbGluaywgdGhlIHJlcG9ydCBmaWxlcyBhcmUgdXBsb2FkZWQgdG8gdGhlIEF6dXJlIHN0b3JhZ2UgYWNjb3VudCBjb25maWd1cmVkIGluIHRoZSBgUkpSZXBvcnQuU3RvcmFnZUFjY291bnQuKmAgdGVuYW50IHNldHRpbmdzLCBhbmQgdGltZS1saW1pdGVkIFNBUyBkb3dubG9hZCBsaW5rcyBhcmUgcmV0dXJuZWQuIFRoZSBzdG9yYWdlIHVwbG9hZCBhdXRoZW50aWNhdGVzIHdpdGggdGhlIEF1dG9tYXRpb24gYWNjb3VudCdzIG1hbmFnZWQgaWRlbnRpdHk7IHRoYXQgaWRlbnRpdHkgbmVlZHMgdGhlICoqUmVhZGVyIGFuZCBEYXRhIEFjY2VzcyoqIFJCQUMgcm9sZSBvbiB0aGUgdGFyZ2V0IHN0b3JhZ2UgYWNjb3VudCAodGhpcyBpcyBhbiBBenVyZSBSQkFDIGFzc2lnbm1lbnQsIG5vdCBhIEdyYXBoIGFwcGxpY2F0aW9uIHBlcm1pc3Npb24pLgoKV2hlbiBubyBhcHBsaWNhdGlvbiBtYXRjaGVzIHRoZSBmaWx0ZXJzLCBubyBmaWxlIGlzIGNyZWF0ZWQuIElmIGVtYWlsIGRlbGl2ZXJ5IGlzIHNlbGVjdGVkLCB0aGUgZW1haWwgaXMgc3RpbGwgc2VudCwgd2l0aG91dCBhdHRhY2htZW50cywgYW5kIHN0YXRlcyB0aGF0IG5vIGFwcGxpY2F0aW9uIG1hdGNoZXMuCgojIyBTZXR1cCByZWdhcmRpbmcgZW1haWwgc2VuZGluZwoKU2VuZGluZyBhbiBlbWFpbCByZXBvcnQgaXMgb3B0aW9uYWwgYW5kIG9ubHkgaGFwcGVucyB3aGVuICpBbHNvIGVtYWlsIHRoZSByZXBvcnQqIG9yICpBbHNvIGVtYWlsICYgZG93bmxvYWQgbGluayogaXMgc2VsZWN0ZWQgYXMgKipSZXBvcnQgZGVsaXZlcnkqKjsgYSByZWNpcGllbnQgaXMgdGhlbiByZXF1aXJlZC4gVGhlIHNlbmRlciBhZGRyZXNzIGlzIHRha2VuIGZyb20gdGhlIGBSSlJlcG9ydC5FbWFpbFNlbmRlcmAgdGVuYW50IHNldHRpbmcuCgpUaGlzIHJ1bmJvb2sgc2VuZHMgZW1haWxzIHVzaW5nIHRoZSBNaWNyb3NvZnQgR3JhcGggQVBJLiBUbyBzZW5kIGVtYWlscyB2aWEgR3JhcGggQVBJLCB5b3UgbmVlZCB0byBjb25maWd1cmUgYW4gZXhpc3RpbmcgZW1haWwgYWRkcmVzcyBpbiB0aGUgcnVuYm9vayBjdXN0b21pemF0aW9uLgoKU2VlIHRoZSBbUmVhbG1Kb2luIFJlcG9ydCBTZXR0aW5ncyBkb2N1bWVudGF0aW9uXShodHRwczovL2RvY3MucmVhbG1qb2luLmNvbS9hdXRvbWF0aW9uL3J1bmJvb2tzL3J1bmJvb2stcmVwb3J0LXNldHRpbmdzKSBmb3IgZGV0YWlscyBvbiBhbGwgYXZhaWxhYmxlIHNldHRpbmdzLgoKIyMjIEVtYWlsIGJyYW5kaW5nCgpUaGUgcmVwb3J0IGVtYWlsIGhvbm9ycyB0aGUgb3B0aW9uYWwgYFJKUmVwb3J0LkJyYW5kaW5nLipgIHRlbmFudCBzZXR0aW5nczoKCi0gKipIZWFkZXIgYW5kIGZvb3RlciBpbWFnZSoqIC0gcHVibGljIEhUVFBTIFVSTHMsIFBORy9KUEVHL0dJRiwgbWF4LiAyMDAgS0IgZWFjaAotICoqRm9vdGVyIGxpbmsqKiAtIHRhcmdldCBvZiB0aGUgZm9vdGVyIGltYWdlCi0gKipBY2NlbnQgYW5kIHRleHQgY29sb3IqKiAtIDYtZGlnaXQgaGV4IHZhbHVlcywgZS5nLiBgIzAwNTJjY2AKCldoZW4gdGhlc2Ugc2V0dGluZ3MgYXJlIG5vdCBjb25maWd1cmVkLCB0aGUgZGVmYXVsdCBSZWFsbUpvaW4gZ3JhcGhpY3MgYW5kIGNvbG9ycyBhcmUgdXNlZC4gQW4gaW1hZ2UgdGhhdCBjYW5ub3QgYmUgZG93bmxvYWRlZCBvciB2YWxpZGF0ZWQsIG9yIGFuIGludmFsaWQgY29sb3IgdmFsdWUsIG5ldmVyIHByZXZlbnRzIHRoZSByZXBvcnQgZW1haWwgLSB0aGUgY29ycmVzcG9uZGluZyBkZWZhdWx0IGlzIHVzZWQgaW5zdGVhZC4KClNldHVwIGluc3RydWN0aW9ucyBhbmQgaW1hZ2UgcmVxdWlyZW1lbnRzOiBbRW1haWwgYnJhbmRpbmddKGh0dHBzOi8vZG9jcy5yZWFsbWpvaW4uY29tL2F1dG9tYXRpb24vcnVuYm9va3MvcnVuYm9vay1yZXBvcnQtc2V0dGluZ3MjZW1haWwtYnJhbmRpbmctb3B0aW9uYWwpLgoKIyMgTm90ZXMgYW5kIGxpbWl0YXRpb25zCgotIFRoZSBydW5ib29rIHJlcGxhY2VzICoqTGlzdCBJbmFjdGl2ZSBFbnRlcnByaXNlIEFwcGxpY2F0aW9ucyoqLiBTY2hlZHVsZXMsIGN1c3RvbWl6YXRpb25zIGFuZCBydW5ib29rIHBlcm1pc3Npb25zIG9mIHRoYXQgcnVuYm9vayBkbyBub3QgY2Fycnkgb3ZlcjsgY3JlYXRlIHRoZW0gYWdhaW4gZm9yIHRoaXMgcnVuYm9vay4KLSBPd25lcnMgYXJlIHJlYWQgb25seSBmb3IgdGhlIGFwcGxpY2F0aW9ucyB0aGUgb3RoZXIgZmlsdGVycyBsZWF2ZSBpbiB0aGUgcmVwb3J0LCBpbiBHcmFwaCBiYXRjaCByZXF1ZXN0cywgc28gbGFyZ2UgdGVuYW50cyB3aXRoIG1hbnkgYXBwbGljYXRpb25zIGFyZSBoYW5kbGVkIHdpdGhvdXQgb25lIHJlcXVlc3QgcGVyIGFwcGxpY2F0aW9uLiBXaXRoICpJbmFjdGl2ZSBvciB3aXRob3V0IG93bmVyKiBldmVyeSBhcHBsaWNhdGlvbiBpbiBzY29wZSBpcyBjaGVja2VkIGZvciBvd25lcnMsIHdoaWNoIHRha2VzIGxvbmdlciBpbiBsYXJnZSB0ZW5hbnRzLgotIE1pY3Jvc29mdCBhcHBsaWNhdGlvbnMgYXJlIHJlY29nbml6ZWQgYnkgdGhlIHRlbmFudCB0aGV5IGFyZSByZWdpc3RlcmVkIGluLiBBIE1pY3Jvc29mdCBhcHBsaWNhdGlvbiByZWdpc3RlcmVkIGluIGFub3RoZXIgTWljcm9zb2Z0IHRlbmFudCBpcyBzaG93biBhcyB0aGlyZC1wYXJ0eS4K",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"AuditLog.Read.All\",\n                    \"Reason\": \"Reads the service principal sign-in activity report for the last sign-in date of each application\"\n                },\n                {\n                    \"Value\": \"Directory.Read.All\",\n                    \"Reason\": \"Lists the applications, their owners, their granted API permissions and the Entra ID role assignments\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjRbReportEmail when email delivery is selected\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Reads the tenant display name for the report email\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "AuditLog.Read.All",
+            "Directory.Read.All",
+            "Mail.Send",
+            "Organization.Read.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)"
+      ]
+    }
+  },
+  {
     "RunbookDisplayName": "List Inactive Enterprise Applications",
     "RunbookDisplayPath": "Org \\ Applications \\ List Inactive Enterprise Applications",
     "RelativeRunbookPath": "org/applications/list-inactive-enterprise-applications.ps1",
     "RelativeRunbookPath_PathOnly": "org/applications",
     "PrimaryFolder": "Org",
     "SubFolder": "Applications",
-    "Synopsis": "List enterprise applications with no recent sign-ins",
-    "Description": "Finds enterprise applications that nobody has signed in to for a given number of days, plus those that were never used, so you can decide whether they are still needed. The check uses the service principal sign-in activity report, which keeps the last sign-in date of every application. Nothing is changed. Needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.",
+    "Synopsis": "Deprecated - use List Inactive Applications (Scheduled) instead",
+    "Description": "Replaced by List Inactive Applications (Scheduled), which also checks owners and critical permissions, and removed in a later release. Finds enterprise applications that nobody has signed in to for a given number of days, plus those that were never used. Nothing is changed. Needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.",
     "Notes": null,
     "Parameters": [
       {
@@ -6497,8 +6905,8 @@
         }
       }
     ],
-    "DocsContent": "## How the sign-in data is determined\n\nThe runbook evaluates the Microsoft Entra **service principal sign-in activity** report\n(`/beta/reports/servicePrincipalSignInActivities`). The report holds the date of the last sign-in per\nservice principal - across delegated and app-only flows, both as client and as resource - and is therefore\nnot limited to the retention period of the sign-in logs, which keep individual sign-in events for only\n7 days (Microsoft Entra ID Free) or 30 days (Microsoft Entra ID P1/P2). A threshold of 90 days can\ntherefore be evaluated as reliably as one of 7 days.\n\nEvery enterprise application (service principal) of the tenant is assigned to exactly one of two lists:\n\n- **Inactive applications** - the last sign-in is older than the configured number of days\n- **Applications without any sign-in record** - the report contains no sign-in for the application\n\nThe report is part of *Usage & insights* in Microsoft Entra ID and needs a **Microsoft Entra ID P1 or P2** license; without it the runbook stops with an error.\n\nThe runbook only reads data. It does not modify the listed applications.\n\n## Report delivery\n\nReport files are only generated when a delivery method is selected via the **Report delivery** option (email and/or download link). With *Output Data only* selected, the results are read directly in the Output Data tab of the RealmJoin portal: a summary table plus one table per list (*Inactive applications*, *No sign-in recorded*), each of which can also be exported to Excel. Email delivery and download link generation are independent and can be combined.\n\nFor the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).\n\nWhen no application is inactive and every application has a recorded sign-in, no file is created. If email delivery is selected, the email is still sent, without attachments, and states that no inactive applications were found.\n\nSchedules that were created before the **Report delivery** option existed keep sending their email: a stored recipient alone still enables the email for them. When such a schedule is opened for editing, the option shows *Output Data only*; select the delivery again before saving, otherwise the schedule stops sending the report.\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as **Report delivery**; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.\n\nThis runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.\n\nSee the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.\n\n### Email branding\n\nThe report email honors the optional `RJReport.Branding.*` tenant settings:\n\n- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each\n- **Footer link** - target of the footer image\n- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`\n\nWhen these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.\n\nSetup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).\n",
-    "DocsContentEncoded": "IyMgSG93IHRoZSBzaWduLWluIGRhdGEgaXMgZGV0ZXJtaW5lZAoKVGhlIHJ1bmJvb2sgZXZhbHVhdGVzIHRoZSBNaWNyb3NvZnQgRW50cmEgKipzZXJ2aWNlIHByaW5jaXBhbCBzaWduLWluIGFjdGl2aXR5KiogcmVwb3J0CihgL2JldGEvcmVwb3J0cy9zZXJ2aWNlUHJpbmNpcGFsU2lnbkluQWN0aXZpdGllc2ApLiBUaGUgcmVwb3J0IGhvbGRzIHRoZSBkYXRlIG9mIHRoZSBsYXN0IHNpZ24taW4gcGVyCnNlcnZpY2UgcHJpbmNpcGFsIC0gYWNyb3NzIGRlbGVnYXRlZCBhbmQgYXBwLW9ubHkgZmxvd3MsIGJvdGggYXMgY2xpZW50IGFuZCBhcyByZXNvdXJjZSAtIGFuZCBpcyB0aGVyZWZvcmUKbm90IGxpbWl0ZWQgdG8gdGhlIHJldGVudGlvbiBwZXJpb2Qgb2YgdGhlIHNpZ24taW4gbG9ncywgd2hpY2gga2VlcCBpbmRpdmlkdWFsIHNpZ24taW4gZXZlbnRzIGZvciBvbmx5CjcgZGF5cyAoTWljcm9zb2Z0IEVudHJhIElEIEZyZWUpIG9yIDMwIGRheXMgKE1pY3Jvc29mdCBFbnRyYSBJRCBQMS9QMikuIEEgdGhyZXNob2xkIG9mIDkwIGRheXMgY2FuCnRoZXJlZm9yZSBiZSBldmFsdWF0ZWQgYXMgcmVsaWFibHkgYXMgb25lIG9mIDcgZGF5cy4KCkV2ZXJ5IGVudGVycHJpc2UgYXBwbGljYXRpb24gKHNlcnZpY2UgcHJpbmNpcGFsKSBvZiB0aGUgdGVuYW50IGlzIGFzc2lnbmVkIHRvIGV4YWN0bHkgb25lIG9mIHR3byBsaXN0czoKCi0gKipJbmFjdGl2ZSBhcHBsaWNhdGlvbnMqKiAtIHRoZSBsYXN0IHNpZ24taW4gaXMgb2xkZXIgdGhhbiB0aGUgY29uZmlndXJlZCBudW1iZXIgb2YgZGF5cwotICoqQXBwbGljYXRpb25zIHdpdGhvdXQgYW55IHNpZ24taW4gcmVjb3JkKiogLSB0aGUgcmVwb3J0IGNvbnRhaW5zIG5vIHNpZ24taW4gZm9yIHRoZSBhcHBsaWNhdGlvbgoKVGhlIHJlcG9ydCBpcyBwYXJ0IG9mICpVc2FnZSAmIGluc2lnaHRzKiBpbiBNaWNyb3NvZnQgRW50cmEgSUQgYW5kIG5lZWRzIGEgKipNaWNyb3NvZnQgRW50cmEgSUQgUDEgb3IgUDIqKiBsaWNlbnNlOyB3aXRob3V0IGl0IHRoZSBydW5ib29rIHN0b3BzIHdpdGggYW4gZXJyb3IuCgpUaGUgcnVuYm9vayBvbmx5IHJlYWRzIGRhdGEuIEl0IGRvZXMgbm90IG1vZGlmeSB0aGUgbGlzdGVkIGFwcGxpY2F0aW9ucy4KCiMjIFJlcG9ydCBkZWxpdmVyeQoKUmVwb3J0IGZpbGVzIGFyZSBvbmx5IGdlbmVyYXRlZCB3aGVuIGEgZGVsaXZlcnkgbWV0aG9kIGlzIHNlbGVjdGVkIHZpYSB0aGUgKipSZXBvcnQgZGVsaXZlcnkqKiBvcHRpb24gKGVtYWlsIGFuZC9vciBkb3dubG9hZCBsaW5rKS4gV2l0aCAqT3V0cHV0IERhdGEgb25seSogc2VsZWN0ZWQsIHRoZSByZXN1bHRzIGFyZSByZWFkIGRpcmVjdGx5IGluIHRoZSBPdXRwdXQgRGF0YSB0YWIgb2YgdGhlIFJlYWxtSm9pbiBwb3J0YWw6IGEgc3VtbWFyeSB0YWJsZSBwbHVzIG9uZSB0YWJsZSBwZXIgbGlzdCAoKkluYWN0aXZlIGFwcGxpY2F0aW9ucyosICpObyBzaWduLWluIHJlY29yZGVkKiksIGVhY2ggb2Ygd2hpY2ggY2FuIGFsc28gYmUgZXhwb3J0ZWQgdG8gRXhjZWwuIEVtYWlsIGRlbGl2ZXJ5IGFuZCBkb3dubG9hZCBsaW5rIGdlbmVyYXRpb24gYXJlIGluZGVwZW5kZW50IGFuZCBjYW4gYmUgY29tYmluZWQuCgpGb3IgdGhlIGRvd25sb2FkIGxpbmssIHRoZSByZXBvcnQgZmlsZXMgYXJlIHVwbG9hZGVkIHRvIHRoZSBBenVyZSBzdG9yYWdlIGFjY291bnQgY29uZmlndXJlZCBpbiB0aGUgYFJKUmVwb3J0LlN0b3JhZ2VBY2NvdW50LipgIHRlbmFudCBzZXR0aW5ncywgYW5kIHRpbWUtbGltaXRlZCBTQVMgZG93bmxvYWQgbGlua3MgYXJlIHJldHVybmVkLiBUaGUgc3RvcmFnZSB1cGxvYWQgYXV0aGVudGljYXRlcyB3aXRoIHRoZSBBdXRvbWF0aW9uIGFjY291bnQncyBtYW5hZ2VkIGlkZW50aXR5OyB0aGF0IGlkZW50aXR5IG5lZWRzIHRoZSAqKlJlYWRlciBhbmQgRGF0YSBBY2Nlc3MqKiBSQkFDIHJvbGUgb24gdGhlIHRhcmdldCBzdG9yYWdlIGFjY291bnQgKHRoaXMgaXMgYW4gQXp1cmUgUkJBQyBhc3NpZ25tZW50LCBub3QgYSBHcmFwaCBhcHBsaWNhdGlvbiBwZXJtaXNzaW9uKS4KCldoZW4gbm8gYXBwbGljYXRpb24gaXMgaW5hY3RpdmUgYW5kIGV2ZXJ5IGFwcGxpY2F0aW9uIGhhcyBhIHJlY29yZGVkIHNpZ24taW4sIG5vIGZpbGUgaXMgY3JlYXRlZC4gSWYgZW1haWwgZGVsaXZlcnkgaXMgc2VsZWN0ZWQsIHRoZSBlbWFpbCBpcyBzdGlsbCBzZW50LCB3aXRob3V0IGF0dGFjaG1lbnRzLCBhbmQgc3RhdGVzIHRoYXQgbm8gaW5hY3RpdmUgYXBwbGljYXRpb25zIHdlcmUgZm91bmQuCgpTY2hlZHVsZXMgdGhhdCB3ZXJlIGNyZWF0ZWQgYmVmb3JlIHRoZSAqKlJlcG9ydCBkZWxpdmVyeSoqIG9wdGlvbiBleGlzdGVkIGtlZXAgc2VuZGluZyB0aGVpciBlbWFpbDogYSBzdG9yZWQgcmVjaXBpZW50IGFsb25lIHN0aWxsIGVuYWJsZXMgdGhlIGVtYWlsIGZvciB0aGVtLiBXaGVuIHN1Y2ggYSBzY2hlZHVsZSBpcyBvcGVuZWQgZm9yIGVkaXRpbmcsIHRoZSBvcHRpb24gc2hvd3MgKk91dHB1dCBEYXRhIG9ubHkqOyBzZWxlY3QgdGhlIGRlbGl2ZXJ5IGFnYWluIGJlZm9yZSBzYXZpbmcsIG90aGVyd2lzZSB0aGUgc2NoZWR1bGUgc3RvcHMgc2VuZGluZyB0aGUgcmVwb3J0LgoKIyMgU2V0dXAgcmVnYXJkaW5nIGVtYWlsIHNlbmRpbmcKClNlbmRpbmcgYW4gZW1haWwgcmVwb3J0IGlzIG9wdGlvbmFsIGFuZCBvbmx5IGhhcHBlbnMgd2hlbiAqQWxzbyBlbWFpbCB0aGUgcmVwb3J0KiBvciAqQWxzbyBlbWFpbCAmIGRvd25sb2FkIGxpbmsqIGlzIHNlbGVjdGVkIGFzICoqUmVwb3J0IGRlbGl2ZXJ5Kio7IGEgcmVjaXBpZW50IGlzIHRoZW4gcmVxdWlyZWQuIFRoZSBzZW5kZXIgYWRkcmVzcyBpcyB0YWtlbiBmcm9tIHRoZSBgUkpSZXBvcnQuRW1haWxTZW5kZXJgIHRlbmFudCBzZXR0aW5nLgoKVGhpcyBydW5ib29rIHNlbmRzIGVtYWlscyB1c2luZyB0aGUgTWljcm9zb2Z0IEdyYXBoIEFQSS4gVG8gc2VuZCBlbWFpbHMgdmlhIEdyYXBoIEFQSSwgeW91IG5lZWQgdG8gY29uZmlndXJlIGFuIGV4aXN0aW5nIGVtYWlsIGFkZHJlc3MgaW4gdGhlIHJ1bmJvb2sgY3VzdG9taXphdGlvbi4KClNlZSB0aGUgW1JlYWxtSm9pbiBSZXBvcnQgU2V0dGluZ3MgZG9jdW1lbnRhdGlvbl0oaHR0cHM6Ly9kb2NzLnJlYWxtam9pbi5jb20vYXV0b21hdGlvbi9ydW5ib29rcy9ydW5ib29rLXJlcG9ydC1zZXR0aW5ncykgZm9yIGRldGFpbHMgb24gYWxsIGF2YWlsYWJsZSBzZXR0aW5ncy4KCiMjIyBFbWFpbCBicmFuZGluZwoKVGhlIHJlcG9ydCBlbWFpbCBob25vcnMgdGhlIG9wdGlvbmFsIGBSSlJlcG9ydC5CcmFuZGluZy4qYCB0ZW5hbnQgc2V0dGluZ3M6CgotICoqSGVhZGVyIGFuZCBmb290ZXIgaW1hZ2UqKiAtIHB1YmxpYyBIVFRQUyBVUkxzLCBQTkcvSlBFRy9HSUYsIG1heC4gMjAwIEtCIGVhY2gKLSAqKkZvb3RlciBsaW5rKiogLSB0YXJnZXQgb2YgdGhlIGZvb3RlciBpbWFnZQotICoqQWNjZW50IGFuZCB0ZXh0IGNvbG9yKiogLSA2LWRpZ2l0IGhleCB2YWx1ZXMsIGUuZy4gYCMwMDUyY2NgCgpXaGVuIHRoZXNlIHNldHRpbmdzIGFyZSBub3QgY29uZmlndXJlZCwgdGhlIGRlZmF1bHQgUmVhbG1Kb2luIGdyYXBoaWNzIGFuZCBjb2xvcnMgYXJlIHVzZWQuIEFuIGltYWdlIHRoYXQgY2Fubm90IGJlIGRvd25sb2FkZWQgb3IgdmFsaWRhdGVkLCBvciBhbiBpbnZhbGlkIGNvbG9yIHZhbHVlLCBuZXZlciBwcmV2ZW50cyB0aGUgcmVwb3J0IGVtYWlsIC0gdGhlIGNvcnJlc3BvbmRpbmcgZGVmYXVsdCBpcyB1c2VkIGluc3RlYWQuCgpTZXR1cCBpbnN0cnVjdGlvbnMgYW5kIGltYWdlIHJlcXVpcmVtZW50czogW0VtYWlsIGJyYW5kaW5nXShodHRwczovL2RvY3MucmVhbG1qb2luLmNvbS9hdXRvbWF0aW9uL3J1bmJvb2tzL3J1bmJvb2stcmVwb3J0LXNldHRpbmdzI2VtYWlsLWJyYW5kaW5nLW9wdGlvbmFsKS4K",
+    "DocsContent": "## Replaced by List Inactive Applications (Scheduled)\n\nThis runbook is replaced by **List Inactive Applications (Scheduled)** and will be removed in a later release. The new runbook runs the same sign-in check and can also filter by own, third-party and Microsoft applications, by owners and by critical permissions or Entra ID roles. It can be scheduled without extra setup.\n\nTo move over:\n\n- Create the schedules of this runbook again for the new runbook. With *All apps including Microsoft* and *Any permissions* it lists the same applications as this runbook, except managed identities.\n- Move customizations from the `Runbooks` entry `rjgit-org_applications_list-inactive-enterprise-applications` to `rjgit-org_applications_list-inactive-applications_scheduled`.\n- Grant the runbook permissions in the RealmJoin portal for the new runbook as well.\n\n## How the sign-in data is determined\n\nThe runbook evaluates the Microsoft Entra **service principal sign-in activity** report\n(`/beta/reports/servicePrincipalSignInActivities`). The report holds the date of the last sign-in per\nservice principal - across delegated and app-only flows, both as client and as resource - and is therefore\nnot limited to the retention period of the sign-in logs, which keep individual sign-in events for only\n7 days (Microsoft Entra ID Free) or 30 days (Microsoft Entra ID P1/P2). A threshold of 90 days can\ntherefore be evaluated as reliably as one of 7 days.\n\nEvery enterprise application (service principal) of the tenant is assigned to exactly one of two lists:\n\n- **Inactive applications** - the last sign-in is older than the configured number of days\n- **Applications without any sign-in record** - the report contains no sign-in for the application\n\nThe report is part of *Usage & insights* in Microsoft Entra ID and needs a **Microsoft Entra ID P1 or P2** license; without it the runbook stops with an error.\n\nThe runbook only reads data. It does not modify the listed applications.\n\n## Report delivery\n\nReport files are only generated when a delivery method is selected via the **Report delivery** option (email and/or download link). With *Output Data only* selected, the results are read directly in the Output Data tab of the RealmJoin portal: a summary table plus one table per list (*Inactive applications*, *No sign-in recorded*), each of which can also be exported to Excel. Email delivery and download link generation are independent and can be combined.\n\nFor the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).\n\nWhen no application is inactive and every application has a recorded sign-in, no file is created. If email delivery is selected, the email is still sent, without attachments, and states that no inactive applications were found.\n\nSchedules that were created before the **Report delivery** option existed keep sending their email: a stored recipient alone still enables the email for them. When such a schedule is opened for editing, the option shows *Output Data only*; select the delivery again before saving, otherwise the schedule stops sending the report.\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as **Report delivery**; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.\n\nThis runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.\n\nSee the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.\n\n### Email branding\n\nThe report email honors the optional `RJReport.Branding.*` tenant settings:\n\n- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each\n- **Footer link** - target of the footer image\n- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`\n\nWhen these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.\n\nSetup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).\n",
+    "DocsContentEncoded": "IyMgUmVwbGFjZWQgYnkgTGlzdCBJbmFjdGl2ZSBBcHBsaWNhdGlvbnMgKFNjaGVkdWxlZCkKClRoaXMgcnVuYm9vayBpcyByZXBsYWNlZCBieSAqKkxpc3QgSW5hY3RpdmUgQXBwbGljYXRpb25zIChTY2hlZHVsZWQpKiogYW5kIHdpbGwgYmUgcmVtb3ZlZCBpbiBhIGxhdGVyIHJlbGVhc2UuIFRoZSBuZXcgcnVuYm9vayBydW5zIHRoZSBzYW1lIHNpZ24taW4gY2hlY2sgYW5kIGNhbiBhbHNvIGZpbHRlciBieSBvd24sIHRoaXJkLXBhcnR5IGFuZCBNaWNyb3NvZnQgYXBwbGljYXRpb25zLCBieSBvd25lcnMgYW5kIGJ5IGNyaXRpY2FsIHBlcm1pc3Npb25zIG9yIEVudHJhIElEIHJvbGVzLiBJdCBjYW4gYmUgc2NoZWR1bGVkIHdpdGhvdXQgZXh0cmEgc2V0dXAuCgpUbyBtb3ZlIG92ZXI6CgotIENyZWF0ZSB0aGUgc2NoZWR1bGVzIG9mIHRoaXMgcnVuYm9vayBhZ2FpbiBmb3IgdGhlIG5ldyBydW5ib29rLiBXaXRoICpBbGwgYXBwcyBpbmNsdWRpbmcgTWljcm9zb2Z0KiBhbmQgKkFueSBwZXJtaXNzaW9ucyogaXQgbGlzdHMgdGhlIHNhbWUgYXBwbGljYXRpb25zIGFzIHRoaXMgcnVuYm9vaywgZXhjZXB0IG1hbmFnZWQgaWRlbnRpdGllcy4KLSBNb3ZlIGN1c3RvbWl6YXRpb25zIGZyb20gdGhlIGBSdW5ib29rc2AgZW50cnkgYHJqZ2l0LW9yZ19hcHBsaWNhdGlvbnNfbGlzdC1pbmFjdGl2ZS1lbnRlcnByaXNlLWFwcGxpY2F0aW9uc2AgdG8gYHJqZ2l0LW9yZ19hcHBsaWNhdGlvbnNfbGlzdC1pbmFjdGl2ZS1hcHBsaWNhdGlvbnNfc2NoZWR1bGVkYC4KLSBHcmFudCB0aGUgcnVuYm9vayBwZXJtaXNzaW9ucyBpbiB0aGUgUmVhbG1Kb2luIHBvcnRhbCBmb3IgdGhlIG5ldyBydW5ib29rIGFzIHdlbGwuCgojIyBIb3cgdGhlIHNpZ24taW4gZGF0YSBpcyBkZXRlcm1pbmVkCgpUaGUgcnVuYm9vayBldmFsdWF0ZXMgdGhlIE1pY3Jvc29mdCBFbnRyYSAqKnNlcnZpY2UgcHJpbmNpcGFsIHNpZ24taW4gYWN0aXZpdHkqKiByZXBvcnQKKGAvYmV0YS9yZXBvcnRzL3NlcnZpY2VQcmluY2lwYWxTaWduSW5BY3Rpdml0aWVzYCkuIFRoZSByZXBvcnQgaG9sZHMgdGhlIGRhdGUgb2YgdGhlIGxhc3Qgc2lnbi1pbiBwZXIKc2VydmljZSBwcmluY2lwYWwgLSBhY3Jvc3MgZGVsZWdhdGVkIGFuZCBhcHAtb25seSBmbG93cywgYm90aCBhcyBjbGllbnQgYW5kIGFzIHJlc291cmNlIC0gYW5kIGlzIHRoZXJlZm9yZQpub3QgbGltaXRlZCB0byB0aGUgcmV0ZW50aW9uIHBlcmlvZCBvZiB0aGUgc2lnbi1pbiBsb2dzLCB3aGljaCBrZWVwIGluZGl2aWR1YWwgc2lnbi1pbiBldmVudHMgZm9yIG9ubHkKNyBkYXlzIChNaWNyb3NvZnQgRW50cmEgSUQgRnJlZSkgb3IgMzAgZGF5cyAoTWljcm9zb2Z0IEVudHJhIElEIFAxL1AyKS4gQSB0aHJlc2hvbGQgb2YgOTAgZGF5cyBjYW4KdGhlcmVmb3JlIGJlIGV2YWx1YXRlZCBhcyByZWxpYWJseSBhcyBvbmUgb2YgNyBkYXlzLgoKRXZlcnkgZW50ZXJwcmlzZSBhcHBsaWNhdGlvbiAoc2VydmljZSBwcmluY2lwYWwpIG9mIHRoZSB0ZW5hbnQgaXMgYXNzaWduZWQgdG8gZXhhY3RseSBvbmUgb2YgdHdvIGxpc3RzOgoKLSAqKkluYWN0aXZlIGFwcGxpY2F0aW9ucyoqIC0gdGhlIGxhc3Qgc2lnbi1pbiBpcyBvbGRlciB0aGFuIHRoZSBjb25maWd1cmVkIG51bWJlciBvZiBkYXlzCi0gKipBcHBsaWNhdGlvbnMgd2l0aG91dCBhbnkgc2lnbi1pbiByZWNvcmQqKiAtIHRoZSByZXBvcnQgY29udGFpbnMgbm8gc2lnbi1pbiBmb3IgdGhlIGFwcGxpY2F0aW9uCgpUaGUgcmVwb3J0IGlzIHBhcnQgb2YgKlVzYWdlICYgaW5zaWdodHMqIGluIE1pY3Jvc29mdCBFbnRyYSBJRCBhbmQgbmVlZHMgYSAqKk1pY3Jvc29mdCBFbnRyYSBJRCBQMSBvciBQMioqIGxpY2Vuc2U7IHdpdGhvdXQgaXQgdGhlIHJ1bmJvb2sgc3RvcHMgd2l0aCBhbiBlcnJvci4KClRoZSBydW5ib29rIG9ubHkgcmVhZHMgZGF0YS4gSXQgZG9lcyBub3QgbW9kaWZ5IHRoZSBsaXN0ZWQgYXBwbGljYXRpb25zLgoKIyMgUmVwb3J0IGRlbGl2ZXJ5CgpSZXBvcnQgZmlsZXMgYXJlIG9ubHkgZ2VuZXJhdGVkIHdoZW4gYSBkZWxpdmVyeSBtZXRob2QgaXMgc2VsZWN0ZWQgdmlhIHRoZSAqKlJlcG9ydCBkZWxpdmVyeSoqIG9wdGlvbiAoZW1haWwgYW5kL29yIGRvd25sb2FkIGxpbmspLiBXaXRoICpPdXRwdXQgRGF0YSBvbmx5KiBzZWxlY3RlZCwgdGhlIHJlc3VsdHMgYXJlIHJlYWQgZGlyZWN0bHkgaW4gdGhlIE91dHB1dCBEYXRhIHRhYiBvZiB0aGUgUmVhbG1Kb2luIHBvcnRhbDogYSBzdW1tYXJ5IHRhYmxlIHBsdXMgb25lIHRhYmxlIHBlciBsaXN0ICgqSW5hY3RpdmUgYXBwbGljYXRpb25zKiwgKk5vIHNpZ24taW4gcmVjb3JkZWQqKSwgZWFjaCBvZiB3aGljaCBjYW4gYWxzbyBiZSBleHBvcnRlZCB0byBFeGNlbC4gRW1haWwgZGVsaXZlcnkgYW5kIGRvd25sb2FkIGxpbmsgZ2VuZXJhdGlvbiBhcmUgaW5kZXBlbmRlbnQgYW5kIGNhbiBiZSBjb21iaW5lZC4KCkZvciB0aGUgZG93bmxvYWQgbGluaywgdGhlIHJlcG9ydCBmaWxlcyBhcmUgdXBsb2FkZWQgdG8gdGhlIEF6dXJlIHN0b3JhZ2UgYWNjb3VudCBjb25maWd1cmVkIGluIHRoZSBgUkpSZXBvcnQuU3RvcmFnZUFjY291bnQuKmAgdGVuYW50IHNldHRpbmdzLCBhbmQgdGltZS1saW1pdGVkIFNBUyBkb3dubG9hZCBsaW5rcyBhcmUgcmV0dXJuZWQuIFRoZSBzdG9yYWdlIHVwbG9hZCBhdXRoZW50aWNhdGVzIHdpdGggdGhlIEF1dG9tYXRpb24gYWNjb3VudCdzIG1hbmFnZWQgaWRlbnRpdHk7IHRoYXQgaWRlbnRpdHkgbmVlZHMgdGhlICoqUmVhZGVyIGFuZCBEYXRhIEFjY2VzcyoqIFJCQUMgcm9sZSBvbiB0aGUgdGFyZ2V0IHN0b3JhZ2UgYWNjb3VudCAodGhpcyBpcyBhbiBBenVyZSBSQkFDIGFzc2lnbm1lbnQsIG5vdCBhIEdyYXBoIGFwcGxpY2F0aW9uIHBlcm1pc3Npb24pLgoKV2hlbiBubyBhcHBsaWNhdGlvbiBpcyBpbmFjdGl2ZSBhbmQgZXZlcnkgYXBwbGljYXRpb24gaGFzIGEgcmVjb3JkZWQgc2lnbi1pbiwgbm8gZmlsZSBpcyBjcmVhdGVkLiBJZiBlbWFpbCBkZWxpdmVyeSBpcyBzZWxlY3RlZCwgdGhlIGVtYWlsIGlzIHN0aWxsIHNlbnQsIHdpdGhvdXQgYXR0YWNobWVudHMsIGFuZCBzdGF0ZXMgdGhhdCBubyBpbmFjdGl2ZSBhcHBsaWNhdGlvbnMgd2VyZSBmb3VuZC4KClNjaGVkdWxlcyB0aGF0IHdlcmUgY3JlYXRlZCBiZWZvcmUgdGhlICoqUmVwb3J0IGRlbGl2ZXJ5Kiogb3B0aW9uIGV4aXN0ZWQga2VlcCBzZW5kaW5nIHRoZWlyIGVtYWlsOiBhIHN0b3JlZCByZWNpcGllbnQgYWxvbmUgc3RpbGwgZW5hYmxlcyB0aGUgZW1haWwgZm9yIHRoZW0uIFdoZW4gc3VjaCBhIHNjaGVkdWxlIGlzIG9wZW5lZCBmb3IgZWRpdGluZywgdGhlIG9wdGlvbiBzaG93cyAqT3V0cHV0IERhdGEgb25seSo7IHNlbGVjdCB0aGUgZGVsaXZlcnkgYWdhaW4gYmVmb3JlIHNhdmluZywgb3RoZXJ3aXNlIHRoZSBzY2hlZHVsZSBzdG9wcyBzZW5kaW5nIHRoZSByZXBvcnQuCgojIyBTZXR1cCByZWdhcmRpbmcgZW1haWwgc2VuZGluZwoKU2VuZGluZyBhbiBlbWFpbCByZXBvcnQgaXMgb3B0aW9uYWwgYW5kIG9ubHkgaGFwcGVucyB3aGVuICpBbHNvIGVtYWlsIHRoZSByZXBvcnQqIG9yICpBbHNvIGVtYWlsICYgZG93bmxvYWQgbGluayogaXMgc2VsZWN0ZWQgYXMgKipSZXBvcnQgZGVsaXZlcnkqKjsgYSByZWNpcGllbnQgaXMgdGhlbiByZXF1aXJlZC4gVGhlIHNlbmRlciBhZGRyZXNzIGlzIHRha2VuIGZyb20gdGhlIGBSSlJlcG9ydC5FbWFpbFNlbmRlcmAgdGVuYW50IHNldHRpbmcuCgpUaGlzIHJ1bmJvb2sgc2VuZHMgZW1haWxzIHVzaW5nIHRoZSBNaWNyb3NvZnQgR3JhcGggQVBJLiBUbyBzZW5kIGVtYWlscyB2aWEgR3JhcGggQVBJLCB5b3UgbmVlZCB0byBjb25maWd1cmUgYW4gZXhpc3RpbmcgZW1haWwgYWRkcmVzcyBpbiB0aGUgcnVuYm9vayBjdXN0b21pemF0aW9uLgoKU2VlIHRoZSBbUmVhbG1Kb2luIFJlcG9ydCBTZXR0aW5ncyBkb2N1bWVudGF0aW9uXShodHRwczovL2RvY3MucmVhbG1qb2luLmNvbS9hdXRvbWF0aW9uL3J1bmJvb2tzL3J1bmJvb2stcmVwb3J0LXNldHRpbmdzKSBmb3IgZGV0YWlscyBvbiBhbGwgYXZhaWxhYmxlIHNldHRpbmdzLgoKIyMjIEVtYWlsIGJyYW5kaW5nCgpUaGUgcmVwb3J0IGVtYWlsIGhvbm9ycyB0aGUgb3B0aW9uYWwgYFJKUmVwb3J0LkJyYW5kaW5nLipgIHRlbmFudCBzZXR0aW5nczoKCi0gKipIZWFkZXIgYW5kIGZvb3RlciBpbWFnZSoqIC0gcHVibGljIEhUVFBTIFVSTHMsIFBORy9KUEVHL0dJRiwgbWF4LiAyMDAgS0IgZWFjaAotICoqRm9vdGVyIGxpbmsqKiAtIHRhcmdldCBvZiB0aGUgZm9vdGVyIGltYWdlCi0gKipBY2NlbnQgYW5kIHRleHQgY29sb3IqKiAtIDYtZGlnaXQgaGV4IHZhbHVlcywgZS5nLiBgIzAwNTJjY2AKCldoZW4gdGhlc2Ugc2V0dGluZ3MgYXJlIG5vdCBjb25maWd1cmVkLCB0aGUgZGVmYXVsdCBSZWFsbUpvaW4gZ3JhcGhpY3MgYW5kIGNvbG9ycyBhcmUgdXNlZC4gQW4gaW1hZ2UgdGhhdCBjYW5ub3QgYmUgZG93bmxvYWRlZCBvciB2YWxpZGF0ZWQsIG9yIGFuIGludmFsaWQgY29sb3IgdmFsdWUsIG5ldmVyIHByZXZlbnRzIHRoZSByZXBvcnQgZW1haWwgLSB0aGUgY29ycmVzcG9uZGluZyBkZWZhdWx0IGlzIHVzZWQgaW5zdGVhZC4KClNldHVwIGluc3RydWN0aW9ucyBhbmQgaW1hZ2UgcmVxdWlyZW1lbnRzOiBbRW1haWwgYnJhbmRpbmddKGh0dHBzOi8vZG9jcy5yZWFsbWpvaW4uY29tL2F1dG9tYXRpb24vcnVuYm9va3MvcnVuYm9vay1yZXBvcnQtc2V0dGluZ3MjZW1haWwtYnJhbmRpbmctb3B0aW9uYWwpLgo=",
     "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"AuditLog.Read.All\",\n                    \"Reason\": \"Reads the service principal sign-in activity report for the last sign-in date of each application\"\n                },\n                {\n                    \"Value\": \"Directory.Read.All\",\n                    \"Reason\": \"Lists the service principals of all enterprise applications\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjRbReportEmail when email delivery is selected\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Reads the tenant display name for the report email\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)\"\n    ]\n}\n",
     "PermissionsJson": {
       "Permissions": [

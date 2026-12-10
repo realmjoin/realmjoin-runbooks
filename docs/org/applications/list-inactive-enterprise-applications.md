@@ -1,12 +1,22 @@
 # List Inactive Enterprise Applications
 
-List enterprise applications with no recent sign-ins
+Deprecated - use List Inactive Applications (Scheduled) instead
 
 ## Detailed description
-Finds enterprise applications that nobody has signed in to for a given number of days, plus those that were never used, so you can decide whether they are still needed. The check uses the service principal sign-in activity report, which keeps the last sign-in date of every application. Nothing is changed. Needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.
+Replaced by List Inactive Applications (Scheduled), which also checks owners and critical permissions, and removed in a later release. Finds enterprise applications that nobody has signed in to for a given number of days, plus those that were never used. Nothing is changed. Needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.
 
 ## Where to find
 Org \ Applications \ List Inactive Enterprise Applications
+
+## Replaced by List Inactive Applications (Scheduled)
+
+This runbook is replaced by **List Inactive Applications (Scheduled)** and will be removed in a later release. The new runbook runs the same sign-in check and can also filter by own, third-party and Microsoft applications, by owners and by critical permissions or Entra ID roles. It can be scheduled without extra setup.
+
+To move over:
+
+- Create the schedules of this runbook again for the new runbook. With *All apps including Microsoft* and *Any permissions* it lists the same applications as this runbook, except managed identities.
+- Move customizations from the `Runbooks` entry `rjgit-org_applications_list-inactive-enterprise-applications` to `rjgit-org_applications_list-inactive-applications_scheduled`.
+- Grant the runbook permissions in the RealmJoin portal for the new runbook as well.
 
 ## How the sign-in data is determined
 

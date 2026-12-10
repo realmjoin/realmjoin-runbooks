@@ -111,7 +111,8 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Delete Application Registration | Delete an application registration and its service principal |
 | Delete GSA Application Registration | Delete a Global Secure Access application and its access group |
 | Export Enterprise Application Users | Export the owners and users of all enterprise applications |
-| List Inactive Enterprise Applications | List enterprise applications with no recent sign-ins |
+| List Inactive Applications (Scheduled) | List unused or ownerless applications, optionally critical ones only |
+| List Inactive Enterprise Applications | Deprecated - use List Inactive Applications (Scheduled) instead |
 | Report Application Registration | Report all application registrations, including deleted ones |
 | Report Expiring Application Credentials (Scheduled) | Report expiring client secrets and certificates of app registrations |
 | Update Application Registration | Update redirect URIs, SAML and sign-in settings of an app registration |
