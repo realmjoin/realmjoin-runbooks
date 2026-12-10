@@ -247,6 +247,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | List Vulnerable App Regs | List app registrations possibly affected by CVE-2021-42306 |
 | Monitor Pending EPM Requests (Scheduled) | Alert by email about pending EPM elevation requests |
 | Notify Changed CA Policies | Alert by email about Conditional Access policy changes |
+| Notify Users About Expiring Passwords (Scheduled) | Email users before their Entra ID password expires |
 | Report Access Package Assignments (Scheduled) | List access packages with their assignments, requests and policies |
 | Report EPM Elevation Requests (Scheduled) | Report EPM elevation requests by status and age |
 | Sync MFA Secure Users To Group (Scheduled) | Keep a group filled with users who registered a secure MFA method |

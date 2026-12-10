@@ -186,6 +186,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [List Vulnerable App Regs](#organization-security-list-vulnerable-app-regs)
     - [Monitor Pending EPM Requests (Scheduled)](#organization-security-monitor-pending-epm-requests-scheduled)
     - [Notify Changed CA Policies](#organization-security-notify-changed-ca-policies)
+    - [Notify Users About Expiring Passwords (Scheduled)](#organization-security-notify-users-about-expiring-passwords-scheduled)
     - [Report Access Package Assignments (Scheduled)](#organization-security-report-access-package-assignments-scheduled)
     - [Report EPM Elevation Requests (Scheduled)](#organization-security-report-epm-elevation-requests-scheduled)
     - [Sync MFA Secure Users To Group (Scheduled)](#organization-security-sync-mfa-secure-users-to-group-scheduled)
@@ -3000,6 +3001,35 @@ Alert by email about Conditional Access policy changes
 |-----------|----------|------|-------------|
 | From | ✓ | String | User in the tenant the alert is sent as; needs a mailbox. |
 | To | ✓ | String | Gets the email with the list of changed policies. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-security-notify-users-about-expiring-passwords-scheduled'></a>
+
+### Notify Users About Expiring Passwords (Scheduled)
+Email users before their Entra ID password expires
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| NotificationDays |  | String | Users get an email when their password expires in exactly this many days. Separate several values with commas, for example 14,7,3,1. Schedule the runbook daily so that no notification day is missed. |
+| IncludeSyncedUsers |  | Boolean | Also checks users synced from an on-premises Active Directory whose password expiry is enforced by Entra ID. Their expiry date follows the Entra ID policy only; an earlier expiry by the on-premises policy is not detected. |
+| IncludeUserGroup |  | String | Only members of this group are checked, nested groups included. Leave empty to check all enabled member users. |
+| ExcludeUserGroup |  | String | Members of this group are never notified, nested groups included, for example service accounts. Leave empty to exclude nobody. |
+| OverrideEmailRecipient |  | String | Sends every email to these addresses instead of the users, separated by commas. Use it for tests and pilots. Leave empty to email the users directly. |
+| WhatIfMode |  | Boolean | Only reports which users would get an email and at which address, without sending any. Use it for a first run before scheduling. |
+| MailLanguage |  | String | Language of the email, English or German. A custom subject or text from the runbook customization replaces the built-in one; dates, the service desk block and the footer still follow this language. |
+| AccountSecurityUrl |  | String | Page linked in the email where users change their password. Set it in the runbook customization when users change their password elsewhere; leave empty to omit the link. |
+| CustomMailSubject |  | String | Subject of the email in place of the built-in one. Set in the runbook customization; placeholders such as {ExpiryDate} and {DaysLeft} are filled in per user. |
+| CustomMailBody |  | String | Markdown text of the email in place of the built-in one. Set in the runbook customization; placeholders such as {DisplayName}, {ExpiryDate} and {PasswordChangeUrl} are filled in per user. |
+| EmailFrom |  | String | Sender address of the notification email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| ServiceDeskDisplayName |  | String | Service desk name shown in the email. Taken from the tenant setting RJReport.ServiceDesk_DisplayName. |
+| ServiceDeskEmail |  | String | Service desk email address shown in the email. Taken from the tenant setting RJReport.ServiceDesk_EMail. |
+| ServiceDeskPhone |  | String | Service desk phone number shown in the email. Taken from the tenant setting RJReport.ServiceDesk_Phone. |
+| ServiceDeskPortalUrl |  | String | Link to the service desk portal shown in the email. Taken from the tenant setting RJReport.ServiceDesk_PortalUrl. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
 <a name='organization-security-report-access-package-assignments-scheduled'></a>

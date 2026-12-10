@@ -27,6 +27,7 @@
       "DeviceManagementManagedDevices.ReadWrite.All",
       "DeviceManagementServiceConfig.ReadWrite.All",
       "Directory.ReadWrite.All",
+      "Domain.Read.All",
       "EntitlementManagement.Read.All",
       "Group.Create",
       "Group.ReadWrite.All",
