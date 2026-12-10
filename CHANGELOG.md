@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- Add **Notify Users About Expiring Passwords (Scheduled)** Runbook in Org/Security (v1.0.0)
+  - Emails enabled member users on fixed days before their Entra ID password expires (default 14, 7, 3 and 1 days), based on the domain's expiry policy.
+  - Skips users synced from on-premises Active Directory by default; users with an Entra ID enforced expiry can be included.
+  - Skips federated domains, passwords that never expire and domains without an expiry value, and names the reason in the summary.
+  - Built-in email in English or German; a custom subject and text with placeholders can be set in the runbook customization.
+  - Optional include and exclude groups, a dry run that only lists who would get an email, and a test recipient that receives every email.
+  - Lists expiring and expired passwords, the policy per domain and a summary as Output Data tables.
 - Add **List Inactive Applications (Scheduled)** Runbook in Org/Applications (v1.0.0)
   - Lists applications without a sign-in for a given number of days, including never used ones, and optionally those without an enabled user as owner.
   - Filters by own, third-party or Microsoft applications and optionally by critical API permissions or Entra ID roles assigned for the whole tenant.
