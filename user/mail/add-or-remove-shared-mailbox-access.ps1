@@ -313,11 +313,18 @@ function Invoke-MailboxAccessChange {
         return [PSCustomObject]@{ Outcome = 'Failed'; Detail = "The access is inherited, for example from a group, and cannot be removed on the mailbox. Adjust the group membership instead." }
     }
 
+    # Remove-MailboxPermission and Remove-RecipientPermission warn that an access control entry "does not exist"
+    # even when they remove the access successfully. The warnings go to the log only; the access read after the
+    # change shows the real result.
+    $exoWarnings = @()
     try {
         switch ($PermissionType) {
             'Full access' {
                 if ($IsRemove) {
-                    Remove-MailboxPermission -Identity $MailboxIdentity -User $UserIdentity -AccessRights FullAccess -InheritanceType All -Confirm:$false -ErrorAction Stop | Out-Null
+                    Remove-MailboxPermission -Identity $MailboxIdentity -User $UserIdentity -AccessRights FullAccess -InheritanceType All -Confirm:$false -WarningAction SilentlyContinue -WarningVariable exoWarnings -ErrorAction Stop | Out-Null
+                    foreach ($exoWarning in $exoWarnings) {
+                        Write-RjRbLog -Message "Exchange Online note while removing full access on '$MailboxIdentity': $($exoWarning.Message)" -Verbose
+                    }
                     return [PSCustomObject]@{ Outcome = 'Changed'; Detail = "Full access removed." }
                 }
                 Add-MailboxPermission -Identity $MailboxIdentity -User $UserIdentity -AccessRights FullAccess -AutoMapping $UseAutoMapping -Confirm:$false -ErrorAction Stop | Out-Null
@@ -326,7 +333,10 @@ function Invoke-MailboxAccessChange {
             }
             'Send As' {
                 if ($IsRemove) {
-                    Remove-RecipientPermission -Identity $MailboxIdentity -Trustee $UserIdentity -AccessRights SendAs -Confirm:$false -ErrorAction Stop | Out-Null
+                    Remove-RecipientPermission -Identity $MailboxIdentity -Trustee $UserIdentity -AccessRights SendAs -Confirm:$false -WarningAction SilentlyContinue -WarningVariable exoWarnings -ErrorAction Stop | Out-Null
+                    foreach ($exoWarning in $exoWarnings) {
+                        Write-RjRbLog -Message "Exchange Online note while removing Send As on '$MailboxIdentity': $($exoWarning.Message)" -Verbose
+                    }
                     return [PSCustomObject]@{ Outcome = 'Changed'; Detail = "Send As removed." }
                 }
                 Add-RecipientPermission -Identity $MailboxIdentity -Trustee $UserIdentity -AccessRights SendAs -Confirm:$false -ErrorAction Stop | Out-Null

@@ -6,6 +6,7 @@
   - Grants or removes full access, Send As and Send on Behalf for this user on several shared mailboxes in one run.
   - Processes only shared mailboxes; other mailbox types, unknown entries and the user's own mailbox are skipped with a reason.
   - Shows the access before and after the change and the changed, unchanged, failed and skipped entries as Output Data tables.
+  - Reports the result from the access read after the change and keeps informational Exchange Online warnings in the job log.
 
 ## 2026-12-02
 - Update **Rename Devices By Group Tag (Scheduled)** Runbook in Org/Devices (v1.1.0)
