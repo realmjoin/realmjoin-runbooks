@@ -1,3 +1,13 @@
+## Replaced by List Inactive Applications (Scheduled)
+
+This runbook is replaced by **List Inactive Applications (Scheduled)** and will be removed in a later release. The new runbook runs the same sign-in check and can also filter by own, third-party and Microsoft applications, by owners and by critical permissions or Entra ID roles. It can be scheduled without extra setup.
+
+To move over:
+
+- Create the schedules of this runbook again for the new runbook. With *All apps including Microsoft* and *Any permissions* it lists the same applications as this runbook, except managed identities.
+- Move customizations from the `Runbooks` entry `rjgit-org_applications_list-inactive-enterprise-applications` to `rjgit-org_applications_list-inactive-applications_scheduled`.
+- Grant the runbook permissions in the RealmJoin portal for the new runbook as well.
+
 ## How the sign-in data is determined
 
 The runbook evaluates the Microsoft Entra **service principal sign-in activity** report
