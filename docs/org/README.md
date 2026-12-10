@@ -17,6 +17,7 @@
   - [Delete Application Registration](applications/delete-application-registration.md)
   - [Delete GSA Application Registration](applications/delete-gsa-application-registration.md)
   - [Export Enterprise Application Users](applications/export-enterprise-application-users.md)
+  - [List Inactive Applications (Scheduled)](applications/list-inactive-applications_scheduled.md)
   - [List Inactive Enterprise Applications](applications/list-inactive-enterprise-applications.md)
   - [Report Application Registration](applications/report-application-registration.md)
   - [Report Expiring Application Credentials (Scheduled)](applications/report-expiring-application-credentials_scheduled.md)

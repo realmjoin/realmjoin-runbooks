@@ -99,6 +99,7 @@ Apart from the following runbook descriptions, further content such as runbook o
     - [Delete Application Registration](docs/org/applications/delete-application-registration.md)
     - [Delete GSA Application Registration](docs/org/applications/delete-gsa-application-registration.md)
     - [Export Enterprise Application Users](docs/org/applications/export-enterprise-application-users.md)
+    - [List Inactive Applications (Scheduled)](docs/org/applications/list-inactive-applications_scheduled.md)
     - [List Inactive Enterprise Applications](docs/org/applications/list-inactive-enterprise-applications.md)
     - [Report Application Registration](docs/org/applications/report-application-registration.md)
     - [Report Expiring Application Credentials (Scheduled)](docs/org/applications/report-expiring-application-credentials_scheduled.md)

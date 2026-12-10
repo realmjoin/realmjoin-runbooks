@@ -74,6 +74,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Delete Application Registration](#organization-applications-delete-application-registration)
     - [Delete GSA Application Registration](#organization-applications-delete-gsa-application-registration)
     - [Export Enterprise Application Users](#organization-applications-export-enterprise-application-users)
+    - [List Inactive Applications (Scheduled)](#organization-applications-list-inactive-applications-scheduled)
     - [List Inactive Enterprise Applications](#organization-applications-list-inactive-enterprise-applications)
     - [Report Application Registration](#organization-applications-report-application-registration)
     - [Report Expiring Application Credentials (Scheduled)](#organization-applications-report-expiring-application-credentials-scheduled)
@@ -968,10 +969,40 @@ Export the owners and users of all enterprise applications
 | EmailTo |  | String | Send the report to these addresses. Separate several with commas; each recipient gets a separate email. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
+<a name='organization-applications-list-inactive-applications-scheduled'></a>
+
+### List Inactive Applications (Scheduled)
+List unused or ownerless applications, optionally critical ones only
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| AppOrigin |  | String | Own apps are registered in this tenant, third-party apps in other organizations. "All apps including Microsoft" adds the service principals of Microsoft applications, which have no owner and can rarely be removed. |
+| PermissionFilter |  | String | "Any permissions" checks every application in scope. "Only apps with critical permissions or roles" checks only applications holding at least one entry of "Critical API permissions" or "Critical Entra ID roles". |
+| CriticalApiPermissions |  | Object | Application permissions that make an app critical, separated by commas; for APIs other than Microsoft Graph write the API name and a slash first. Taken from the tenant setting CriticalAppAccess.ApiPermissions or a built-in list. Enter none to skip. |
+| CriticalEntraRoles |  | Object | Entra ID roles that make an app critical when assigned to it for the whole tenant, by name or template ID, separated by commas. Taken from the tenant setting CriticalAppAccess.EntraRoles or a built-in list. Enter none to skip. |
+| Days |  | Int32 | Applications with no sign-in for at least this many days, or none at all, count as inactive. With 0 the usage is not checked and the other filters alone decide. |
+| OwnerFilter |  | String | "Ignore owner" lists inactive apps. "Only apps without owner" lists inactive apps without an enabled user as owner, or all such apps at 0 days. "Inactive or without owner" lists apps where either applies and needs at least 1 day. |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| SendEmailReport |  | Boolean | Send the report to the recipient email address. |
+| EmailTo |  | String | Send the report to these addresses. Separate several with commas; each recipient gets a separate email. |
+| ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
+| CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='organization-applications-list-inactive-enterprise-applications'></a>
 
 ### List Inactive Enterprise Applications
-List enterprise applications with no recent sign-ins
+Deprecated - use List Inactive Applications (Scheduled) instead
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
