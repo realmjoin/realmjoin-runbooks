@@ -21,7 +21,7 @@
 	Applications with no sign-in for at least this many days, or none at all, count as inactive. With 0 the usage is not checked and the other filters alone decide.
 
 	.PARAMETER OwnerFilter
-	"Ignore owner" lists inactive apps. "Only apps without owner" lists inactive apps without an enabled user as owner, or all such apps at 0 days. "Inactive or without owner" lists apps where either applies and needs at least 1 day.
+	"Ignore owner" lists inactive apps. "Only apps without owner" lists inactive apps without an enabled user as owner, or all such apps at 0 days. "Inactive or without owner" lists apps where either applies and needs at least 1 day. Third-party and Microsoft apps rarely have an owner in this tenant.
 
 	.PARAMETER EmailFrom
 	Sender address of the report email. Taken from the tenant setting RJReport.EmailSender.

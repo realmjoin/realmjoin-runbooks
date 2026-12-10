@@ -53,7 +53,8 @@ A schedule keeps the lists that were in the dialog when it was saved. After chan
 Only enabled users count as owners:
 
 - Own applications count the owners of the app registration and of the enterprise application.
-- Third-party and Microsoft applications count the owners of the enterprise application. Microsoft applications usually have none, so they all appear with **Only apps without owner** when Microsoft apps are included.
+- Third-party and Microsoft applications count only the owners of the enterprise application; the owners of their app registration belong to the publisher's tenant.
+- Entra ID adds an owner to an enterprise application by itself only when a user without an administrator role registers an app. Third-party and Microsoft applications therefore usually have no owner in your tenant, and almost all of them appear with **Only apps without owner** or **Inactive or without owner** until someone is assigned as owner of the enterprise application. Choose **Own apps only** to check the ownership of your own applications alone.
 - Disabled users and applications (service principals) set as owner do not count. The report still names them, marked with `(disabled)` or `(app)`.
 - Deleted users are no longer returned as owners and therefore do not count either.
 

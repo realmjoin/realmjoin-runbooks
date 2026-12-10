@@ -14,6 +14,7 @@
   - Filters by own, third-party or Microsoft applications and optionally by critical API permissions or Entra ID roles assigned for the whole tenant.
   - The critical permission and role lists are predefined and can be replaced with the tenant settings `CriticalAppAccess.ApiPermissions` and `CriticalAppAccess.EntraRoles`.
   - Owner filter: ignore the owner, only applications without owner, or applications that are inactive or without owner; disabled users and apps do not count.
+  - Third-party and Microsoft applications count only the owners of their enterprise application, which they rarely have; the description explains why they usually appear as without owner.
   - Shows the results as Output Data tables, can send them by email or as a download link, and replaces List Inactive Enterprise Applications.
 - Update **List Inactive Enterprise Applications** Runbook in Org/Applications (v1.6.1)
   - Points to its successor List Inactive Applications (Scheduled) in the synopsis, the description and on every run; the runbook will be removed in a later release.
