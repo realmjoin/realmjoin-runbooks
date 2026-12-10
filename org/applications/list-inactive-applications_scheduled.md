@@ -12,8 +12,8 @@ The filters are applied in the order of the dialog and combined, so an applicati
 
 1. **Applications to check** - own apps only, own and third-party apps, or all apps including Microsoft
 2. **Permissions and roles** - optionally only applications that hold at least one critical API permission or Entra ID role
-3. **Days without sign-in** - applications without a sign-in for at least this many days, including applications that were never used; `0` turns the usage check off
-4. **Owner filter** - ignore the owner, list only applications without an owner, or list applications that are inactive or without an owner
+3. **Owner filter** - *Ignore owner* lists inactive applications, *Only apps without owner* lists own applications without an owner whatever their usage, *Inactive or without owner* lists inactive applications and own applications without an owner
+4. **Days without sign-in** - applications without a sign-in for at least this many days, including applications that were never used; `0` turns the usage check off. The field is hidden with *Only apps without owner*, which does not check the usage
 
 The runbook only reads data. It does not change or remove any application.
 
@@ -50,19 +50,18 @@ A schedule keeps the lists that were in the dialog when it was saved. After chan
 
 ### Owners
 
-Only enabled users count as owners:
+Owners are checked for own applications only:
 
-- Own applications count the owners of the app registration and of the enterprise application.
-- Third-party and Microsoft applications count only the owners of the enterprise application; the owners of their app registration belong to the publisher's tenant.
-- Entra ID adds an owner to an enterprise application by itself only when a user without an administrator role registers an app. Third-party and Microsoft applications therefore usually have no owner in your tenant, and almost all of them appear with **Only apps without owner** or **Inactive or without owner** until someone is assigned as owner of the enterprise application. Choose **Own apps only** to check the ownership of your own applications alone.
+- An own application counts the owners of its app registration and of its enterprise application. Only enabled users count.
 - Disabled users and applications (service principals) set as owner do not count. The report still names them, marked with `(disabled)` or `(app)`.
 - Deleted users are no longer returned as owners and therefore do not count either.
+- Third-party and Microsoft applications show the owner state `Not checked`. They get no owner in your tenant when they are consented, and the owners of their app registration belong to the publisher's tenant, so almost all of them would count as without owner. The owner filter never lists them; they appear only through their usage.
 
 When the owners of an application cannot be read, the application shows the owner state `Unknown` and is never treated as an application without owner. The run output and the summary table name the number of such applications.
 
 ### Usage data
 
-The last sign-in comes from the Microsoft Entra **service principal sign-in activity** report. It keeps the last activity per application - delegated and app-only, as client and as resource - independent of the retention period of the sign-in logs, so a threshold of 180 days is as reliable as one of 7 days. The report needs a **Microsoft Entra ID P1 or P2** license. Without it the runbook stops, unless **Days without sign-in** is `0`; it then lists the applications by the other filters and shows no usage data.
+The last sign-in comes from the Microsoft Entra **service principal sign-in activity** report. It keeps the last activity per application - delegated and app-only, as client and as resource - independent of the retention period of the sign-in logs, so a threshold of 180 days is as reliable as one of 7 days. The report needs a **Microsoft Entra ID P1 or P2** license. Without it the runbook stops, unless **Days without sign-in** is `0` or the owner filter is *Only apps without owner*; it then lists the applications by the other filters and shows no usage data.
 
 ## Scheduling
 
@@ -70,13 +69,14 @@ Typical schedules:
 
 - **Monthly review of critical applications** - *Only apps with critical permissions or roles*, 90 days, *Inactive or without owner*
 - **Overview of all critical applications** - *Only apps with critical permissions or roles*, 0 days, *Ignore owner*: every critical application with its last sign-in and its owners
+- **Own applications without an owner** - *Own apps only*, *Only apps without owner*
 - **General clean-up list** - *Any permissions*, 90 days, *Ignore owner*
 
 Azure Automation links a schedule only once to the same runbook. For a second run with the same frequency, for example a second monthly run with other filters, create another schedule in the RealmJoin portal first (Runbook Logs, tab **Schedules**).
 
 ## Report delivery
 
-Report files are only generated when a delivery method is selected via the **Report delivery** option (email and/or download link). With *Output Data only* selected, the results are read directly in the Output Data tab of the RealmJoin portal: a summary table plus one table per result list (*Inactive applications*, *No sign-in recorded*, *Active without owner*, or *Applications* when the usage check is off), each of which can also be exported to Excel. Email delivery and download link generation are independent and can be combined.
+Report files are only generated when a delivery method is selected via the **Report delivery** option (email and/or download link). With *Output Data only* selected, the results are read directly in the Output Data tab of the RealmJoin portal: a summary table plus one table per result list (*Inactive applications*, *No sign-in recorded*, *Active without owner*, *Own apps without owner* with *Only apps without owner*, or *Applications* when the usage check is off), each of which can also be exported to Excel. Email delivery and download link generation are independent and can be combined.
 
 For the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).
 
@@ -105,5 +105,5 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 ## Notes and limitations
 
 - The runbook replaces **List Inactive Enterprise Applications**. Schedules, customizations and runbook permissions of that runbook do not carry over; create them again for this runbook.
-- Owners are read only for the applications the other filters leave in the report, in Graph batch requests, so large tenants with many applications are handled without one request per application. With *Inactive or without owner* every application in scope is checked for owners, which takes longer in large tenants.
+- Owners are read only for the own applications the other filters leave in the report, in Graph batch requests, so large tenants with many applications are handled without one request per application. With *Inactive or without owner* every application in scope is checked for owners, which takes longer in large tenants.
 - Microsoft applications are recognized by the tenant they are registered in. A Microsoft application registered in another Microsoft tenant is shown as third-party.

@@ -17,11 +17,11 @@
 	.PARAMETER CriticalEntraRoles
 	Entra ID roles that make an app critical when assigned to it for the whole tenant, by name or template ID, separated by commas. Taken from the tenant setting CriticalAppAccess.EntraRoles or a built-in list. Enter none to skip.
 
+	.PARAMETER OwnerFilter
+	"Ignore owner" lists inactive apps. "Only apps without owner" lists own apps without an enabled user as owner, whatever their usage. "Inactive or without owner" lists inactive apps and own apps without owner. Owners are checked for own apps only.
+
 	.PARAMETER Days
 	Applications with no sign-in for at least this many days, or none at all, count as inactive. With 0 the usage is not checked and the other filters alone decide.
-
-	.PARAMETER OwnerFilter
-	"Ignore owner" lists inactive apps. "Only apps without owner" lists inactive apps without an enabled user as owner, or all such apps at 0 days. "Inactive or without owner" lists apps where either applies and needs at least 1 day. Third-party and Microsoft apps rarely have an owner in this tenant.
 
 	.PARAMETER EmailFrom
 	Sender address of the report email. Taken from the tenant setting RJReport.EmailSender.
@@ -105,11 +105,37 @@
 			"CriticalEntraRoles": {
 				"DisplayName": "Critical Entra ID roles"
 			},
+			"OwnerFilter": {
+				"DisplayName": "Owner filter",
+				"Select": {
+					"Options": [
+						{
+							"Display": "Ignore owner",
+							"ParameterValue": "Ignore owner",
+							"Customization": {
+								"Show": [ "Days" ]
+							}
+						},
+						{
+							"Display": "Only apps without owner",
+							"ParameterValue": "Only apps without owner",
+							"Customization": {
+								"Hide": [ "Days" ]
+							}
+						},
+						{
+							"Display": "Inactive or without owner",
+							"ParameterValue": "Inactive or without owner",
+							"Customization": {
+								"Show": [ "Days" ]
+							}
+						}
+					],
+					"ShowValue": false
+				}
+			},
 			"Days": {
 				"DisplayName": "Days without sign-in"
-			},
-			"OwnerFilter": {
-				"DisplayName": "Owner filter"
 			},
 			"EmailFrom": {
 				"Hide": true
@@ -184,7 +210,7 @@
 		"ParameterList": [
 			{
 				"DisplayName": "Report delivery",
-				"DisplayAfter": "OwnerFilter",
+				"DisplayAfter": "Days",
 				"Select": {
 					"Options": [
 						{
@@ -248,11 +274,11 @@ param(
     [ValidateScript( { Use-RJInterface -Type Setting -Attribute "CriticalAppAccess.EntraRoles" } )]
     [object]$CriticalEntraRoles = "Global Administrator, Privileged Role Administrator, Privileged Authentication Administrator, Application Administrator, Cloud Application Administrator, Hybrid Identity Administrator",
 
-    [ValidateRange(0, 3650)]
-    [int]$Days = 90,
-
     [ValidateSet('Ignore owner', 'Only apps without owner', 'Inactive or without owner')]
     [string]$OwnerFilter = 'Ignore owner',
+
+    [ValidateRange(0, 3650)]
+    [int]$Days = 90,
 
     [ValidateScript( { Use-RJInterface -Type Setting -Attribute "RJReport.EmailSender" } )]
     [string]$EmailFrom,
@@ -315,8 +341,8 @@ Write-RjRbLog -Message "AppOrigin: $AppOrigin" -Verbose
 Write-RjRbLog -Message "PermissionFilter: $PermissionFilter" -Verbose
 Write-RjRbLog -Message "CriticalApiPermissions: $(@($CriticalApiPermissions) -join ', ')" -Verbose
 Write-RjRbLog -Message "CriticalEntraRoles: $(@($CriticalEntraRoles) -join ', ')" -Verbose
-Write-RjRbLog -Message "Days: $Days" -Verbose
 Write-RjRbLog -Message "OwnerFilter: $OwnerFilter" -Verbose
+Write-RjRbLog -Message "Days: $Days" -Verbose
 Write-RjRbLog -Message "EmailFrom: $EmailFrom" -Verbose
 Write-RjRbLog -Message "BrandingHeaderImageUrl: $BrandingHeaderImageUrl" -Verbose
 Write-RjRbLog -Message "BrandingFooterImageUrl: $BrandingFooterImageUrl" -Verbose
@@ -415,10 +441,17 @@ if ($permissionFilterActive) {
     }
 }
 
+# "Only apps without owner" lists own applications without owner whatever their usage: the threshold does not apply
+$usageDays = $Days
+if ($OwnerFilter -eq 'Only apps without owner') {
+    $usageDays = 0
+}
+$usageText = if ($OwnerFilter -eq 'Only apps without owner') { 'Not checked (Only apps without owner)' } elseif ($Days -gt 0) { "$Days" } else { '0 (usage not checked)' }
+
 Write-Output "Applications to check: $AppOrigin"
 Write-Output "Permissions and roles: $PermissionFilter"
-Write-Output "Days without sign-in: $(if ($Days -gt 0) { $Days } else { '0 (usage not checked)' })"
 Write-Output "Owner filter: $OwnerFilter"
+Write-Output "Days without sign-in: $usageText"
 
 #endregion Parameter Validation
 
@@ -876,7 +909,7 @@ if ($applications.Count -gt 0) {
         }
     }
     catch {
-        if ($Days -gt 0) {
+        if ($usageDays -gt 0) {
             Write-Error "Reading the service principal sign-in activity report failed. The report needs the AuditLog.Read.All permission and a Microsoft Entra ID P1 or P2 license. Error: $($_.Exception.Message)" -ErrorAction Continue
             throw
         }
@@ -889,7 +922,7 @@ if ($applications.Count -gt 0) {
 }
 
 $nowUtc = (Get-Date).ToUniversalTime()
-$thresholdUtc = $nowUtc.AddDays(-$Days)
+$thresholdUtc = $nowUtc.AddDays(-$usageDays)
 
 foreach ($application in $applications) {
     $lastSignInUtc = $null
@@ -928,37 +961,39 @@ foreach ($application in $applications) {
 
 #region Owners
 
-# Owners are only read for applications the other filters leave in the report. "Inactive or without owner" needs
-# them for every application in scope, because an active application without owner is listed as well.
+# Report candidates: the applications the usage filter leaves in the report. "Inactive or without owner" keeps every
+# application in scope, because an active own application without owner is listed as well.
 if ($OwnerFilter -eq 'Inactive or without owner') {
-    $ownerLookupApplications = @($applications)
+    $reportCandidates = @($applications)
 }
 else {
-    $ownerLookupApplications = @($applications | Where-Object { $Days -eq 0 -or $_.UsageState -eq 'Inactive' -or $_.UsageState -eq 'NeverUsed' })
+    $reportCandidates = @($applications | Where-Object { $usageDays -eq 0 -or $_.UsageState -eq 'Inactive' -or $_.UsageState -eq 'NeverUsed' })
 }
 
-if ($ownerLookupApplications.Count -gt 0) {
-    Write-Output "Reading the owners of $($ownerLookupApplications.Count) application(s)..."
+# Owners are only checked for own applications. Third-party and Microsoft applications get no owner in this tenant
+# when they are consented, so almost all of them would count as without owner.
+$ownApplicationsToCheck = @($reportCandidates | Where-Object { $_.Origin -eq 'Own' })
+foreach ($application in $reportCandidates) {
+    if ($application.Origin -ne 'Own') {
+        $application.OwnerStatus = 'Not checked'
+    }
+}
+
+if ($ownApplicationsToCheck.Count -gt 0) {
+    Write-Output "Reading the owners of $($ownApplicationsToCheck.Count) own application(s)..."
     $ownerQuery = '$select=id,displayName,userPrincipalName,accountEnabled&$top=999'
 
-    # Step 1: own applications by the owners of their app registration, all others by the owners of their
-    # service principal (enterprise application)
-    $firstLookups = foreach ($application in $ownerLookupApplications) {
-        if ($application.Origin -eq 'Own') {
+    try {
+        # Step 1: the owners of the app registration
+        $firstLookups = foreach ($application in $ownApplicationsToCheck) {
             [PSCustomObject]@{ Application = $application; Url = ("/applications(appId='{0}')/owners?{1}" -f $application.AppId, $ownerQuery) }
         }
-        else {
-            [PSCustomObject]@{ Application = $application; Url = ("/servicePrincipals/{0}/owners?{1}" -f $application.ServicePrincipalId, $ownerQuery) }
-        }
-    }
-
-    try {
         Invoke-OwnerLookup -Lookups @($firstLookups)
 
-        # Step 2: own applications without an enabled user as owner of the app registration also count the
-        # owners of their enterprise application
-        $secondLookups = foreach ($application in $ownerLookupApplications) {
-            if ($application.Origin -eq 'Own' -and @($application.OwnerEntries | Where-Object { $_.Counts }).Count -eq 0) {
+        # Step 2: applications without an enabled user as owner of the app registration also count the owners of
+        # their enterprise application
+        $secondLookups = foreach ($application in $ownApplicationsToCheck) {
+            if (@($application.OwnerEntries | Where-Object { $_.Counts }).Count -eq 0) {
                 [PSCustomObject]@{ Application = $application; Url = ("/servicePrincipals/{0}/owners?{1}" -f $application.ServicePrincipalId, $ownerQuery) }
             }
         }
@@ -969,7 +1004,7 @@ if ($ownerLookupApplications.Count -gt 0) {
         throw
     }
 
-    foreach ($application in $ownerLookupApplications) {
+    foreach ($application in $ownApplicationsToCheck) {
         if (@($application.OwnerEntries | Where-Object { $_.Counts }).Count -gt 0) {
             $application.OwnerStatus = 'Yes'
         }
@@ -982,7 +1017,7 @@ if ($ownerLookupApplications.Count -gt 0) {
     }
 }
 
-$ownerLookupFailedCount = @($ownerLookupApplications | Where-Object { $_.OwnerStatus -eq 'Unknown' }).Count
+$ownerLookupFailedCount = @($ownApplicationsToCheck | Where-Object { $_.OwnerStatus -eq 'Unknown' }).Count
 if ($ownerLookupFailedCount -gt 0) {
     $ownerMessage = "The owners of $ownerLookupFailedCount application(s) could not be read; they are shown with owner 'Unknown' and never count as without owner."
     Write-RjRbLog -Message "WARNING: $ownerMessage"
@@ -997,10 +1032,10 @@ if ($ownerLookupFailedCount -gt 0) {
 #region     Data Processing
 ########################################################
 
-# Apply the owner filter. The usage filter is already applied to $ownerLookupApplications, except for
+# Apply the owner filter. The usage filter is already applied to $reportCandidates, except for
 # "Inactive or without owner", which keeps an application when either applies.
 $reportRows = [System.Collections.Generic.List[object]]::new()
-foreach ($application in $ownerLookupApplications) {
+foreach ($application in $reportCandidates) {
     $isInactive = ($application.UsageState -eq 'Inactive' -or $application.UsageState -eq 'NeverUsed')
     $hasNoOwner = ($application.OwnerStatus -eq 'No')
     $keepApplication = switch ($OwnerFilter) {
@@ -1033,7 +1068,7 @@ if ($permissionFilterActive) {
 }
 
 $resultTables = [System.Collections.Generic.List[object]]::new()
-if ($Days -gt 0) {
+if ($usageDays -gt 0) {
     $resultTables.Add(@{
             Title    = 'Inactive applications'
             FileName = 'inactive-applications.csv'
@@ -1054,6 +1089,14 @@ if ($Days -gt 0) {
                 Columns  = @('AppDisplayName', 'AppId', 'Origin', 'LastSignInUtc', 'DaysSinceLastSignIn', 'Owners') + $criticalColumns
             })
     }
+}
+elseif ($OwnerFilter -eq 'Only apps without owner') {
+    $resultTables.Add(@{
+            Title    = 'Own apps without owner'
+            FileName = 'own-applications-without-owner.csv'
+            Rows     = @($reportRows | Sort-Object -Property AppDisplayName)
+            Columns  = @('AppDisplayName', 'AppId', 'LastSignInUtc', 'DaysSinceLastSignIn', 'Owners') + $criticalColumns
+        })
 }
 else {
     $resultTables.Add(@{
@@ -1119,7 +1162,7 @@ if (($SendEmailReport -or $CreateDownloadLink) -and $totalFound -gt 0) {
             'Runbook Version'       = $Version
             'Applications to check' = $AppOrigin
             'Permissions and roles' = $PermissionFilter
-            'Days without sign-in'  = $Days
+            'Days without sign-in'  = $usageText
             'Owner filter'          = $OwnerFilter
             'Applications listed'   = $totalFound
         }
@@ -1189,13 +1232,12 @@ else {
     Write-Output ""
     Write-Output "## Sending the email report to '$EmailTo'..."
 
-    $daysText = if ($Days -gt 0) { "$Days" } else { "0 (usage not checked)" }
     $filterTable = @"
 | Filter | Value |
 |--------|-------|
 | **Applications to check** | $AppOrigin |
 | **Permissions and roles** | $PermissionFilter |
-| **Days without sign-in** | $daysText |
+| **Days without sign-in** | $usageText |
 | **Owner filter** | $OwnerFilter |
 "@
     $countLines = ($resultTables | ForEach-Object { "| **$($_.Title)** | $(@($_.Rows).Count) |" }) -join "`n"
@@ -1320,7 +1362,7 @@ if ($permissionFilterActive) {
     }
     $summaryRows.Add([PSCustomObject]@{ Metric = "With critical permissions or roles"; Value = "$($applications.Count)" })
 }
-$summaryRows.Add([PSCustomObject]@{ Metric = "Days without sign-in"; Value = $(if ($Days -gt 0) { "$Days" } else { "0 (usage not checked)" }) })
+$summaryRows.Add([PSCustomObject]@{ Metric = "Days without sign-in"; Value = $usageText })
 if (-not $usageDataAvailable) {
     $summaryRows.Add([PSCustomObject]@{ Metric = "Usage data"; Value = "Not available (Microsoft Entra ID P1 or P2 needed)" })
 }
