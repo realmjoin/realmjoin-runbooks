@@ -1,5 +1,11 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-11
+
+- Show runbook categories and names in the generated runbook documentation as in the RealmJoin Portal
+  - Categories of several words appear with spaces, for example "Agent Identity".
+  - Product names keep their spelling in runbook names, for example "Check OneDrive Status" and "List SharePoint SiteCollections".
+
 ## 2026-12-10
 
 - Add **Notify Users About Expiring Passwords (Scheduled)** Runbook in Org/Security (v1.0.0)
