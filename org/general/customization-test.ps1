@@ -15,6 +15,9 @@ RunbookCustomization: {
   ]
 }
 #>
+
+#Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+
 param(
     [string] $Action = "none",
     [string] $Mode,
