@@ -1,5 +1,15 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-11
+
+- Add **Add Or Remove SharePoint SiteCollection App Permission** Runbook in Org/Collab (v1.0.0)
+  - Grants an Entra ID app with the Sites.Selected permission Read, Write, Manage or FullControl on a site collection, or removes it.
+  - Changes an existing permission of the app to the selected level instead of creating a second one, and changes nothing if the level already matches.
+  - Uses the app's name from Entra ID as display name of a new permission when none is given.
+  - Shows the permissions of the app on the site before and after the change.
+- Add **List SharePoint SiteCollection App Permission** Runbook in Org/Collab (v1.0.0)
+  - Lists all apps with a Sites.Selected permission on a site collection with display name, App ID, permission level and permission ID.
+
 ## 2026-12-10
 
 - Add **Notify Users About Expiring Passwords (Scheduled)** Runbook in Org/Security (v1.0.0)
