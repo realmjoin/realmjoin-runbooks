@@ -1,4 +1,4 @@
-# Get Sharepoint Sitecollection Settings
+# Get SharePoint SiteCollection Settings
 
 List the settings of a SharePoint site collection
 
@@ -6,7 +6,7 @@ List the settings of a SharePoint site collection
 Lists all settings of a SharePoint site collection or OneDrive, given by its URL, as returned by Get-PnPTenantSite. The settings are grouped into categories such as general, sharing, access and security, storage and versioning. Nothing is changed.
 
 ## Where to find
-Org \ Collab \ Get Sharepoint Sitecollection Settings
+Org \ Collab \ Get SharePoint SiteCollection Settings
 
 ## Common use cases
 

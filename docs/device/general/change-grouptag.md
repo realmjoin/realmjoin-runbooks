@@ -1,4 +1,4 @@
-# Change Grouptag
+# Change GroupTag
 
 Assign a new Autopilot group tag to this device
 
@@ -6,7 +6,7 @@ Assign a new Autopilot group tag to this device
 Sets a new Windows Autopilot group tag on this device. The group tag decides which Autopilot profile and, through dynamic groups, which policies and apps the device gets, so changing it prepares the device for a different deployment. Nothing else on the device is changed.
 
 ## Where to find
-Device \ General \ Change Grouptag
+Device \ General \ Change GroupTag
 
 ## Permissions
 ### Application permissions

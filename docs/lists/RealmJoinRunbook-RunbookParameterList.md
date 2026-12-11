@@ -17,7 +17,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Toggle Drain Mode](#device-avd-toggle-drain-mode)
   - [General](#device-general)
     - [Assign Groups By Template](#device-general-assign-groups-by-template)
-    - [Change Grouptag](#device-general-change-grouptag)
+    - [Change GroupTag](#device-general-change-grouptag)
     - [Check Device Compliance](#device-general-check-device-compliance)
     - [Check Updatable Assets](#device-general-check-updatable-assets)
     - [Enroll Updatable Assets](#device-general-enroll-updatable-assets)
@@ -59,7 +59,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Teams](#group-teams)
     - [Archive Team](#group-teams-archive-team)
 - [Organization](#organization)
-  - [Agent-Identity](#organization-agent-identity)
+  - [Agent Identity](#organization-agent-identity)
     - [Add Or Remove Sponsor Owner](#organization-agent-identity-add-or-remove-sponsor-owner)
     - [Create Blueprint](#organization-agent-identity-create-blueprint)
     - [Create Identity](#organization-agent-identity-create-identity)
@@ -80,18 +80,18 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Report Expiring Application Credentials (Scheduled)](#organization-applications-report-expiring-application-credentials-scheduled)
     - [Update Application Registration](#organization-applications-update-application-registration)
   - [Collab](#organization-collab)
-    - [Check Onedrive Status](#organization-collab-check-onedrive-status)
-    - [Fix Sharepoint User Id Mismatch](#organization-collab-fix-sharepoint-user-id-mismatch)
-    - [Get Sharepoint Sitecollection Settings](#organization-collab-get-sharepoint-sitecollection-settings)
-    - [Get Sharepoint Tenant Settings](#organization-collab-get-sharepoint-tenant-settings)
-    - [List Sharepoint Sitecollection Permission](#organization-collab-list-sharepoint-sitecollection-permission)
-    - [List Sharepoint Sitecollections](#organization-collab-list-sharepoint-sitecollections)
-    - [Remove Inactive Guests From Sharepoint (Scheduled)](#organization-collab-remove-inactive-guests-from-sharepoint-scheduled)
+    - [Check OneDrive Status](#organization-collab-check-onedrive-status)
+    - [Fix SharePoint User Id Mismatch](#organization-collab-fix-sharepoint-user-id-mismatch)
+    - [Get SharePoint SiteCollection Settings](#organization-collab-get-sharepoint-sitecollection-settings)
+    - [Get SharePoint Tenant Settings](#organization-collab-get-sharepoint-tenant-settings)
+    - [List SharePoint SiteCollection Permission](#organization-collab-list-sharepoint-sitecollection-permission)
+    - [List SharePoint SiteCollections](#organization-collab-list-sharepoint-sitecollections)
+    - [Remove Inactive Guests From SharePoint (Scheduled)](#organization-collab-remove-inactive-guests-from-sharepoint-scheduled)
     - [Report Shared Channel Members (Scheduled)](#organization-collab-report-shared-channel-members-scheduled)
-    - [Report Sharepoint Retention Storage (Scheduled)](#organization-collab-report-sharepoint-retention-storage-scheduled)
-    - [Report Sharepoint Tenant Storage (Scheduled)](#organization-collab-report-sharepoint-tenant-storage-scheduled)
+    - [Report SharePoint Retention Storage (Scheduled)](#organization-collab-report-sharepoint-retention-storage-scheduled)
+    - [Report SharePoint Tenant Storage (Scheduled)](#organization-collab-report-sharepoint-tenant-storage-scheduled)
     - [Report Teams Channels (Scheduled)](#organization-collab-report-teams-channels-scheduled)
-    - [Set Sharepoint Sitecollection Settings](#organization-collab-set-sharepoint-sitecollection-settings)
+    - [Set SharePoint SiteCollection Settings](#organization-collab-set-sharepoint-sitecollection-settings)
   - [Devices](#organization-devices)
     - [Add Autopilot Device](#organization-devices-add-autopilot-device)
     - [Add Device Via Corporate Identifier](#organization-devices-add-device-via-corporate-identifier)
@@ -120,7 +120,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Add Management Partner](#organization-general-add-management-partner)
     - [Add Microsoft Store App Logos](#organization-general-add-microsoft-store-app-logos)
     - [Add Office365 Group](#organization-general-add-office365-group)
-    - [Add Or Remove Safelinks Exclusion](#organization-general-add-or-remove-safelinks-exclusion)
+    - [Add Or Remove SafeLinks Exclusion](#organization-general-add-or-remove-safelinks-exclusion)
     - [Add Or Remove Smartscreen Exclusion](#organization-general-add-or-remove-smartscreen-exclusion)
     - [Add Or Remove Trusted Site](#organization-general-add-or-remove-trusted-site)
     - [Add Primary Users Of Devices To Group (Scheduled)](#organization-general-add-primary-users-of-devices-to-group-scheduled)
@@ -160,7 +160,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Add Equipment Mailbox](#organization-mail-add-equipment-mailbox)
     - [Add Mail Contact](#organization-mail-add-mail-contact)
     - [Add Or Remove Public Folder](#organization-mail-add-or-remove-public-folder)
-    - [Add Or Remove Teams Mailcontact](#organization-mail-add-or-remove-teams-mailcontact)
+    - [Add Or Remove Teams MailContact](#organization-mail-add-or-remove-teams-mailcontact)
     - [Add Or Remove Tenant Allow Block List](#organization-mail-add-or-remove-tenant-allow-block-list)
     - [Add Room Mailbox](#organization-mail-add-room-mailbox)
     - [Add Shared Mailbox](#organization-mail-add-shared-mailbox)
@@ -194,7 +194,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [AVD](#user-avd)
     - [User Signout](#user-avd-user-signout)
   - [Collab](#user-collab)
-    - [Pre Provision Onedrive](#user-collab-pre-provision-onedrive)
+    - [Pre Provision OneDrive](#user-collab-pre-provision-onedrive)
   - [General](#user-general)
     - [Assign Groups By Template](#user-general-assign-groups-by-template)
     - [Assign Or Unassign License](#user-general-assign-or-unassign-license)
@@ -292,7 +292,7 @@ Add this device to a predefined set of groups
 
 <a name='device-general-change-grouptag'></a>
 
-### Change Grouptag
+### Change GroupTag
 Assign a new Autopilot group tag to this device
 
 | Parameter | Required | Type | Description |
@@ -735,7 +735,7 @@ Archive the team of this group
 <a name='organization'></a>
 # Organization
 <a name='organization-agent-identity'></a>
-## Agent-Identity
+## Agent Identity
 
 <a name='organization-agent-identity-add-or-remove-sponsor-owner'></a>
 
@@ -1112,7 +1112,7 @@ Update redirect URIs, SAML and sign-in settings of an app registration
 
 <a name='organization-collab-check-onedrive-status'></a>
 
-### Check Onedrive Status
+### Check OneDrive Status
 Check whether a user's OneDrive is active, locked or deleted
 
 | Parameter | Required | Type | Description |
@@ -1122,7 +1122,7 @@ Check whether a user's OneDrive is active, locked or deleted
 
 <a name='organization-collab-fix-sharepoint-user-id-mismatch'></a>
 
-### Fix Sharepoint User Id Mismatch
+### Fix SharePoint User Id Mismatch
 Find and remove SharePoint site user ID mismatches for selected users
 
 | Parameter | Required | Type | Description |
@@ -1147,7 +1147,7 @@ Find and remove SharePoint site user ID mismatches for selected users
 
 <a name='organization-collab-get-sharepoint-sitecollection-settings'></a>
 
-### Get Sharepoint Sitecollection Settings
+### Get SharePoint SiteCollection Settings
 List the settings of a SharePoint site collection
 
 | Parameter | Required | Type | Description |
@@ -1157,7 +1157,7 @@ List the settings of a SharePoint site collection
 
 <a name='organization-collab-get-sharepoint-tenant-settings'></a>
 
-### Get Sharepoint Tenant Settings
+### Get SharePoint Tenant Settings
 List the SharePoint and OneDrive tenant settings
 
 | Parameter | Required | Type | Description |
@@ -1166,7 +1166,7 @@ List the SharePoint and OneDrive tenant settings
 
 <a name='organization-collab-list-sharepoint-sitecollection-permission'></a>
 
-### List Sharepoint Sitecollection Permission
+### List SharePoint SiteCollection Permission
 List the administrators and members of a SharePoint site
 
 | Parameter | Required | Type | Description |
@@ -1176,7 +1176,7 @@ List the administrators and members of a SharePoint site
 
 <a name='organization-collab-list-sharepoint-sitecollections'></a>
 
-### List Sharepoint Sitecollections
+### List SharePoint SiteCollections
 List all SharePoint site collections of the tenant
 
 | Parameter | Required | Type | Description |
@@ -1193,7 +1193,7 @@ List all SharePoint site collections of the tenant
 
 <a name='organization-collab-remove-inactive-guests-from-sharepoint-scheduled'></a>
 
-### Remove Inactive Guests From Sharepoint (Scheduled)
+### Remove Inactive Guests From SharePoint (Scheduled)
 Remove disabled inactive guests from all SharePoint sites and OneDrives
 
 | Parameter | Required | Type | Description |
@@ -1245,7 +1245,7 @@ List shared channels of all teams with direct and indirect members
 
 <a name='organization-collab-report-sharepoint-retention-storage-scheduled'></a>
 
-### Report Sharepoint Retention Storage (Scheduled)
+### Report SharePoint Retention Storage (Scheduled)
 Report how much storage retention uses in SharePoint sites and OneDrives
 
 | Parameter | Required | Type | Description |
@@ -1270,7 +1270,7 @@ Report how much storage retention uses in SharePoint sites and OneDrives
 
 <a name='organization-collab-report-sharepoint-tenant-storage-scheduled'></a>
 
-### Report Sharepoint Tenant Storage (Scheduled)
+### Report SharePoint Tenant Storage (Scheduled)
 Monitor SharePoint storage and alert when limits are exceeded
 
 | Parameter | Required | Type | Description |
@@ -1318,7 +1318,7 @@ List private and shared channels of all teams with their owners
 
 <a name='organization-collab-set-sharepoint-sitecollection-settings'></a>
 
-### Set Sharepoint Sitecollection Settings
+### Set SharePoint SiteCollection Settings
 Change settings of a SharePoint site collection
 
 | Parameter | Required | Type | Description |
@@ -1972,7 +1972,7 @@ Create a Microsoft 365 group, optionally with a team
 
 <a name='organization-general-add-or-remove-safelinks-exclusion'></a>
 
-### Add Or Remove Safelinks Exclusion
+### Add Or Remove SafeLinks Exclusion
 Allow a URL pattern in a Safe Links policy or remove it
 
 | Parameter | Required | Type | Description |
@@ -2621,7 +2621,7 @@ Create or remove an Exchange Online public folder
 
 <a name='organization-mail-add-or-remove-teams-mailcontact'></a>
 
-### Add Or Remove Teams Mailcontact
+### Add Or Remove Teams MailContact
 Give a Teams channel a friendly email address or remove it
 
 | Parameter | Required | Type | Description |
@@ -3153,7 +3153,7 @@ Sign this user out of their AVD sessions
 
 <a name='user-collab-pre-provision-onedrive'></a>
 
-### Pre Provision Onedrive
+### Pre Provision OneDrive
 Request the OneDrive of this user before the first sign-in
 
 | Parameter | Required | Type | Description |

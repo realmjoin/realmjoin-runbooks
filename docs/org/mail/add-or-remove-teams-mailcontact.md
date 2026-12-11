@@ -1,4 +1,4 @@
-# Add Or Remove Teams Mailcontact
+# Add Or Remove Teams MailContact
 
 Give a Teams channel a friendly email address or remove it
 
@@ -6,7 +6,7 @@ Give a Teams channel a friendly email address or remove it
 Creates a mail contact that forwards a friendly email address to the long address Teams generates for a channel. People can then email the channel with an address they can remember. The same runbook removes the friendly address again.
 
 ## Where to find
-Org \ Mail \ Add Or Remove Teams Mailcontact
+Org \ Mail \ Add Or Remove Teams MailContact
 
 ## Permissions
 ### Application permissions

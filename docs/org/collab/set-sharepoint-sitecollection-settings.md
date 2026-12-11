@@ -1,4 +1,4 @@
-# Set Sharepoint Sitecollection Settings
+# Set SharePoint SiteCollection Settings
 
 Change settings of a SharePoint site collection
 
@@ -6,7 +6,7 @@ Change settings of a SharePoint site collection
 Changes one or more settings of a SharePoint site collection or OneDrive, given by its URL, with Set-PnPTenantSite. Only the settings that are filled in are changed; all other settings keep their current value. The current and the new value of every changed setting are shown in the output.
 
 ## Where to find
-Org \ Collab \ Set Sharepoint Sitecollection Settings
+Org \ Collab \ Set SharePoint SiteCollection Settings
 
 ## Common use cases
 

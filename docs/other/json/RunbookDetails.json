@@ -281,8 +281,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Change Grouptag",
-    "RunbookDisplayPath": "Device \\ General \\ Change Grouptag",
+    "RunbookDisplayName": "Change GroupTag",
+    "RunbookDisplayPath": "Device \\ General \\ Change GroupTag",
     "RelativeRunbookPath": "device/general/change-groupTag.ps1",
     "RelativeRunbookPath_PathOnly": "device/general",
     "PrimaryFolder": "Device",
@@ -3675,7 +3675,7 @@
     "RelativeRunbookPath": "org/Agent-Identity/add-or-remove-sponsor-owner.ps1",
     "RelativeRunbookPath_PathOnly": "org/Agent-Identity",
     "PrimaryFolder": "Org",
-    "SubFolder": "Agent-Identity",
+    "SubFolder": "Agent Identity",
     "Synopsis": "Add or remove sponsors or owners on agent identities and blueprints",
     "Description": "Revalidates the typed target and every directory object, enforces owner and sponsor object-type restrictions, checks sponsor-group eligibility, and changes the selected relationship through the current v1.0 typed cast endpoint.",
     "Notes": null,
@@ -3809,7 +3809,7 @@
     "RelativeRunbookPath": "org/Agent-Identity/create-blueprint.ps1",
     "RelativeRunbookPath_PathOnly": "org/Agent-Identity",
     "PrimaryFolder": "Org",
-    "SubFolder": "Agent-Identity",
+    "SubFolder": "Agent Identity",
     "Synopsis": "Create an Entra agent identity blueprint and its principal",
     "Description": "Creates an agent identity blueprint through the v1.0 typed application endpoint, waits for directory propagation, and creates the associated blueprint principal through the typed service principal endpoint. Sponsors are mandatory. Optional owners, manager applications, tags, and description are validated and added when supplied.",
     "Notes": null,
@@ -3977,7 +3977,7 @@
     "RelativeRunbookPath": "org/Agent-Identity/create-identity.ps1",
     "RelativeRunbookPath_PathOnly": "org/Agent-Identity",
     "PrimaryFolder": "Org",
-    "SubFolder": "Agent-Identity",
+    "SubFolder": "Agent Identity",
     "Synopsis": "Create an Entra agent identity from a blueprint",
     "Description": "Validates the selected blueprint, its principal, mandatory sponsors and optional owners. Creates an agent identity through the typed v1.0 endpoint, retrying only throttling and recognized propagation failures.",
     "Notes": null,
@@ -4128,7 +4128,7 @@
     "RelativeRunbookPath": "org/Agent-Identity/report-CA-targets_scheduled.ps1",
     "RelativeRunbookPath_PathOnly": "org/Agent-Identity",
     "PrimaryFolder": "Org",
-    "SubFolder": "Agent-Identity",
+    "SubFolder": "Agent Identity",
     "Synopsis": "Report Conditional Access targeting of Entra agent identities",
     "Description": "Compares agent identity and blueprint principal service-principal object IDs with Conditional Access\nclientApplications includeServicePrincipals and excludeServicePrincipals. This assesses autonomous,\napp-only workload-identity targeting. OBO access is governed through the signed-in user and cannot be\ninferred as agent coverage from this report.",
     "Notes": null,
@@ -4313,7 +4313,7 @@
     "RelativeRunbookPath": "org/Agent-Identity/report-inventory_scheduled.ps1",
     "RelativeRunbookPath_PathOnly": "org/Agent-Identity",
     "PrimaryFolder": "Org",
-    "SubFolder": "Agent-Identity",
+    "SubFolder": "Agent Identity",
     "Synopsis": "Inventory Entra agent identities, blueprints and agent users",
     "Description": "Inventories v1.0 agent identities, blueprints, blueprint principals, and agent users. For every\nagent identity it records enablement, Microsoft disablement, sponsors, owners, creation, tags,\nmanager applications, custom security attributes, and blueprint population. Relationship failures\nremain Unknown. It warns when app-only creation approaches the documented 250 identities per\nblueprint constraint; it does not describe this as a tenant-wide quota.",
     "Notes": null,
@@ -4517,7 +4517,7 @@
     "RelativeRunbookPath": "org/Agent-Identity/report-signins_scheduled.ps1",
     "RelativeRunbookPath_PathOnly": "org/Agent-Identity",
     "PrimaryFolder": "Org",
-    "SubFolder": "Agent-Identity",
+    "SubFolder": "Agent Identity",
     "Synopsis": "Report retained Entra agent identity sign-in events",
     "Description": "Uses the documented Microsoft Graph beta auditLogs/signIns query for service-principal events whose\nagent/agentType is agenticAppInstance. Applies an explicit UTC time window, follows pagination, summarizes\nsuccess, failure, resources, and identities, and optionally emails the result.",
     "Notes": null,
@@ -4717,7 +4717,7 @@
     "RelativeRunbookPath": "org/Agent-Identity/report-sponsors_scheduled.ps1",
     "RelativeRunbookPath_PathOnly": "org/Agent-Identity",
     "PrimaryFolder": "Org",
-    "SubFolder": "Agent-Identity",
+    "SubFolder": "Agent Identity",
     "Synopsis": "Report missing, disabled or guest sponsors of agent identities",
     "Description": "Checks v1.0 sponsors for agent identities and blueprints. It reports missing sponsors and sponsors\nthat are disabled, soft-deleted, or guest users. A lookup failure is Unknown and is never relabeled\nas missing. This runbook does not assign fallback sponsors; that remediation belongs to an interactive\nrunbook.",
     "Notes": null,
@@ -4904,7 +4904,7 @@
     "RelativeRunbookPath": "org/Agent-Identity/transfer-sponsorships.ps1",
     "RelativeRunbookPath_PathOnly": "org/Agent-Identity",
     "PrimaryFolder": "Org",
-    "SubFolder": "Agent-Identity",
+    "SubFolder": "Agent Identity",
     "Synopsis": "Transfer direct agent identity and blueprint sponsorships",
     "Description": "Enumerates Agent Identities and blueprints with pagination, finds sponsorship references held by the source user, and reports them by default. Execute mode requires explicit confirmation, revalidates each typed object and both users, adds the target first, removes the source second, enforces a cap, and is idempotent.",
     "Notes": null,
@@ -7979,8 +7979,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Check Onedrive Status",
-    "RunbookDisplayPath": "Org \\ Collab \\ Check Onedrive Status",
+    "RunbookDisplayName": "Check OneDrive Status",
+    "RunbookDisplayPath": "Org \\ Collab \\ Check OneDrive Status",
     "RelativeRunbookPath": "org/collab/check-OneDrive-status.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -8044,8 +8044,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Fix Sharepoint User Id Mismatch",
-    "RunbookDisplayPath": "Org \\ Collab \\ Fix Sharepoint User Id Mismatch",
+    "RunbookDisplayName": "Fix SharePoint User Id Mismatch",
+    "RunbookDisplayPath": "Org \\ Collab \\ Fix SharePoint User Id Mismatch",
     "RelativeRunbookPath": "org/collab/fix-SharePoint-user-id-mismatch.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -8375,8 +8375,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Get Sharepoint Sitecollection Settings",
-    "RunbookDisplayPath": "Org \\ Collab \\ Get Sharepoint Sitecollection Settings",
+    "RunbookDisplayName": "Get SharePoint SiteCollection Settings",
+    "RunbookDisplayPath": "Org \\ Collab \\ Get SharePoint SiteCollection Settings",
     "RelativeRunbookPath": "org/collab/get-SharePoint-SiteCollection-settings.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -8440,8 +8440,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Get Sharepoint Tenant Settings",
-    "RunbookDisplayPath": "Org \\ Collab \\ Get Sharepoint Tenant Settings",
+    "RunbookDisplayName": "Get SharePoint Tenant Settings",
+    "RunbookDisplayPath": "Org \\ Collab \\ Get SharePoint Tenant Settings",
     "RelativeRunbookPath": "org/collab/get-SharePoint-tenant-settings.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -8493,8 +8493,8 @@
     }
   },
   {
-    "RunbookDisplayName": "List Sharepoint Sitecollection Permission",
-    "RunbookDisplayPath": "Org \\ Collab \\ List Sharepoint Sitecollection Permission",
+    "RunbookDisplayName": "List SharePoint SiteCollection Permission",
+    "RunbookDisplayPath": "Org \\ Collab \\ List SharePoint SiteCollection Permission",
     "RelativeRunbookPath": "org/collab/list-SharePoint-SiteCollection-permission.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -8558,8 +8558,8 @@
     }
   },
   {
-    "RunbookDisplayName": "List Sharepoint Sitecollections",
-    "RunbookDisplayPath": "Org \\ Collab \\ List Sharepoint Sitecollections",
+    "RunbookDisplayName": "List SharePoint SiteCollections",
+    "RunbookDisplayPath": "Org \\ Collab \\ List SharePoint SiteCollections",
     "RelativeRunbookPath": "org/collab/list-SharePoint-SiteCollections.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -8750,8 +8750,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Remove Inactive Guests From Sharepoint_Scheduled",
-    "RunbookDisplayPath": "Org \\ Collab \\ Remove Inactive Guests From Sharepoint_Scheduled",
+    "RunbookDisplayName": "Remove Inactive Guests From SharePoint_Scheduled",
+    "RunbookDisplayPath": "Org \\ Collab \\ Remove Inactive Guests From SharePoint_Scheduled",
     "RelativeRunbookPath": "org/collab/remove-inactive-guests-from-SharePoint_scheduled.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -9442,8 +9442,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Report Sharepoint Retention Storage_Scheduled",
-    "RunbookDisplayPath": "Org \\ Collab \\ Report Sharepoint Retention Storage_Scheduled",
+    "RunbookDisplayName": "Report SharePoint Retention Storage_Scheduled",
+    "RunbookDisplayPath": "Org \\ Collab \\ Report SharePoint Retention Storage_Scheduled",
     "RelativeRunbookPath": "org/collab/report-SharePoint-retention-storage_scheduled.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -9772,8 +9772,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Report Sharepoint Tenant Storage_Scheduled",
-    "RunbookDisplayPath": "Org \\ Collab \\ Report Sharepoint Tenant Storage_Scheduled",
+    "RunbookDisplayName": "Report SharePoint Tenant Storage_Scheduled",
+    "RunbookDisplayPath": "Org \\ Collab \\ Report SharePoint Tenant Storage_Scheduled",
     "RelativeRunbookPath": "org/collab/report-SharePoint-tenant-storage_scheduled.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -10391,8 +10391,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Set Sharepoint Sitecollection Settings",
-    "RunbookDisplayPath": "Org \\ Collab \\ Set Sharepoint Sitecollection Settings",
+    "RunbookDisplayName": "Set SharePoint SiteCollection Settings",
+    "RunbookDisplayPath": "Org \\ Collab \\ Set SharePoint SiteCollection Settings",
     "RelativeRunbookPath": "org/collab/set-SharePoint-SiteCollection-settings.ps1",
     "RelativeRunbookPath_PathOnly": "org/collab",
     "PrimaryFolder": "Org",
@@ -18532,8 +18532,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Add Or Remove Safelinks Exclusion",
-    "RunbookDisplayPath": "Org \\ General \\ Add Or Remove Safelinks Exclusion",
+    "RunbookDisplayName": "Add Or Remove SafeLinks Exclusion",
+    "RunbookDisplayPath": "Org \\ General \\ Add Or Remove SafeLinks Exclusion",
     "RelativeRunbookPath": "org/general/add-or-remove-safeLinks-exclusion.ps1",
     "RelativeRunbookPath_PathOnly": "org/general",
     "PrimaryFolder": "Org",
@@ -25426,8 +25426,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Add Or Remove Teams Mailcontact",
-    "RunbookDisplayPath": "Org \\ Mail \\ Add Or Remove Teams Mailcontact",
+    "RunbookDisplayName": "Add Or Remove Teams MailContact",
+    "RunbookDisplayPath": "Org \\ Mail \\ Add Or Remove Teams MailContact",
     "RelativeRunbookPath": "org/mail/add-or-remove-teams-mailContact.ps1",
     "RelativeRunbookPath_PathOnly": "org/mail",
     "PrimaryFolder": "Org",
@@ -31073,8 +31073,8 @@
     }
   },
   {
-    "RunbookDisplayName": "Pre Provision Onedrive",
-    "RunbookDisplayPath": "User \\ Collab \\ Pre Provision Onedrive",
+    "RunbookDisplayName": "Pre Provision OneDrive",
+    "RunbookDisplayPath": "User \\ Collab \\ Pre Provision OneDrive",
     "RelativeRunbookPath": "user/collab/pre-provision-OneDrive.ps1",
     "RelativeRunbookPath_PathOnly": "user/collab",
     "PrimaryFolder": "User",

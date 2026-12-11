@@ -1,4 +1,4 @@
-# Pre Provision Onedrive
+# Pre Provision OneDrive
 
 Request the OneDrive of this user before the first sign-in
 
@@ -6,7 +6,7 @@ Request the OneDrive of this user before the first sign-in
 Requests the OneDrive of this user in SharePoint Online so it is available before the first sign-in. The account must be enabled and, when the license check is on, have a SharePoint service plan assigned. Nothing is requested if the OneDrive already exists. SharePoint creates the OneDrive in the background, usually within minutes and sometimes only after 24 hours, and the run does not wait for it.
 
 ## Where to find
-User \ Collab \ Pre Provision Onedrive
+User \ Collab \ Pre Provision OneDrive
 
 ## How it works
 
