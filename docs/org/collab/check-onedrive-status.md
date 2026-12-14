@@ -1,4 +1,4 @@
-# Check Onedrive Status
+# Check OneDrive Status
 
 Check whether a user's OneDrive is active, locked or deleted
 
@@ -6,7 +6,7 @@ Check whether a user's OneDrive is active, locked or deleted
 Looks up the personal OneDrive site of a user and reports whether it is active or archived, whether it is locked, and whether it sits in the tenant recycle bin. Works for users whose account has already been deleted, as their OneDrive may still be in the recycle bin. Nothing is changed.
 
 ## Where to find
-Org \ Collab \ Check Onedrive Status
+Org \ Collab \ Check OneDrive Status
 
 ## Common use cases
 

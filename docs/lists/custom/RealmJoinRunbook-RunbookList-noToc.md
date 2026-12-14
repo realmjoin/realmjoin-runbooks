@@ -24,7 +24,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Runbook Name | Synopsis |
 |--------------|----------|
 | Assign Groups By Template | Add this device to a predefined set of groups |
-| Change Grouptag | Assign a new Autopilot group tag to this device |
+| Change GroupTag | Assign a new Autopilot group tag to this device |
 | Check Device Compliance | Check the Intune compliance status of this device |
 | Check Updatable Assets | Check whether this device is enrolled in Windows Update for Business |
 | Enroll Updatable Assets | Enroll this device in Windows Update for Business |
@@ -90,7 +90,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 <a name='organization'></a>
 ## Organization
 <a name='organization-agent-identity'></a>
-### Agent-Identity
+### Agent Identity
 | Runbook Name | Synopsis |
 |--------------|----------|
 | Add Or Remove Sponsor Owner | Add or remove sponsors or owners on agent identities and blueprints |
@@ -121,18 +121,18 @@ Each category contains multiple runbooks that are further divided into subcatego
 ### Collab
 | Runbook Name | Synopsis |
 |--------------|----------|
-| Check Onedrive Status | Check whether a user's OneDrive is active, locked or deleted |
-| Fix Sharepoint User Id Mismatch | Find and remove SharePoint site user ID mismatches for selected users |
-| Get Sharepoint Sitecollection Settings | List the settings of a SharePoint site collection |
-| Get Sharepoint Tenant Settings | List the SharePoint and OneDrive tenant settings |
-| List Sharepoint Sitecollection Permission | List the administrators and members of a SharePoint site |
-| List Sharepoint Sitecollections | List all SharePoint site collections of the tenant |
-| Remove Inactive Guests From Sharepoint (Scheduled) | Remove disabled inactive guests from all SharePoint sites and OneDrives |
+| Check OneDrive Status | Check whether a user's OneDrive is active, locked or deleted |
+| Fix SharePoint User Id Mismatch | Find and remove SharePoint site user ID mismatches for selected users |
+| Get SharePoint SiteCollection Settings | List the settings of a SharePoint site collection |
+| Get SharePoint Tenant Settings | List the SharePoint and OneDrive tenant settings |
+| List SharePoint SiteCollection Permission | List the administrators and members of a SharePoint site |
+| List SharePoint SiteCollections | List all SharePoint site collections of the tenant |
+| Remove Inactive Guests From SharePoint (Scheduled) | Remove disabled inactive guests from all SharePoint sites and OneDrives |
 | Report Shared Channel Members (Scheduled) | List shared channels of all teams with direct and indirect members |
-| Report Sharepoint Retention Storage (Scheduled) | Report how much storage retention uses in SharePoint sites and OneDrives |
-| Report Sharepoint Tenant Storage (Scheduled) | Monitor SharePoint storage and alert when limits are exceeded |
+| Report SharePoint Retention Storage (Scheduled) | Report how much storage retention uses in SharePoint sites and OneDrives |
+| Report SharePoint Tenant Storage (Scheduled) | Monitor SharePoint storage and alert when limits are exceeded |
 | Report Teams Channels (Scheduled) | List private and shared channels of all teams with their owners |
-| Set Sharepoint Sitecollection Settings | Change settings of a SharePoint site collection |
+| Set SharePoint SiteCollection Settings | Change settings of a SharePoint site collection |
 
 <a name='organization-devices'></a>
 ### Devices
@@ -169,7 +169,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Add Management Partner | List or add a Partner Admin Link (PAL) for the tenant |
 | Add Microsoft Store App Logos | Add missing logos to Microsoft Store apps in Intune |
 | Add Office365 Group | Create a Microsoft 365 group, optionally with a team |
-| Add Or Remove Safelinks Exclusion | Allow a URL pattern in a Safe Links policy or remove it |
+| Add Or Remove SafeLinks Exclusion | Allow a URL pattern in a Safe Links policy or remove it |
 | Add Or Remove Smartscreen Exclusion | Allow, warn or block a URL in Defender SmartScreen |
 | Add Or Remove Trusted Site | Add a URL to the Intune trusted sites list or remove it |
 | Add Primary Users Of Devices To Group (Scheduled) | Keep a group in sync with the primary users of Intune devices |
@@ -213,7 +213,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Add Equipment Mailbox | Create an equipment mailbox with optional booking delegates |
 | Add Mail Contact | Create a mail contact for an external address |
 | Add Or Remove Public Folder | Create or remove an Exchange Online public folder |
-| Add Or Remove Teams Mailcontact | Give a Teams channel a friendly email address or remove it |
+| Add Or Remove Teams MailContact | Give a Teams channel a friendly email address or remove it |
 | Add Or Remove Tenant Allow Block List | Add or remove a Tenant Allow/Block List entry |
 | Add Room Mailbox | Create a room mailbox with optional booking delegates |
 | Add Shared Mailbox | Create a shared mailbox with optional delegates |
@@ -264,7 +264,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 ### Collab
 | Runbook Name | Synopsis |
 |--------------|----------|
-| Pre Provision Onedrive | Request the OneDrive of this user before the first sign-in |
+| Pre Provision OneDrive | Request the OneDrive of this user before the first sign-in |
 
 <a name='user-general'></a>
 ### General

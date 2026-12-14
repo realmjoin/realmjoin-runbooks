@@ -17,7 +17,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - Toggle Drain Mode
   - [General](#device-general)
     - Assign Groups By Template
-    - Change Grouptag
+    - Change GroupTag
     - Check Device Compliance
     - Check Updatable Assets
     - Enroll Updatable Assets
@@ -59,7 +59,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Teams](#group-teams)
     - Archive Team
 - [Organization](#organization)
-  - [Agent-Identity](#organization-agent-identity)
+  - [Agent Identity](#organization-agent-identity)
     - Add Or Remove Sponsor Owner
     - Create Blueprint
     - Create Identity
@@ -80,18 +80,18 @@ Each category contains multiple runbooks that are further divided into subcatego
     - Report Expiring Application Credentials (Scheduled)
     - Update Application Registration
   - [Collab](#organization-collab)
-    - Check Onedrive Status
-    - Fix Sharepoint User Id Mismatch
-    - Get Sharepoint Sitecollection Settings
-    - Get Sharepoint Tenant Settings
-    - List Sharepoint Sitecollection Permission
-    - List Sharepoint Sitecollections
-    - Remove Inactive Guests From Sharepoint (Scheduled)
+    - Check OneDrive Status
+    - Fix SharePoint User Id Mismatch
+    - Get SharePoint SiteCollection Settings
+    - Get SharePoint Tenant Settings
+    - List SharePoint SiteCollection Permission
+    - List SharePoint SiteCollections
+    - Remove Inactive Guests From SharePoint (Scheduled)
     - Report Shared Channel Members (Scheduled)
-    - Report Sharepoint Retention Storage (Scheduled)
-    - Report Sharepoint Tenant Storage (Scheduled)
+    - Report SharePoint Retention Storage (Scheduled)
+    - Report SharePoint Tenant Storage (Scheduled)
     - Report Teams Channels (Scheduled)
-    - Set Sharepoint Sitecollection Settings
+    - Set SharePoint SiteCollection Settings
   - [Devices](#organization-devices)
     - Add Autopilot Device
     - Add Device Via Corporate Identifier
@@ -120,7 +120,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - Add Management Partner
     - Add Microsoft Store App Logos
     - Add Office365 Group
-    - Add Or Remove Safelinks Exclusion
+    - Add Or Remove SafeLinks Exclusion
     - Add Or Remove Smartscreen Exclusion
     - Add Or Remove Trusted Site
     - Add Primary Users Of Devices To Group (Scheduled)
@@ -160,7 +160,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - Add Equipment Mailbox
     - Add Mail Contact
     - Add Or Remove Public Folder
-    - Add Or Remove Teams Mailcontact
+    - Add Or Remove Teams MailContact
     - Add Or Remove Tenant Allow Block List
     - Add Room Mailbox
     - Add Shared Mailbox
@@ -194,7 +194,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [AVD](#user-avd)
     - User Signout
   - [Collab](#user-collab)
-    - Pre Provision Onedrive
+    - Pre Provision OneDrive
   - [General](#user-general)
     - Assign Groups By Template
     - Assign Or Unassign License
@@ -260,7 +260,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Runbook Name | Synopsis |
 |--------------|----------|
 | Assign Groups By Template | Add this device to a predefined set of groups |
-| Change Grouptag | Assign a new Autopilot group tag to this device |
+| Change GroupTag | Assign a new Autopilot group tag to this device |
 | Check Device Compliance | Check the Intune compliance status of this device |
 | Check Updatable Assets | Check whether this device is enrolled in Windows Update for Business |
 | Enroll Updatable Assets | Enroll this device in Windows Update for Business |
@@ -338,7 +338,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 <a name='organization'></a>
 ## Organization
 <a name='organization-agent-identity'></a>
-### Agent-Identity
+### Agent Identity
 | Runbook Name | Synopsis |
 |--------------|----------|
 | Add Or Remove Sponsor Owner | Add or remove sponsors or owners on agent identities and blueprints |
@@ -373,18 +373,18 @@ Each category contains multiple runbooks that are further divided into subcatego
 ### Collab
 | Runbook Name | Synopsis |
 |--------------|----------|
-| Check Onedrive Status | Check whether a user's OneDrive is active, locked or deleted |
-| Fix Sharepoint User Id Mismatch | Find and remove SharePoint site user ID mismatches for selected users |
-| Get Sharepoint Sitecollection Settings | List the settings of a SharePoint site collection |
-| Get Sharepoint Tenant Settings | List the SharePoint and OneDrive tenant settings |
-| List Sharepoint Sitecollection Permission | List the administrators and members of a SharePoint site |
-| List Sharepoint Sitecollections | List all SharePoint site collections of the tenant |
-| Remove Inactive Guests From Sharepoint (Scheduled) | Remove disabled inactive guests from all SharePoint sites and OneDrives |
+| Check OneDrive Status | Check whether a user's OneDrive is active, locked or deleted |
+| Fix SharePoint User Id Mismatch | Find and remove SharePoint site user ID mismatches for selected users |
+| Get SharePoint SiteCollection Settings | List the settings of a SharePoint site collection |
+| Get SharePoint Tenant Settings | List the SharePoint and OneDrive tenant settings |
+| List SharePoint SiteCollection Permission | List the administrators and members of a SharePoint site |
+| List SharePoint SiteCollections | List all SharePoint site collections of the tenant |
+| Remove Inactive Guests From SharePoint (Scheduled) | Remove disabled inactive guests from all SharePoint sites and OneDrives |
 | Report Shared Channel Members (Scheduled) | List shared channels of all teams with direct and indirect members |
-| Report Sharepoint Retention Storage (Scheduled) | Report how much storage retention uses in SharePoint sites and OneDrives |
-| Report Sharepoint Tenant Storage (Scheduled) | Monitor SharePoint storage and alert when limits are exceeded |
+| Report SharePoint Retention Storage (Scheduled) | Report how much storage retention uses in SharePoint sites and OneDrives |
+| Report SharePoint Tenant Storage (Scheduled) | Monitor SharePoint storage and alert when limits are exceeded |
 | Report Teams Channels (Scheduled) | List private and shared channels of all teams with their owners |
-| Set Sharepoint Sitecollection Settings | Change settings of a SharePoint site collection |
+| Set SharePoint SiteCollection Settings | Change settings of a SharePoint site collection |
 
 [Back to the RealmJoin runbook overview](#table-of-contents)
 
@@ -425,7 +425,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Add Management Partner | List or add a Partner Admin Link (PAL) for the tenant |
 | Add Microsoft Store App Logos | Add missing logos to Microsoft Store apps in Intune |
 | Add Office365 Group | Create a Microsoft 365 group, optionally with a team |
-| Add Or Remove Safelinks Exclusion | Allow a URL pattern in a Safe Links policy or remove it |
+| Add Or Remove SafeLinks Exclusion | Allow a URL pattern in a Safe Links policy or remove it |
 | Add Or Remove Smartscreen Exclusion | Allow, warn or block a URL in Defender SmartScreen |
 | Add Or Remove Trusted Site | Add a URL to the Intune trusted sites list or remove it |
 | Add Primary Users Of Devices To Group (Scheduled) | Keep a group in sync with the primary users of Intune devices |
@@ -471,7 +471,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Add Equipment Mailbox | Create an equipment mailbox with optional booking delegates |
 | Add Mail Contact | Create a mail contact for an external address |
 | Add Or Remove Public Folder | Create or remove an Exchange Online public folder |
-| Add Or Remove Teams Mailcontact | Give a Teams channel a friendly email address or remove it |
+| Add Or Remove Teams MailContact | Give a Teams channel a friendly email address or remove it |
 | Add Or Remove Tenant Allow Block List | Add or remove a Tenant Allow/Block List entry |
 | Add Room Mailbox | Create a room mailbox with optional booking delegates |
 | Add Shared Mailbox | Create a shared mailbox with optional delegates |
@@ -530,7 +530,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 ### Collab
 | Runbook Name | Synopsis |
 |--------------|----------|
-| Pre Provision Onedrive | Request the OneDrive of this user before the first sign-in |
+| Pre Provision OneDrive | Request the OneDrive of this user before the first sign-in |
 
 [Back to the RealmJoin runbook overview](#table-of-contents)
 
