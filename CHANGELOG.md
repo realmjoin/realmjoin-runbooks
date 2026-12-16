@@ -52,10 +52,11 @@
   - The name template and the keep patterns accept `%GROUPTAG:x%` for the first x characters of the group tag, for example `%GROUPTAG:3%-%SERIAL%`.
   - New optional parameter "Keep names matching" (`KeepNamePattern`): devices whose current name matches one of the patterns, for example `%GROUPTAG%LTP*`, keep their name and are not renamed after a template change.
   - Defaults are unchanged; existing schedules behave as before.
-- Update **Auto Approve Driver Updates (scheduled)** Runbook in Org/Devices (v1.6.0)
+- Update **Auto Approve Driver Updates (Scheduled)** Runbook in Org/Devices (v1.6.0)
   - Add optional parameter `MinimumDriverAge` to approve only drivers released at least that many days ago, holding back new drivers for a while.
   - Combine with `MaximumDriverAge` to limit approval to a release-date window; a minimum larger than the maximum stops the run before anything is approved.
   - List the minimum age under "Filters Applied" in the report email.
+  - The "Dry run?" option is a Yes/No toggle like in the other runbooks; existing schedules keep their setting.
 
 
 ## 2026-12-01
