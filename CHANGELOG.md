@@ -1,5 +1,17 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-15
+
+- Update **Export Non Compliant Devices** Runbook in Org/General (v1.1.1)
+  - The full CSV lists every failing setting of a policy in a row of its own, so each row names its own setting and status.
+  - Reads all pages of the per-device compliance reports, so devices with many policies or users and policies with many failing settings are complete.
+- Update **Enrolled Devices Report (Scheduled)** Runbook in Org/General (v1.1.1)
+  - Grouping by an attribute named like the fixed columns Serial, User or Model, such as the device model, works and adds the column `<attribute> (group)`.
+  - The date column and the sort order follow the chosen criterion: `APAssignmentDate` for the Autopilot profile assignment, `IntuneEnrolledDate` for the Intune enrollment.
+- Update **List Inactive Devices** Runbook in Org/Security (v1.1.1)
+  - Every device has the owner columns, empty for devices without a primary user or owner, so the CSV always contains them.
+  - Shows the first registered owner for devices with several owners and fills the country column when listing by last sign-in.
+
 ## 2026-12-11
 
 - Show runbook categories and names in the generated runbook documentation as in the RealmJoin Portal

@@ -123,7 +123,7 @@ param(
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.1.0"
+$Version = "1.1.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "produceLinks: $produceLinks" -Verbose
@@ -264,6 +264,60 @@ function Invoke-ComplianceReportRequest {
     }
 }
 
+function Get-ComplianceReportTable {
+    <#
+        .SYNOPSIS
+        Reads all rows of an Intune compliance report action, page by page.
+
+        .DESCRIPTION
+        Requests the report in pages of 100 rows (skip and top) until every row is read: as many rows as the response's
+        TotalRowCount, or, without it, until a page returns fewer rows than requested. Throttling (HTTP 429) waits two
+        minutes and repeats the page once. Returns the schema of the first page and the rows of all pages in the shape of
+        a single report response.
+
+        .PARAMETER Uri
+        Full URI of the report action, e.g. "https://graph.microsoft.com/beta/deviceManagement/reports/getDevicePoliciesComplianceReport".
+
+        .PARAMETER Body
+        The request body without paging (filter and sort order of the report); skip and top are set per page.
+    #>
+    param(
+        [string]$Uri,
+        [hashtable]$Body
+    )
+
+    $pageSize = 100
+    $schema = $null
+    $rows = [System.Collections.Generic.List[object]]::new()
+    do {
+        $pageBody = $Body.Clone()
+        $pageBody.skip = $rows.Count
+        $pageBody.top = $pageSize
+        try {
+            $page = Invoke-ComplianceReportRequest -Uri $Uri -Body $pageBody
+        }
+        catch {
+            if ($_.Exception.Response.StatusCode.value__ -ne 429) {
+                throw
+            }
+            Write-RjRbLog -Message "Throttling exceeded - waiting 2 minutes before repeating the report request" -Verbose
+            Start-Sleep -Seconds 120
+            $page = Invoke-ComplianceReportRequest -Uri $Uri -Body $pageBody
+        }
+        if ($null -eq $schema) {
+            $schema = $page.Schema
+        }
+        $pageRows = @($page.Values)
+        foreach ($pageRow in $pageRows) {
+            $rows.Add($pageRow)
+        }
+        $totalRows = $page.TotalRowCount
+        $morePages = ($pageRows.Count -eq $pageSize) -and (($null -eq $totalRows) -or ($rows.Count -lt $totalRows))
+    } while ($morePages)
+
+    return [PSCustomObject]@{ Schema = $schema; Values = $rows.ToArray() }
+}
+
 function ConvertTo-DisplayValue {
     <#
         .SYNOPSIS
@@ -326,28 +380,13 @@ try {
     $deviceToPolicy = @{}
     foreach ($id in $devices.id) {
         $body = @{
-            skip    = 0
-            top     = 100
             filter  = "(DeviceId eq '$id')"
             orderBy = @(
                 "PolicyName asc"
             )
             search  = ""
         }
-        $result = $null
-        try {
-            $result = Invoke-ComplianceReportRequest -Uri "$reportsUri/getDevicePoliciesComplianceReport" -Body $body
-        }
-        catch {
-            if ($_.Exception.Response.StatusCode.value__ -eq 429) {
-                "## Throttling exceeded - Waiting/Cooldown 2min"
-                Start-Sleep -Seconds 120
-                $result = Invoke-ComplianceReportRequest -Uri "$reportsUri/getDevicePoliciesComplianceReport" -Body $body
-            }
-            else {
-                throw $_
-            }
-        }
+        $result = Get-ComplianceReportTable -Uri "$reportsUri/getDevicePoliciesComplianceReport" -Body $body
         $policies = @{}
         foreach ($row in $result.Values) {
             $properties = @{}
@@ -360,28 +399,13 @@ try {
                 $settingsBody = @{
                     select  = @(
                     )
-                    skip    = 0
-                    top     = 100
                     filter  = "(DeviceId eq '$id') and (PolicyId eq '$($properties.PolicyId)')"
                     orderBy = @(
                         "SettingName asc"
                     )
                     search  = ""
                 }
-                $settingsResult = $null
-                try {
-                    $settingsResult = Invoke-ComplianceReportRequest -Uri "$reportsUri/getDevicePolicySettingsComplianceReport" -Body $settingsBody
-                }
-                catch {
-                    if ($_.Exception.Response.StatusCode.value__ -eq 429) {
-                        "## Throttling exceeded - Waiting/Cooldown 2min"
-                        Start-Sleep -Seconds 120
-                        $settingsResult = Invoke-ComplianceReportRequest -Uri "$reportsUri/getDevicePolicySettingsComplianceReport" -Body $settingsBody
-                    }
-                    else {
-                        throw $_
-                    }
-                }
+                $settingsResult = Get-ComplianceReportTable -Uri "$reportsUri/getDevicePolicySettingsComplianceReport" -Body $settingsBody
                 $settings = @{}
                 foreach ($settingsRow in $settingsResult.Values) {
                     $settingsProperties = @{}
@@ -425,29 +449,37 @@ finally {
 "## Create full CSV - listing every device, policy and setting individually"
 $fullCsv = @()
 foreach ($device in $deviceToPolicy.Keys) {
+    $deviceObject = $devices | Where-Object { $_.id -eq $device }
     foreach ($policy in $deviceToPolicy[$device].Keys) {
-        $row = "" | Select-Object DeviceName, UPN, ManagedDeviceOwnerType, OperatingSystem, PolicyName, PolicyStatus_loc, SettingName, SettingStatus_loc, LastContact, SerialNumber, PolicyId, SettingId, DeviceId
-        $deviceObject = $devices | Where-Object { $_.id -eq $device }
-        $row.DeviceId = $device
-        $row.SerialNumber = $deviceObject.serialNumber
-        $row.DeviceName = $deviceObject.deviceName
-        $row.ManagedDeviceOwnerType = $deviceObject.managedDeviceOwnerType
-        $row.PolicyId = $policy
-        $row.PolicyName = $deviceToPolicy[$device][$policy].PolicyName
-        $row.PolicyStatus_loc = $deviceToPolicy[$device][$policy].PolicyStatus_loc
-        $row.UPN = $deviceToPolicy[$device][$policy].UPN
-        $row.LastContact = $deviceToPolicy[$device][$policy].LastContact
-        $row.OperatingSystem = $deviceObject.operatingSystem
-        foreach ($setting in $deviceToPolicy[$device][$policy].Settings.Keys) {
-            $row.SettingId = $setting
-            $row.SettingName = $deviceToPolicy[$device][$policy].Settings[$setting].SettingName
-            $row.SettingStatus_loc = $deviceToPolicy[$device][$policy].Settings[$setting].SettingStatus_loc
-            $fullCsv += $row
+        $policyObject = $deviceToPolicy[$device][$policy]
+        # One row per failing setting, one row with empty setting columns for a policy without failing settings. Each row is
+        # an object of its own: rows sharing one object would all show the last setting of the policy.
+        $settingIds = @($policyObject.Settings.Keys)
+        if ($settingIds.Count -eq 0) {
+            $settingIds = @("")
         }
-        if ($deviceToPolicy[$device][$policy].Settings.Count -eq 0) {
-            $row.SettingId = ""
-            $row.SettingName = ""
-            $row.SettingStatus_loc = ""
+        foreach ($setting in $settingIds) {
+            $row = "" | Select-Object DeviceName, UPN, ManagedDeviceOwnerType, OperatingSystem, PolicyName, PolicyStatus_loc, SettingName, SettingStatus_loc, LastContact, SerialNumber, PolicyId, SettingId, DeviceId
+            $row.DeviceId = $device
+            $row.SerialNumber = $deviceObject.serialNumber
+            $row.DeviceName = $deviceObject.deviceName
+            $row.ManagedDeviceOwnerType = $deviceObject.managedDeviceOwnerType
+            $row.PolicyId = $policy
+            $row.PolicyName = $policyObject.PolicyName
+            $row.PolicyStatus_loc = $policyObject.PolicyStatus_loc
+            $row.UPN = $policyObject.UPN
+            $row.LastContact = $policyObject.LastContact
+            $row.OperatingSystem = $deviceObject.operatingSystem
+            if ($setting) {
+                $row.SettingId = $setting
+                $row.SettingName = $policyObject.Settings[$setting].SettingName
+                $row.SettingStatus_loc = $policyObject.Settings[$setting].SettingStatus_loc
+            }
+            else {
+                $row.SettingId = ""
+                $row.SettingName = ""
+                $row.SettingStatus_loc = ""
+            }
             $fullCsv += $row
         }
     }
