@@ -52,7 +52,7 @@ Transitive user members of the configured group are excluded — intended for ac
 
 ### Individually excluded users (`ExcludeUserIds`, optional)
 
-Individual users can be excluded directly via the multi-user picker — for one-off exclusions where a dedicated exclusion group is not worth maintaining. The list accepts user **object IDs** and **user principal names** (UPNs). Unresolvable entries (e.g. a deleted account) log a warning and are ignored, so a stale entry never breaks a scheduled sync.
+Individual users can be excluded directly via the multi-user picker — for one-off exclusions where a dedicated exclusion group is not worth maintaining. The list accepts user **object IDs** and **user principal names** (UPNs). Unresolvable entries (e.g. a deleted account) log a warning and are ignored, so a stale entry never breaks a scheduled sync. Any other lookup error (for example throttling or a missing permission) fails the job before the group is changed.
 
 ### Maintaining exclusions via Runbook Customization (without the pickers)
 
@@ -165,7 +165,8 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 
 - The registration report requires an **Entra ID P1 or P2** license.
 - PIM-eligible role assignments (admin exclusion) require an **Entra ID P2** license — without it, only active role assignments are excluded.
-- If a list read fails (registration report, role assignments, members of a role-assignable group or of the exclusion group, current members of the target group), the job fails before the group is changed, so a sync never runs on incomplete data.
+- If a list read fails (registration report, role assignments, members of a role-assignable group or of the exclusion group, current members of the target group), the job fails before the group is changed, so a sync never runs on incomplete data. The same applies when an admin role holder or an excluded user cannot be looked up.
+- When no user qualifies but the target group has user members, a live run stops before any change, because an empty result is almost always a configuration error (for example a typo in `SecureMethodsOverride`). A dry run lists the members that would be removed; to empty the group on purpose, remove the members manually.
 - The report does not include **disabled** or soft-deleted users — such accounts are removed from the group on the next run.
 - Report data can lag behind recent registration changes; a newly registered method may take one sync cycle to be reflected.
 - The runbook processes large tenants (20k+ users) via paged report reads and batched group writes with automatic throttling retries.

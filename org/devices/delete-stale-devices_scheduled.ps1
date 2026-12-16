@@ -272,7 +272,7 @@ if ($CallerName) {
     Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 }
 
-$Version = "2.3.0"
+$Version = "2.4.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 # Add Parameter in Verbose output
@@ -561,7 +561,7 @@ foreach ($device in $devices) {
     elseif ($MacOS -and $device.operatingSystem -eq "macOS") {
         $include = $true
     }
-    elseif ($iOS -and $device.operatingSystem -eq "iOS") {
+    elseif ($iOS -and $device.operatingSystem -in @("iOS", "iPadOS")) {
         $include = $true
     }
     elseif ($Android -and $device.operatingSystem -eq "Android") {
@@ -645,8 +645,8 @@ if ($MacOS) {
 }
 
 if ($iOS) {
-    $iOSCount = ($filteredDevices | Where-Object { $_.operatingSystem -eq "iOS" } | Measure-Object).Count
-    Write-Output "iOS devices: $($iOSCount)"
+    $iOSCount = ($filteredDevices | Where-Object { $_.operatingSystem -in @("iOS", "iPadOS") } | Measure-Object).Count
+    Write-Output "iOS/iPadOS devices: $($iOSCount)"
 }
 
 if ($Android) {
@@ -803,7 +803,7 @@ if ($CreateDownloadLink -and $reportFiles.Count -gt 0) {
 $selectedPlatforms = @()
 if ($Windows) { $selectedPlatforms += 'Windows' }
 if ($MacOS) { $selectedPlatforms += 'macOS' }
-if ($iOS) { $selectedPlatforms += 'iOS' }
+if ($iOS) { $selectedPlatforms += 'iOS/iPadOS' }
 if ($Android) { $selectedPlatforms += 'Android' }
 $platformSummary = if ($selectedPlatforms.Count -gt 0) { $selectedPlatforms -join ', ' } else { 'No specific platforms selected' }
 $totalDevicesEvaluated = ($devices | Measure-Object).Count
@@ -890,8 +890,8 @@ $(
         $summaryLines += "| **macOS Devices** | $macOSCount |"
     }
     if ($iOS) {
-        $iOSCount = ($filteredDevices | Where-Object { $_.operatingSystem -eq "iOS" } | Measure-Object).Count
-        $summaryLines += "| **iOS Devices** | $iOSCount |"
+        $iOSCount = ($filteredDevices | Where-Object { $_.operatingSystem -in @("iOS", "iPadOS") } | Measure-Object).Count
+        $summaryLines += "| **iOS/iPadOS Devices** | $iOSCount |"
     }
     if ($Android) {
         $androidCount = ($filteredDevices | Where-Object { $_.operatingSystem -eq "Android" } | Measure-Object).Count
@@ -1069,7 +1069,7 @@ $summaryValues["Stale devices"] = $filteredDevices.Count
 if ($groupFilterActive) { $summaryValues["Skipped, primary user not resolved"] = $skippedDevices.Count }
 if ($Windows) { $summaryValues["Windows devices"] = $windowsCount }
 if ($MacOS) { $summaryValues["macOS devices"] = $macOSCount }
-if ($iOS) { $summaryValues["iOS devices"] = $iOSCount }
+if ($iOS) { $summaryValues["iOS/iPadOS devices"] = $iOSCount }
 if ($Android) { $summaryValues["Android devices"] = $androidCount }
 if ($DeleteDevices) {
     $summaryValues["Successfully deleted"] = $deletedDevices.Count

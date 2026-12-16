@@ -6,6 +6,10 @@
             "Id": "00000003-0000-0000-c000-000000000000",
             "AppRoleAssignments": [
                 {
+                    "Value": "Device.Read.All",
+                    "Reason": "Reads the deviceId of the group's member devices and owned devices, which identifies each device in Windows Update for Business"
+                },
+                {
                     "Value": "Group.Read.All",
                     "Reason": "Reads the group's transitive device and user members to find devices to unenroll"
                 },

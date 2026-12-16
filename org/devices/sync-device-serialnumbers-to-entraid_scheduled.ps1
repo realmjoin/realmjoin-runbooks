@@ -49,6 +49,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 
 param(
     [int] $ExtensionAttributeNumber = 1,
@@ -72,45 +73,130 @@ $ExtensionAttributeName = "extensionAttribute$ExtensionAttributeNumber"
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.1"
+$Version = "1.1.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
+function Get-GraphPagedResult {
+    <#
+        .SYNOPSIS
+        Retrieves all items from a paginated Microsoft Graph API endpoint.
+
+        .DESCRIPTION
+        Takes an initial Microsoft Graph API URI and retrieves all items across multiple pages
+        by following the @odata.nextLink property in the response. Logs progress for slow or
+        large pulls and surfaces Graph errors with the failing URI for easier troubleshooting.
+
+        .PARAMETER Uri
+        The initial Microsoft Graph API endpoint URI to query. This should be a full URL,
+        e.g., "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/healthOverviews".
+
+        .EXAMPLE
+        PS C:\> $allIssues = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/issues"
+    #>
+    param(
+        [string]$Uri
+    )
+
+    $allResults = [System.Collections.Generic.List[object]]::new()
+    $nextLink = $Uri
+    $pageCount = 0
+
+    do {
+        try {
+            $response = Invoke-MgGraphRequest -Uri $nextLink -Method GET -ErrorAction Stop
+        }
+        catch {
+            Write-Error "Failed to retrieve paged data from '$nextLink': $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
+
+        $pageCount++
+        if ($response.value) {
+            $allResults.AddRange([object[]]$response.value)
+        }
+
+        if ($pageCount % 5 -eq 0) {
+            Write-RjRbLog -Message "Pagination progress: $pageCount pages, $($allResults.Count) items retrieved so far" -Verbose
+        }
+
+        $nextLink = $response.'@odata.nextLink'
+    } while ($nextLink)
+
+    if ($pageCount -gt 1) {
+        Write-RjRbLog -Message "Pagination complete: $pageCount pages, $($allResults.Count) total items" -Verbose
+    }
+
+    return $allResults.ToArray()
+}
+
 # Connect to Microsoft Graph
-Connect-RjRbGraph
+try {
+    Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+}
+catch {
+    Write-Error "Failed to connect to Microsoft Graph: $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
+# Return Graph responses as objects, as the device and report code below expects them
+$PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
 
 # Get tenant information
 Write-Output "## Retrieving tenant information..."
-$organization = Invoke-RjRbRestMethodGraph -Resource "/organization" -ErrorAction SilentlyContinue
 $tenantDisplayName = "Unknown Tenant"
-
-if ($organization -and $organization.Count -gt 0) {
-    $tenantDisplayName = $organization[0].displayName
-    Write-Output "## Tenant: $tenantDisplayName"
+try {
+    $organizationResponse = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
+    if ($organizationResponse.value -and @($organizationResponse.value).Count -gt 0) {
+        $tenantDisplayName = @($organizationResponse.value)[0].displayName
+        Write-Output "## Tenant: $tenantDisplayName"
+    }
+}
+catch {
+    Write-RjRbLog -Message "Failed to retrieve tenant information: $($_.Exception.Message)" -Verbose
 }
 Write-Output ""
 
 # Define the properties to select from Intune devices
-$intuneSelectString = "deviceName, id, serialNumber, azureADDeviceId"
+$intuneSelectString = "deviceName,id,serialNumber,azureADDeviceId"
 
 # Get all managed devices from Intune
 Write-Output "## Retrieving managed devices from Intune..."
-$intuneDevices = Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/managedDevices" -OdSelect $intuneSelectString -FollowPaging
+$intuneDevices = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices?`$select=$intuneSelectString")
 
 Write-Output "Found $($intuneDevices.Count) devices in Intune."
 Write-Output ""
 
 # Get all devices from Azure AD
-Write-Output "## Retrieving devices from Azure AD..."
-$aadDevices = Invoke-RjRbRestMethodGraph -Resource "/devices" -OdSelect "id,displayName,extensionAttributes" -FollowPaging
+Write-Output "## Retrieving devices from Entra ID..."
+$aadDevices = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/devices?`$select=id,deviceId,displayName,extensionAttributes")
 
-Write-Output "Found $($aadDevices.Count) devices in Azure AD."
+Write-Output "Found $($aadDevices.Count) devices in Entra ID."
 Write-Output ""
+
+# Index the Entra ID devices by their device ID, which Intune stores as azureADDeviceId. Display names are not unique
+# (stale duplicates, default names such as "iPhone"), so they are never used to match devices. A device ID that
+# several Entra ID devices share is ambiguous; such devices are skipped.
+$aadDevicesByDeviceId = @{}
+$duplicateDeviceIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($entraDevice in $aadDevices) {
+    if ([string]::IsNullOrWhiteSpace($entraDevice.deviceId)) {
+        continue
+    }
+    if ($aadDevicesByDeviceId.ContainsKey($entraDevice.deviceId)) {
+        [void]$duplicateDeviceIds.Add($entraDevice.deviceId)
+    }
+    else {
+        $aadDevicesByDeviceId[$entraDevice.deviceId] = $entraDevice
+    }
+}
 
 # Initialize counters and arrays for reporting
 $processedCount = 0
 $updatedCount = 0
 $skippedCount = 0
 $errorCount = 0
+$noEntraDeviceIdCount = 0
+$noMatchingEntraDeviceCount = 0
+$ambiguousEntraDeviceCount = 0
 $updatedDevices = @()
 $skippedDevices = @()
 $errorDevices = @()
@@ -140,17 +226,48 @@ foreach ($intuneDevice in $intuneDevices) {
         continue
     }
 
-    # Find the corresponding Azure AD device by display name
-    $matchingAadDevice = $aadDevices | Where-Object { $_.displayName -eq $intuneDevice.deviceName } | Select-Object -First 1
-
-    if (-not $matchingAadDevice) {
-        Write-Output "[$($processedCount)/$($intuneDevices.Count)] No matching Azure AD device found for $($intuneDevice.deviceName) (ID: $($intuneDevice.id)). Skipping."
+    # Find the corresponding Entra ID device by its device ID (azureADDeviceId in Intune; all zeros when the device
+    # is not registered in Entra ID)
+    $entraDeviceId = "$($intuneDevice.azureADDeviceId)".Trim()
+    if ([string]::IsNullOrEmpty($entraDeviceId) -or $entraDeviceId -eq "00000000-0000-0000-0000-000000000000") {
+        Write-Output "[$($processedCount)/$($intuneDevices.Count)] Device $($intuneDevice.deviceName) (ID: $($intuneDevice.id)) has no Entra ID device ID in Intune. Skipping."
         $skippedDevices += [PSCustomObject]@{
             DeviceName   = $intuneDevice.deviceName
             IntuneID     = $intuneDevice.id
             AzureADID    = "N/A"
             SerialNumber = $intuneDevice.serialNumber
-            Reason       = "No matching Azure AD device found"
+            Reason       = "No Entra ID device ID in Intune"
+        }
+        $skippedCount++
+        $noEntraDeviceIdCount++
+        continue
+    }
+
+    if ($duplicateDeviceIds.Contains($entraDeviceId)) {
+        Write-Output "[$($processedCount)/$($intuneDevices.Count)] Several Entra ID devices have the device ID $entraDeviceId of $($intuneDevice.deviceName) (ID: $($intuneDevice.id)). Skipping."
+        $skippedDevices += [PSCustomObject]@{
+            DeviceName   = $intuneDevice.deviceName
+            IntuneID     = $intuneDevice.id
+            AzureADID    = "N/A"
+            SerialNumber = $intuneDevice.serialNumber
+            Reason       = "Several Entra ID devices with the same device ID"
+        }
+        $skippedCount++
+        $ambiguousEntraDeviceCount++
+        continue
+    }
+
+    $matchingAadDevice = $aadDevicesByDeviceId[$entraDeviceId]
+
+    if (-not $matchingAadDevice) {
+        $noMatchingEntraDeviceCount++
+        Write-Output "[$($processedCount)/$($intuneDevices.Count)] No matching Entra ID device found for $($intuneDevice.deviceName) (ID: $($intuneDevice.id)). Skipping."
+        $skippedDevices += [PSCustomObject]@{
+            DeviceName   = $intuneDevice.deviceName
+            IntuneID     = $intuneDevice.id
+            AzureADID    = "N/A"
+            SerialNumber = $intuneDevice.serialNumber
+            Reason       = "No matching Entra ID device found"
         }
         $skippedCount++
         continue
@@ -168,7 +285,7 @@ foreach ($intuneDevice in $intuneDevices) {
 
         # If we're only processing devices with missing or mismatched serial numbers and this one matches, skip it
         if (-not $ProcessAllDevices -and $currentExtensionValue -eq $intuneDevice.serialNumber) {
-            Write-Output "[$($processedCount)/$($intuneDevices.Count)] Device $($intuneDevice.deviceName) (ID: $($intuneDevice.id)) already has correct serial number in AAD. Skipping."
+            Write-Output "[$($processedCount)/$($intuneDevices.Count)] Device $($intuneDevice.deviceName) (ID: $($intuneDevice.id)) already has correct serial number in Entra ID. Skipping."
             $skippedDevices += [PSCustomObject]@{
                 DeviceName   = $intuneDevice.deviceName
                 IntuneID     = $intuneDevice.id
@@ -188,15 +305,17 @@ foreach ($intuneDevice in $intuneDevices) {
         }
 
         # Try to update the Azure AD device
+        $updateUri = "https://graph.microsoft.com/v1.0/devices/$($aadDevice.id)"
+        $updateJson = $updateBody | ConvertTo-Json -Depth 5
         try {
-            Invoke-RjRbRestMethodGraph -Resource "/devices/$($aadDevice.id)" -Method PATCH -Body $updateBody -ContentType "application/json" | Out-Null
+            Invoke-MgGraphRequest -Uri $updateUri -Method PATCH -Body $updateJson -ContentType "application/json" -ErrorAction Stop | Out-Null
         }
         catch {
             # If we get an authentication error, try to reconnect and retry
-            if ($_.Exception.Message -like "*InvalidAuthenticationToken*") {
+            if ("$($_.ErrorDetails.Message) $($_.Exception.Message)" -like "*InvalidAuthenticationToken*") {
                 Write-Output "Authentication token expired. Reconnecting to Microsoft Graph..."
-                Connect-RjRbGraph
-                Invoke-RjRbRestMethodGraph -Resource "/devices/$($aadDevice.id)" -Method PATCH -Body $updateBody -ContentType "application/json" | Out-Null
+                Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+                Invoke-MgGraphRequest -Uri $updateUri -Method PATCH -Body $updateJson -ContentType "application/json" -ErrorAction Stop | Out-Null
             }
             else {
                 throw
@@ -234,6 +353,11 @@ Write-Output "Total devices in Intune: $($intuneDevices.Count)"
 Write-Output "Devices processed: $processedCount"
 Write-Output "Devices updated: $updatedCount"
 Write-Output "Devices skipped: $skippedCount"
+Write-Output "  Without Entra ID device ID in Intune: $noEntraDeviceIdCount"
+Write-Output "  Without matching Entra ID device: $noMatchingEntraDeviceCount"
+if ($ambiguousEntraDeviceCount -gt 0) {
+    Write-Output "  With several Entra ID devices of the same device ID: $ambiguousEntraDeviceCount"
+}
 Write-Output "Devices with errors: $errorCount"
 Write-Output ""
 
@@ -243,7 +367,7 @@ if (-not [string]::IsNullOrEmpty($sendReportTo)) {
 
     # Create HTML content for email
     $HTMLBody = "<h2>Device Serial Number Sync Report - $tenantDisplayName</h2>"
-    $HTMLBody += "<p>This report shows the results of syncing serial numbers from Intune devices to Azure AD device extension attributes.</p>"
+    $HTMLBody += "<p>This report shows the results of syncing serial numbers from Intune devices to Entra ID device extension attributes.</p>"
 
     # Add summary section
     $HTMLBody += "<h3>Summary</h3>"
@@ -336,7 +460,8 @@ if (-not [string]::IsNullOrEmpty($sendReportTo)) {
 
     Write-Output "Sending report to '$sendReportTo'..."
     try {
-        Invoke-RjRbRestMethodGraph -Resource "/users/$sendReportFrom/sendMail" -Method POST -Body @{ message = $message } -ContentType "application/json" | Out-Null
+        $sendMailUri = "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($sendReportFrom))/sendMail"
+        Invoke-MgGraphRequest -Uri $sendMailUri -Method POST -Body (@{ message = $message } | ConvertTo-Json -Depth 10) -ContentType "application/json" -ErrorAction Stop | Out-Null
         Write-Output "Report successfully sent to '$sendReportTo'."
     }
     catch {
@@ -344,5 +469,7 @@ if (-not [string]::IsNullOrEmpty($sendReportTo)) {
         Write-RjRbLog -Message "Error sending email: $_" -Verbose
     }
 }
+
+Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
 
 Write-Output "## Operation completed."

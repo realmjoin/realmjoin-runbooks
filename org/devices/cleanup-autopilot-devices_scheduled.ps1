@@ -274,7 +274,7 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.4.0"
+$Version = "1.4.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "DeleteMode: $DeleteMode" -Verbose
@@ -315,15 +315,6 @@ try {
 }
 catch {
     Write-Error "Failed to connect to Microsoft Graph: $_" -ErrorAction Continue
-    throw
-}
-
-# Connect-RjRbGraph is required because Send-RjRbReportEmail (optional email path) uses it for sender auth.
-try {
-    Connect-RjRbGraph
-}
-catch {
-    Write-Error "Failed to connect via Connect-RjRbGraph (required for email sender auth): $_" -ErrorAction Continue
     throw
 }
 
@@ -597,6 +588,8 @@ $orphanedCutoff = (Get-Date).AddDays(-$OrphanedLastContactedDays)
 $neverEnrolledCutoff = (Get-Date).AddDays(-$NeverEnrolledAgeDays)
 $cleanupResults = [System.Collections.Generic.List[object]]::new()
 $seenIds = [System.Collections.Generic.HashSet[string]]::new()
+# Devices whose detail lookup failed: their contact history is unknown, so they are never classified or deleted
+$notEvaluatedDevices = [System.Collections.Generic.List[object]]::new()
 
 Write-Output ""
 Write-Output "Classifying non-enrolled Autopilot devices (one detail lookup per device - this may take a while in large tenants)..."
@@ -612,12 +605,31 @@ foreach ($ap in $autopilotScoped) {
     # Only a single-entity GET returns the accurate value. Refresh each non-enrolled device here so the
     # contact history is correct; otherwise a previously-enrolled (orphaned) device would be misread as
     # never-enrolled. This costs one Graph call per non-enrolled device.
-    $apDetail = $ap
+    # Without the detail the contact history is unknown and the collection data would make the device look
+    # never-enrolled, so a failed lookup leaves the device unclassified (never deleted) and fails the job at the end.
+    $apDetail = $null
+    $detailError = $null
     try {
         $apDetail = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/beta/deviceManagement/windowsAutopilotDeviceIdentities/$($ap.id)" -Method GET -ErrorAction Stop
+        if (-not $apDetail) {
+            $detailError = "The detail lookup returned no data."
+        }
     }
     catch {
-        Write-RjRbLog -Message "WARNING: Could not fetch full detail for Autopilot id $($ap.id); falling back to collection data (lastContactedDateTime may be inaccurate). Error: $($_.Exception.Message)" -NoDebugOnly
+        $detailError = $_.Exception.Message
+    }
+    if ($detailError) {
+        Write-RjRbLog -Message "WARNING: Could not fetch full detail for the Autopilot device with serial '$($ap.serialNumber)' (ID: $($ap.id)). The device is not evaluated and not deleted. Error: $detailError" -NoDebugOnly
+        $notEvaluatedDevices.Add([PSCustomObject]@{
+                SerialNumber    = $ap.serialNumber
+                Model           = $ap.model
+                Manufacturer    = $ap.manufacturer
+                GroupTag        = $ap.groupTag
+                EnrollmentState = $ap.enrollmentState
+                AutopilotId     = $ap.id
+                Error           = $detailError
+            })
+        continue
     }
 
     $serial = $apDetail.serialNumber
@@ -712,9 +724,15 @@ Write-Output "---------------------"
 Write-Output "Orphaned (contacted >$OrphanedLastContactedDays day(s) ago, serial not in Intune): $orphanedCount"
 Write-Output "Never-enrolled (never contacted, inactive >$NeverEnrolledAgeDays day(s)): $neverEnrolledCount"
 Write-Output "Total candidates: $($cleanupResults.Count)"
+if ($notEvaluatedDevices.Count -gt 0) {
+    Write-Output "Not evaluated (detail lookup failed, not deleted): $($notEvaluatedDevices.Count)"
+}
 
 foreach ($item in $cleanupResults) {
     Write-Output "  $($item.Category) | Serial: $($item.SerialNumber) | Model: $($item.Model) | Tag: $($item.GroupTag) | State: $($item.EnrollmentState) | LastContact: $($item.LastContactedDateTime)"
+}
+foreach ($item in $notEvaluatedDevices) {
+    Write-Output "  NotEvaluated | Serial: $($item.SerialNumber) | Model: $($item.Model) | Tag: $($item.GroupTag) | State: $($item.EnrollmentState) | Error: $($item.Error)"
 }
 
 # --- Delete (or simulate) ---
@@ -810,6 +828,10 @@ if ($cleanupResults.Count -gt 0) {
         }
     }
 }
+elseif ($notEvaluatedDevices.Count -gt 0) {
+    Write-Output ""
+    Write-Output "No evaluated Autopilot device matched the cleanup criteria. $($notEvaluatedDevices.Count) device(s) could not be evaluated (see above)."
+}
 else {
     Write-Output ""
     Write-Output "No Autopilot devices matched the cleanup criteria. Nothing to do."
@@ -901,6 +923,11 @@ if ($deleteEntraDevice) {
     }
 }
 
+$NotEvaluatedOut = ""
+if ($notEvaluatedDevices.Count -gt 0) {
+    $NotEvaluatedOut = "`n- Not evaluated (detail lookup failed, not deleted): **$($notEvaluatedDevices.Count)**"
+}
+
 $markdownContent = @"
 # Autopilot Device Cleanup Report
 
@@ -915,7 +942,7 @@ $NeverEnrolledOut
 - Total candidates: **$($cleanupResults.Count)**
 - Autopilot identities deleted: **$deletedCount**
 - Would delete (WhatIf): **$wouldDeleteCount**
-- Failed: **$failedCount**
+- Failed: **$failedCount**$NotEvaluatedOut
 $EntraOut
 
 The attached report file(s) list every candidate device with its category and the action taken.
@@ -936,6 +963,11 @@ Write-Output "Deleted: $deletedCount | Would delete: $wouldDeleteCount | Failed:
 if ($deleteEntraDevice) {
     Write-Output "Entra devices deleted: $entraDeletedCount | Entra failed: $entraFailedCount"
 }
+if ($notEvaluatedDevices.Count -gt 0) {
+    Write-Output "Not evaluated (detail lookup failed, not deleted): $($notEvaluatedDevices.Count)"
+    Write-Output ([PSCustomObject]@{ RjTableTitle = "Not evaluated" })
+    Write-Output $notEvaluatedDevices
+}
 
 if ($sendEmail -and $reportFiles.Count -gt 0) {
     $subject = "Autopilot Cleanup - $tenantDisplayName - $(Get-Date -Format 'yyyy-MM-dd')"
@@ -949,7 +981,7 @@ if ($sendEmail -and $reportFiles.Count -gt 0) {
 
 ## Summary
 
-- Total candidates: **$($cleanupResults.Count)**
+- Total candidates: **$($cleanupResults.Count)**$NotEvaluatedOut
 
 - **$($fileNameBase).xlsx**: Formatted Excel workbook with the complete candidate list
 
@@ -972,6 +1004,7 @@ if ($sendEmail -and $reportFiles.Count -gt 0) {
             MarkdownContent   = $markdownContent
             TenantDisplayName = $tenantDisplayName
             ReportVersion     = $Version
+            UseNativeGraphRequest = $true
         }
         if ($ReportFileFormat -eq 'CSV & XLSX' -and $xlsxFilePath) {
             Send-RjRbReportEmail @guardParams @brandingMailParams -Attachments $reportFiles -FallbackAttachments @($xlsxFilePath) -FallbackMarkdownContent $markdownFallback
@@ -1018,6 +1051,15 @@ try {
 }
 catch {
     # Already disconnected - nothing to do.
+}
+
+# Fail the job only now, after the report delivery and the cleanup
+if ($notEvaluatedDevices.Count -gt 0) {
+    $notEvaluatedSerials = @($notEvaluatedDevices | Select-Object -First 10 | ForEach-Object { $_.SerialNumber }) -join ', '
+    if ($notEvaluatedDevices.Count -gt 10) {
+        $notEvaluatedSerials += " and $($notEvaluatedDevices.Count - 10) more"
+    }
+    throw "$($notEvaluatedDevices.Count) Autopilot device(s) could not be evaluated because their detail lookup failed and were not deleted. Run the runbook again later. Serial numbers: $notEvaluatedSerials"
 }
 
 Write-Output "Done!"

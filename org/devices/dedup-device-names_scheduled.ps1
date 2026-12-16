@@ -3,7 +3,7 @@
 	Rename Intune devices that share a display name
 
 	.DESCRIPTION
-	Finds Intune devices that share the same display name and renames the most recently enrolled one of each set. The generated name is a fixed prefix followed by random digits up to the chosen total length. The new name is also written to the matching Windows Autopilot record. An OS filter limits which platforms are checked.
+	Finds Intune devices that share the same display name and renames the most recently enrolled one of each set. Sets whose records all have the same serial number are stale records of one re-enrolled device and are only listed. The generated name is a fixed prefix followed by random digits up to the chosen total length. The new name is also written to the matching Windows Autopilot record. An OS filter limits which platforms are checked.
 
 	.PARAMETER NamePrefix
 	Fixed start of every generated name, for example PC-.
@@ -96,13 +96,70 @@ function Get-GraphPagedResult {
     return $results
 }
 
+function ConvertTo-NormalizedSerial {
+    param([string]$SerialNumber)
+
+    if ([string]::IsNullOrWhiteSpace($SerialNumber)) {
+        return $null
+    }
+
+    # Whitespace is removed because the same value is reported with and without spaces
+    # ("Default string" / "Defaultstring")
+    return ($SerialNumber -replace '\s', '').ToUpperInvariant()
+}
+
+function Test-PlaceholderSerial {
+    param([string]$NormalizedSerial)
+
+    # OEM default values that unrelated machines share - they never identify a device
+    $placeholderSerials = @(
+        'DEFAULTSTRING', 'TOBEFILLEDBYO.E.M.', 'TOBEFILLEDBYOEM', 'SYSTEMSERIALNUMBER', 'CHASSISSERIALNUMBER',
+        'SERIALNUMBER', 'SERIAL', 'NONE', 'N/A', 'NA', 'UNKNOWN', 'INVALID', 'NOTSPECIFIED', 'NOTAPPLICABLE',
+        'NOTAVAILABLE', 'O.E.M.', 'OEM', '123456789', '1234567890', '0123456789', '0123456789ABCDEF'
+    )
+
+    if ([string]::IsNullOrEmpty($NormalizedSerial)) {
+        return $true
+    }
+    if ($NormalizedSerial -in $placeholderSerials) {
+        return $true
+    }
+    # One repeated character, for example "0", "00000000" or "XXXXXXXX"
+    if ($NormalizedSerial -match '^(.)\1*$') {
+        return $true
+    }
+
+    return $false
+}
+
+function Get-SharedSerialNumber {
+    # Returns the serial number all devices share, or $null when one of them has an empty or placeholder
+    # serial number or the serial numbers differ
+    param([object[]]$Devices)
+
+    $sharedSerial = $null
+    foreach ($device in $Devices) {
+        $serial = ConvertTo-NormalizedSerial -SerialNumber $device.serialNumber
+        if (Test-PlaceholderSerial -NormalizedSerial $serial) {
+            return $null
+        }
+        if ($null -eq $sharedSerial) {
+            $sharedSerial = $serial
+        }
+        elseif ($serial -cne $sharedSerial) {
+            return $null
+        }
+    }
+    return $sharedSerial
+}
+
 ########################################################
 #region     RJ Log Part
 ########################################################
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.2"
+$Version = "1.1.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "NamePrefix: $NamePrefix" -Verbose
@@ -196,7 +253,7 @@ Write-Output "---------------------"
 Write-RjRbLog -Message "Retrieving all Intune managed devices via pagination." -Verbose
 
 try {
-    $allDevices = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices?`$select=id,deviceName,operatingSystem,managedDeviceOwnerType,enrolledDateTime,azureADDeviceId"
+    $allDevices = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices?`$select=id,deviceName,operatingSystem,managedDeviceOwnerType,enrolledDateTime,azureADDeviceId,serialNumber"
     Write-RjRbLog -Message "Retrieved $($allDevices.Count) managed devices." -Verbose
     Write-Output "Retrieved $($allDevices.Count) managed devices."
 }
@@ -244,6 +301,7 @@ $deviceGroups = $filteredDevices | Group-Object -Property deviceName
 
 $renamedCount = 0
 $syncedCount = 0
+$sameSerialCount = 0
 
 $suffixLength = $NameLength - $NamePrefix.Length
 $maxSuffix = [long][Math]::Pow(10, $suffixLength) - 1
@@ -253,7 +311,19 @@ $usedNames = [System.Collections.Generic.HashSet[string]]::new(
 )
 
 foreach ($group in $deviceGroups) {
+    # Records that all carry the same serial number are one device that re-enrolled: the newest record is the
+    # live device and the others are stale records with the old name. Renaming would only rename the live
+    # device, so the group is left unchanged; removing stale records is the job of the duplicate cleanup runbook.
+    $sharedSerial = $null
     if ($group.Count -gt 1) {
+        $sharedSerial = Get-SharedSerialNumber -Devices $group.Group
+    }
+    if ($sharedSerial) {
+        $sameSerialCount++
+        Write-Output "Skipping duplicate name '$($group.Name)': all $($group.Count) records have the serial number '$($group.Group[0].serialNumber)' (stale records of one re-enrolled device). Remove the stale records with the runbook Cleanup Duplicate Intune Devices."
+        Write-RjRbLog -Message "Skipping duplicate name '$($group.Name)': $($group.Count) records share serial number '$sharedSerial' (ids: $(@($group.Group | ForEach-Object { $_.id }) -join ', '))." -Verbose
+    }
+    elseif ($group.Count -gt 1) {
         # Duplicate group — sort by enrolledDateTime descending, rename the most recently enrolled
         $sortedDevices = $group.Group | Sort-Object -Property enrolledDateTime -Descending
         $deviceToRename = $sortedDevices[0]
@@ -321,7 +391,7 @@ foreach ($group in $deviceGroups) {
                     Write-Output "  Autopilot display name updated to '$newName'."
                 }
                 catch {
-                    Write-Error "Failed to update the Windows Autopilot device display name for '$($deviceToRename.deviceName)' (Azure AD Device ID: $($deviceToRename.azureADDeviceId)) via POST /deviceManagement/windowsAutopilotDeviceIdentities/.../updateDeviceProperties. If the error is 403 Forbidden, the managed identity requires the 'DeviceManagementServiceConfig.ReadWrite.All' application permission in Entra ID. Error: $_" -ErrorAction Continue
+                    Write-Error "Failed to update the Windows Autopilot device display name for '$($deviceToRename.deviceName)' (Entra device ID: $($deviceToRename.azureADDeviceId)) via POST /deviceManagement/windowsAutopilotDeviceIdentities/.../updateDeviceProperties. If the error is 403 Forbidden, the managed identity requires the 'DeviceManagementServiceConfig.ReadWrite.All' application permission in Entra ID. Error: $_" -ErrorAction Continue
                     throw $_
                 }
             }
@@ -345,7 +415,7 @@ foreach ($group in $deviceGroups) {
                     $syncedCount++
                 }
                 catch {
-                    Write-Error "Failed to sync the Windows Autopilot device display name for unique device '$($device.deviceName)' (Azure AD Device ID: $($device.azureADDeviceId)) via POST /deviceManagement/windowsAutopilotDeviceIdentities/.../updateDeviceProperties. If the error is 403 Forbidden, the managed identity requires the 'DeviceManagementServiceConfig.ReadWrite.All' application permission in Entra ID. Error: $_" -ErrorAction Continue
+                    Write-Error "Failed to sync the Windows Autopilot device display name for unique device '$($device.deviceName)' (Entra device ID: $($device.azureADDeviceId)) via POST /deviceManagement/windowsAutopilotDeviceIdentities/.../updateDeviceProperties. If the error is 403 Forbidden, the managed identity requires the 'DeviceManagementServiceConfig.ReadWrite.All' application permission in Entra ID. Error: $_" -ErrorAction Continue
                     throw $_
                 }
             }
@@ -358,7 +428,8 @@ Write-Output "Summary"
 Write-Output "---------------------"
 Write-Output "Devices renamed (duplicate resolution): $renamedCount"
 Write-Output "Autopilot display names synced (unique devices): $syncedCount"
-Write-RjRbLog -Message "Run complete. Renamed: $renamedCount, Synced: $syncedCount." -Verbose
+Write-Output "Duplicate names skipped (all records share one serial number): $sameSerialCount"
+Write-RjRbLog -Message "Run complete. Renamed: $renamedCount, Synced: $syncedCount, Skipped (same serial number): $sameSerialCount." -Verbose
 
 #endregion
 

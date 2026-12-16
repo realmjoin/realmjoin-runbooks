@@ -6,16 +6,20 @@
             "Id": "00000003-0000-0000-c000-000000000000",
             "AppRoleAssignments": [
                 {
+                    "Value": "Device.Read.All",
+                    "Reason": "Reads operating system and join type of the users' owned devices; without it Graph returns the devices without these properties and none matches the platform filter"
+                },
+                {
                     "Value": "Group.ReadWrite.All",
                     "Reason": "Resolves the groups by display name and backs adding devices to the device group"
                 },
                 {
-                    "Value": "User.Read.All",
-                    "Reason": "Lists the user group's transitive user members and reads each user's owned devices"
-                },
-                {
                     "Value": "GroupMember.ReadWrite.All",
                     "Reason": "Reads current device-group members and adds missing devices via /groups/{id}/members/$ref"
+                },
+                {
+                    "Value": "User.Read.All",
+                    "Reason": "Lists the user group's transitive user members and reads each user's owned devices"
                 }
             ]
         }

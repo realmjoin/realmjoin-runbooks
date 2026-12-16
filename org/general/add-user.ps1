@@ -133,6 +133,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 #Requires -Modules @{ModuleName = "ExchangeOnlineManagement"; ModuleVersion = "3.9.2" }
 
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingPlainTextForPassword', '')]
@@ -170,22 +171,136 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.1"
+$Version = "1.0.2"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
-Connect-RjRbGraph
+function Get-GraphPagedResult {
+    <#
+        .SYNOPSIS
+        Retrieves all items from a paginated Microsoft Graph API endpoint.
+
+        .DESCRIPTION
+        Takes an initial Microsoft Graph API URI and retrieves all items across multiple pages
+        by following the @odata.nextLink property in the response. Logs progress for slow or
+        large pulls and surfaces Graph errors with the failing URI for easier troubleshooting.
+
+        .PARAMETER Uri
+        The initial Microsoft Graph API endpoint URI to query. This should be a full URL,
+        e.g., "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/healthOverviews".
+
+        .EXAMPLE
+        PS C:\> $allIssues = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/issues"
+    #>
+    param(
+        [string]$Uri
+    )
+
+    $allResults = [System.Collections.Generic.List[object]]::new()
+    $nextLink = $Uri
+    $pageCount = 0
+
+    do {
+        try {
+            $response = Invoke-MgGraphRequest -Uri $nextLink -Method GET -ErrorAction Stop
+        }
+        catch {
+            Write-Error "Failed to retrieve paged data from '$nextLink': $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
+
+        $pageCount++
+        if ($response.value) {
+            $allResults.AddRange([object[]]$response.value)
+        }
+
+        if ($pageCount % 5 -eq 0) {
+            Write-RjRbLog -Message "Pagination progress: $pageCount pages, $($allResults.Count) items retrieved so far" -Verbose
+        }
+
+        $nextLink = $response.'@odata.nextLink'
+    } while ($nextLink)
+
+    if ($pageCount -gt 1) {
+        Write-RjRbLog -Message "Pagination complete: $pageCount pages, $($allResults.Count) total items" -Verbose
+    }
+
+    return $allResults.ToArray()
+}
+
+function Test-GraphNotFound {
+    # Tells whether a failed Invoke-MgGraphRequest call was answered with 404 Not Found
+    param(
+        [System.Management.Automation.ErrorRecord]$ErrorRecord
+    )
+
+    $response = $ErrorRecord.Exception.Response
+    if ($response -and $response.StatusCode) {
+        return ([int]$response.StatusCode -eq 404)
+    }
+    return ($ErrorRecord.Exception.Message -match 'NotFound|\b404\b')
+}
+
+function Get-RandomPassword {
+    # Returns a 16-character password from the cryptographic random number generator with at least one upper case letter,
+    # lower case letter, digit and symbol. Look-alike characters (0 O o 1 l I) are left out, and the symbols need no
+    # escaping in output, mail or copy and paste.
+    $characterSets = @(
+        'ABCDEFGHJKLMNPQRSTUVWXYZ',
+        'abcdefghijkmnpqrstuvwxyz',
+        '23456789',
+        '!#%+-=?@'
+    )
+    $allCharacters = -join $characterSets
+    $passwordLength = 16
+
+    $passwordCharacters = [System.Collections.Generic.List[char]]::new()
+    foreach ($characterSet in $characterSets) {
+        $passwordCharacters.Add($characterSet[[System.Security.Cryptography.RandomNumberGenerator]::GetInt32($characterSet.Length)])
+    }
+    while ($passwordCharacters.Count -lt $passwordLength) {
+        $passwordCharacters.Add($allCharacters[[System.Security.Cryptography.RandomNumberGenerator]::GetInt32($allCharacters.Length)])
+    }
+
+    # Fisher-Yates shuffle, so the guaranteed characters do not always come first
+    for ($i = $passwordCharacters.Count - 1; $i -gt 0; $i--) {
+        $j = [System.Security.Cryptography.RandomNumberGenerator]::GetInt32($i + 1)
+        $swap = $passwordCharacters[$i]
+        $passwordCharacters[$i] = $passwordCharacters[$j]
+        $passwordCharacters[$j] = $swap
+    }
+
+    return (-join $passwordCharacters)
+}
+
+try {
+    Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+}
+catch {
+    Write-Error "Failed to connect to Microsoft Graph: $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
+# Return Graph responses as objects, so their properties are read as with the earlier Graph calls
+$PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
 Connect-RjRbExchangeOnline
 
 # AzureAD Module is broken in regards to ErrorAction, so...
 $ErrorActionPreference = "SilentlyContinue"
+# This also swallows a plain throw. Graph failures that end the run therefore set "Stop" again before they throw.
 
 #"Generating random initial PW."
 if ($InitialPassword -eq "") {
-    $InitialPassword = ("Start" + (Get-Random -Minimum 10000 -Maximum 99999) + "!")
+    $InitialPassword = Get-RandomPassword
 }
 
 # Collect information about this tenant, like verified domains
-$tenantDetail = Invoke-RjRbRestMethodGraph -Resource "/organization"
+try {
+    $tenantDetail = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/organization")[0]
+}
+catch {
+    Write-Error "Failed to read the tenant details: $($_.Exception.Message)" -ErrorAction Continue
+    $ErrorActionPreference = "Stop"
+    throw
+}
 
 #"Choosing UPN, if not given"
 if ($UserPrincipalName -eq "") {
@@ -197,7 +312,8 @@ if ($UserPrincipalName -eq "") {
     elseif (($GivenName -ne "") -and ($Surname -ne "")) {
         # Try to create it from the real name...
         $prefix = ($GivenName + "." + $Surname).ToLower()
-        # Filter/Replace illeagal characters. List is not complete.
+        # A user principal name allows only a-z, 0-9 and ' . - _ ! # ^ ~. German umlauts and the sharp s are spelled
+        # out, letters without a decomposition are mapped, other letters lose their accent and the rest is dropped.
         $prefix = $prefix.Replace(" ", "")
         $prefix = $prefix.Replace("´", "'")
         $prefix = $prefix.Replace("``", "'")
@@ -205,6 +321,24 @@ if ($UserPrincipalName -eq "") {
         $prefix = $prefix.Replace("ö", "oe")
         $prefix = $prefix.Replace("ü", "ue")
         $prefix = $prefix.Replace("ß", "ss")
+        $prefix = $prefix.Replace("æ", "ae")
+        $prefix = $prefix.Replace("œ", "oe")
+        $prefix = $prefix.Replace("ø", "o")
+        $prefix = $prefix.Replace("ł", "l")
+        $prefix = $prefix.Replace("đ", "d")
+        $prefix = $prefix.Replace("ð", "d")
+        $prefix = $prefix.Replace("þ", "th")
+        $prefix = $prefix.Replace("ı", "i")
+        $prefix = -join ($prefix.Normalize([System.Text.NormalizationForm]::FormKD).ToCharArray() | Where-Object {
+                [System.Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne [System.Globalization.UnicodeCategory]::NonSpacingMark
+            })
+        $prefix = $prefix -creplace "[^a-z0-9'._!#^~-]", ""
+        # No leading, trailing or consecutive periods
+        $prefix = ($prefix -replace "\.{2,}", ".").Trim(".")
+        if ($prefix -eq "") {
+            $ErrorActionPreference = "Stop"
+            throw "No sign-in name can be derived from '$GivenName $Surname'. Provide a userPrincipalName."
+        }
 
         $UserPrincipalName = ($prefix + "@" + $UPNSuffix).ToLower()
     }
@@ -215,8 +349,20 @@ if ($UserPrincipalName -eq "") {
 }
 
 #"Check if the username $UserPrincipalName is available"
-$targetUser = Invoke-RjRbRestMethodGraph -Resource "/users/$UserPrincipalName" -ErrorAction SilentlyContinue
+$targetUser = $null
+try {
+    $targetUser = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($UserPrincipalName))" -Method GET -ErrorAction Stop
+}
+catch {
+    # Not found means the username is available; any other error leaves it unknown
+    if (-not (Test-GraphNotFound -ErrorRecord $_)) {
+        Write-Error "Failed to check whether the username $UserPrincipalName is available: $($_.Exception.Message)" -ErrorAction Continue
+        $ErrorActionPreference = "Stop"
+        throw
+    }
+}
 if ($null -ne $targetUser) {
+    $ErrorActionPreference = "Stop"
     throw ("Username $UserPrincipalName is already taken.")
 }
 
@@ -310,7 +456,14 @@ if ($UsageLocation) {
 # $newUserArgs | Format-Table | Out-String
 
 "## Creating user object '$UserPrincipalName'"
-$userObject = Invoke-RjRbRestMethodGraph -Resource "/users" -Method Post -Body $newUserArgs
+try {
+    $userObject = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users" -Method POST -Body ($newUserArgs | ConvertTo-Json -Depth 20) -ContentType "application/json; charset=UTF-8" -ErrorAction Stop
+}
+catch {
+    Write-Error "Failed to create the user '$UserPrincipalName': $($_.Exception.Message)" -ErrorAction Continue
+    $ErrorActionPreference = "Stop"
+    throw
+}
 
 
 # Assign a manager
@@ -318,7 +471,14 @@ if ($ManagerId) {
     $body = @{
         "@odata.id" = "https://graph.microsoft.com/v1.0/users/$($ManagerId)"
     }
-    Invoke-RjRbRestMethodGraph -Resource "/users/$($userObject.id)/manager/`$ref" -Method Put -Body $body | Out-Null
+    try {
+        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$($userObject.id)/manager/`$ref" -Method PUT -Body ($body | ConvertTo-Json) -ContentType "application/json; charset=UTF-8" -ErrorAction Stop | Out-Null
+    }
+    catch {
+        Write-Error "Failed to assign the manager of '$UserPrincipalName': $($_.Exception.Message)" -ErrorAction Continue
+        $ErrorActionPreference = "Stop"
+        throw
+    }
 }
 
 # Assign sponsors
@@ -326,23 +486,60 @@ foreach ($sponsorId in $SponsorIds) {
     $body = @{
         "@odata.id" = "https://graph.microsoft.com/v1.0/users/$($sponsorId)"
     }
-    Invoke-RjRbRestMethodGraph -Resource "/users/$($userObject.id)/sponsors/`$ref" -Method Post -Body $body | Out-Null
+    try {
+        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$($userObject.id)/sponsors/`$ref" -Method POST -Body ($body | ConvertTo-Json) -ContentType "application/json; charset=UTF-8" -ErrorAction Stop | Out-Null
+    }
+    catch {
+        Write-Error "Failed to add a sponsor to '$UserPrincipalName': $($_.Exception.Message)" -ErrorAction Continue
+        $ErrorActionPreference = "Stop"
+        throw
+    }
 }
+
+# Steps that were skipped or failed after the user was created; they are listed at the end, before the password
+$incompleteSteps = [System.Collections.Generic.List[string]]::new()
+# Set once the wait for the new mailbox timed out, so later steps do not wait again
+$mailboxMissing = $false
 
 # Assign the default license. Continue even if this fails.
 if ($DefaultLicense -ne "") {
     #"Searching license group $DefaultLicense."
-    $group = Invoke-RjRbRestMethodGraph -Resource "/groups" -OdFilter "displayName eq '$DefaultLicense'" -OdSelect "displayName, assignedLicenses, id" -ErrorAction SilentlyContinue
+    $foundGroups = $null
+    try {
+        $groupFilter = [uri]::EscapeDataString("displayName eq '$($DefaultLicense -replace "'", "''")'")
+        $foundGroups = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups?`$filter=$($groupFilter)&`$select=displayName,assignedLicenses,id")
+    }
+    catch {
+        Write-Error "Failed to look up license group '$DefaultLicense': $($_.Exception.Message)" -ErrorAction Continue
+    }
 
-    if (-not $group) {
+    if ($null -eq $foundGroups) {
+        "## License group '$DefaultLicense' could not be looked up. Not provisioning license / group membership."
+        $incompleteSteps.Add("License group '$DefaultLicense': could not be looked up")
+    }
+    elseif ($foundGroups.Count -gt 1) {
+        "## License group name '$DefaultLicense' is used by $($foundGroups.Count) groups. Not provisioning license / group membership."
+        Write-Error "License group name '$DefaultLicense' is used by $($foundGroups.Count) groups; the user is not added to any of them." -ErrorAction Continue
+        $incompleteSteps.Add("License group '$DefaultLicense': name is used by $($foundGroups.Count) groups")
+    }
+    elseif ($foundGroups.Count -eq 0) {
         "## License group '$DefaultLicense' not found!"
         Write-Error "License group '$DefaultLicense' not found!"
+        $incompleteSteps.Add("License group '$DefaultLicense': not found")
     }
     else {
+        $group = $foundGroups[0]
         $licenses = $group.assignedLicenses
         $enoughlicenses = $true
         foreach ($license in $licenses) {
-            $sku = Invoke-RjRbRestMethodGraph -Resource "/subscribedSkus" | Where-Object { $_.skuID -eq $license.skuId }
+            try {
+                $sku = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/subscribedSkus" | Where-Object { $_.skuID -eq $license.skuId }
+            }
+            catch {
+                Write-Error "Failed to read the available licenses: $($_.Exception.Message)" -ErrorAction Continue
+                $ErrorActionPreference = "Stop"
+                throw
+            }
             $SkuRemaining = $sku.prepaidUnits.enabled - $sku.consumedUnits
             if ($SkuRemaining -le 0) {
                 $enoughlicenses = $false
@@ -354,17 +551,18 @@ if ($DefaultLicense -ne "") {
                 "@odata.id" = "https://graph.microsoft.com/v1.0/directoryObjects/$($userObject.id)"
             }
             try {
-                Invoke-RjRbRestMethodGraph -Resource "/groups/$($group.id)/members/`$ref" -Method Post -Body $body | Out-Null
+                Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($group.id)/members/`$ref" -Method POST -Body ($body | ConvertTo-Json) -ContentType "application/json; charset=UTF-8" -ErrorAction Stop | Out-Null
                 #"## '$($group.displayName)' is assigned to '$UserPrincipalName'"
             }
             catch {
                 "## ... failed. Skipping '$($group.displayName)'. See Errorlog."
                 Write-RjRbLog $_
+                $incompleteSteps.Add("License group '$($group.displayName)': adding the user failed ($($_.Exception.Message))")
             }
         }
         else {
             "## WARNING - Licensegroup '$DefaultLicense' lacks sufficient licenses! Not provisioning license / group membership."
-
+            $incompleteSteps.Add("License group '$DefaultLicense': not enough free licenses, the user was not added")
         }
 
 
@@ -376,47 +574,78 @@ $groupsArray = $DefaultGroups.split(',').Trim()
 foreach ($groupname in $groupsArray) {
     if ($groupname -ne "") {
         #"Searching default group $groupname."
-        $group = Invoke-RjRbRestMethodGraph -Resource "/groups" -OdFilter "displayName eq '$groupname'" -ErrorAction SilentlyContinue
-        if (-not $group) {
+        $foundGroups = $null
+        try {
+            $groupFilter = [uri]::EscapeDataString("displayName eq '$($groupname -replace "'", "''")'")
+            $foundGroups = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups?`$filter=$($groupFilter)")
+        }
+        catch {
+            Write-Error "Failed to look up group '$groupname': $($_.Exception.Message)" -ErrorAction Continue
+        }
+        if ($null -eq $foundGroups) {
+            "## Group '$groupname' could not be looked up. Skipping."
+            $incompleteSteps.Add("Group '$groupname': could not be looked up")
+        }
+        elseif ($foundGroups.Count -gt 1) {
+            "## Group name '$groupname' is used by $($foundGroups.Count) groups. Skipping."
+            Write-Error "Group name '$groupname' is used by $($foundGroups.Count) groups; the user is not added to any of them." -ErrorAction Continue
+            $incompleteSteps.Add("Group '$groupname': name is used by $($foundGroups.Count) groups")
+        }
+        elseif ($foundGroups.Count -eq 0) {
             "## Group '$groupname' not found!"
             Write-Error "Group '$groupname' not found!"
+            $incompleteSteps.Add("Group '$groupname': not found")
         }
         else {
+            $group = $foundGroups[0]
             if (($group.GroupTypes -contains "Unified") -or (-not $group.MailEnabled)) {
                 "## Adding to group '$($group.displayName)'"
                 $body = @{
                     "@odata.id" = "https://graph.microsoft.com/v1.0/directoryObjects/$($userObject.id)"
                 }
                 try {
-                    Invoke-RjRbRestMethodGraph -Resource "/groups/$($group.id)/members/`$ref" -Method Post -Body $body | Out-Null
+                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($group.id)/members/`$ref" -Method POST -Body ($body | ConvertTo-Json) -ContentType "application/json; charset=UTF-8" -ErrorAction Stop | Out-Null
                     #"## '$($group.displayName)' is assigned to '$UserPrincipalName'"
                 }
                 catch {
                     "## ... failed. Skipping '$($group.displayName)'. See Errorlog."
                     Write-RjRbLog $_
+                    $incompleteSteps.Add("Group '$($group.displayName)': adding the user failed ($($_.Exception.Message))")
                 }
             }
             else {
                 try {
                     "## Adding to exchange group/list '$($group.displayName)'"
                     # Mailbox needs to be provisioned first. EXO takes multiple minutes to privision a fresh mailbox.
-                    $mbox = get-exomailbox -Identity $UserPrincipalName -ErrorAction SilentlyContinue
-                    if (-not $mbox) {
-                        $MaxRuns = 30
-                        "## - Waiting for Mailbox creation. Max Wait Time ca. $($MaxRuns/2) minutes."
-                        $mbox = $null;
-                        $counter = 0
-                        while ((-not $mbox) -and ($counter -le $MaxRuns)) {
-                            $counter++;
-                            Start-Sleep 30;
-                            $mbox = get-exomailbox -Identity $UserPrincipalName -ErrorAction SilentlyContinue;
-                        };
+                    $mbox = $null
+                    if (-not $mailboxMissing) {
+                        $mbox = get-exomailbox -Identity $UserPrincipalName -ErrorAction SilentlyContinue
+                        if (-not $mbox) {
+                            $MaxRuns = 30
+                            "## - Waiting for Mailbox creation. Max Wait Time ca. $($MaxRuns/2) minutes."
+                            $mbox = $null;
+                            $counter = 0
+                            while ((-not $mbox) -and ($counter -le $MaxRuns)) {
+                                $counter++;
+                                Start-Sleep 30;
+                                $mbox = get-exomailbox -Identity $UserPrincipalName -ErrorAction SilentlyContinue;
+                            };
+                        }
                     }
-                    Add-DistributionGroupMember -Identity $group.id -Member $UserPrincipalName -BypassSecurityGroupManagerCheck:$true -Confirm:$false
+                    if (-not $mbox) {
+                        $mailboxMissing = $true
+                        "## ... failed. Skipping '$($group.displayName)': the mailbox of '$UserPrincipalName' does not exist yet."
+                        $incompleteSteps.Add("Group '$($group.displayName)': the mailbox does not exist yet, add the user later")
+                    }
+                    else {
+                        # Stop, so a failure reaches the catch block instead of being dropped by the SilentlyContinue preference
+                        Add-DistributionGroupMember -Identity $group.id -Member $UserPrincipalName -BypassSecurityGroupManagerCheck:$true -Confirm:$false -ErrorAction Stop
+                    }
                 }
                 catch {
                     "## ... failed. Skipping '$($group.displayName)'. See Errorlog."
                     Write-RjRbLog $_
+                    $incompleteSteps.Add("Group '$($group.displayName)': adding the user failed ($($_.Exception.Message))")
                 }
             }
         }
@@ -428,28 +657,52 @@ if ($EnableEXOArchive) {
     try {
         "## Enabling EXO Archive Mailbox"
         # Mailbox needs to be provisioned first. EXO takes multiple minutes to privision a fresh mailbox.
-        $mbox = get-exomailbox -Identity $UserPrincipalName -ErrorAction SilentlyContinue
-        if (-not $mbox) {
-            $MaxRuns = 30
-            "## - Waiting for Mailbox creation. Max Wait Time ca. $($MaxRuns/2) minutes."
-            $mbox = $null;
-            $counter = 0
-            while ((-not $mbox) -and ($counter -le $MaxRuns)) {
-                $counter++;
-                Start-Sleep 30;
-                $mbox = get-exomailbox -Identity $UserPrincipalName -ErrorAction SilentlyContinue;
-            };
+        $mbox = $null
+        if (-not $mailboxMissing) {
+            $mbox = get-exomailbox -Identity $UserPrincipalName -ErrorAction SilentlyContinue
+            if (-not $mbox) {
+                $MaxRuns = 30
+                "## - Waiting for Mailbox creation. Max Wait Time ca. $($MaxRuns/2) minutes."
+                $mbox = $null;
+                $counter = 0
+                while ((-not $mbox) -and ($counter -le $MaxRuns)) {
+                    $counter++;
+                    Start-Sleep 30;
+                    $mbox = get-exomailbox -Identity $UserPrincipalName -ErrorAction SilentlyContinue;
+                };
+            }
         }
-        Enable-Mailbox -Archive -Identity $UserPrincipalName | Out-Null
+        if (-not $mbox) {
+            $mailboxMissing = $true
+            "## ... failed. The mailbox of '$UserPrincipalName' does not exist yet, so the archive was not enabled."
+            $incompleteSteps.Add("Archive mailbox: the mailbox does not exist yet, enable the archive later")
+        }
+        else {
+            # Stop, so a failure reaches the catch block instead of being dropped by the SilentlyContinue preference
+            Enable-Mailbox -Archive -Identity $UserPrincipalName -ErrorAction Stop | Out-Null
+        }
     }
     catch {
-        Write-Error "Enabling Mail Archive for '$UserPrincipalName' failed"
-        Write-Error $_
+        "## ... failed. Enabling the archive mailbox of '$UserPrincipalName' failed. See Errorlog."
+        Write-Error "Enabling Mail Archive for '$UserPrincipalName' failed: $($_.Exception.Message)" -ErrorAction Continue
+        $incompleteSteps.Add("Archive mailbox: enabling failed ($($_.Exception.Message))")
     }
 }
 
 Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue | Out-Null
+Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
 
-"## User '$UserPrincipalName' successfully created. Initial PW:"
+if ($incompleteSteps.Count -gt 0) {
+    ""
+    "## User '$UserPrincipalName' created, but these steps were not completed:"
+    foreach ($incompleteStep in $incompleteSteps) {
+        "## - $incompleteStep"
+    }
+    Write-RjRbLog -Message "WARNING: User '$UserPrincipalName' created, but these steps were not completed: $($incompleteSteps -join '; ')"
+    "## Initial PW:"
+}
+else {
+    "## User '$UserPrincipalName' successfully created. Initial PW:"
+}
 "$InitialPassword"
 

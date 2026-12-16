@@ -64,7 +64,7 @@ param
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.2"
+$Version = "1.0.3"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 $VerbosePreference = "SilentlyContinue"
@@ -77,8 +77,17 @@ try {
         $RealAddress = $Matches[1].Trim()
     }
 
-    # Does a contact exist for this real address?
-    $contact = Get-EXORecipient -Identity $RealAddress -ErrorAction SilentlyContinue
+    # Does a contact exist for this real address? Only "not found" means there is none; any other error stops the run
+    $contact = $null
+    try {
+        $contact = Get-EXORecipient -Identity $RealAddress -ErrorAction Stop
+    }
+    catch {
+        if (($_.CategoryInfo.Category -ne 'ObjectNotFound') -and ("$($_.Exception.Message)" -notmatch "couldn't be found|could not be found|not ?found")) {
+            Write-Error "Could not look up '$RealAddress' in Exchange Online: $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
+    }
     if (-not $contact) {
         if ($Remove) {
             "## Contact does not exist. Nothing to do."
@@ -90,8 +99,24 @@ try {
         if (-not $DisplayName) {
             $DisplayName = $Nickname
         }
+        # The Name of a recipient must be unique; a common local part such as "info" is often taken, then a number is added
+        $contactName = $Nickname
+        $nameSuffix = 1
+        while (@(Get-EXORecipient -Filter "Name -eq '$($contactName -replace "'", "''")'" -ResultSize 1 -ErrorAction Stop).Count -gt 0) {
+            $nameSuffix++
+            if ($nameSuffix -gt 9) {
+                throw "The names '$Nickname' to '$Nickname-9' are already used by other recipients, so no mail contact was created for '$DesiredAddress'. Nothing was changed."
+            }
+            $contactName = "$Nickname-$nameSuffix"
+        }
         # Create the contact
-        $contact = New-MailContact -DisplayName $DisplayName -ExternalEmailAddress $RealAddress -name $Nickname
+        try {
+            $contact = New-MailContact -DisplayName $DisplayName -ExternalEmailAddress $RealAddress -name $contactName -ErrorAction Stop
+        }
+        catch {
+            Write-Error "Could not create the mail contact '$contactName' for '$RealAddress': $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
     }
 
     if ($contact.RecipientType -ne "MailContact") {
@@ -108,7 +133,24 @@ try {
         $neweMailAddresses += "smtp:$DesiredAddress"
     }
 
-    Set-MailContact -Identity $contact.Name -EmailAddresses $neweMailAddresses
+    # Address the contact by a unique identity: its Name (for example "info") can also match the alias or name of other recipients
+    $contactIdentity = $RealAddress
+    if ($contact.Guid -and ([string]$contact.Guid -ne [string][guid]::Empty)) {
+        $contactIdentity = [string]$contact.Guid
+    }
+    elseif ($contact.DistinguishedName) {
+        $contactIdentity = [string]$contact.DistinguishedName
+    }
+    elseif ($contact.PrimarySmtpAddress) {
+        $contactIdentity = [string]$contact.PrimarySmtpAddress
+    }
+    try {
+        Set-MailContact -Identity $contactIdentity -EmailAddresses $neweMailAddresses -ErrorAction Stop
+    }
+    catch {
+        Write-Error "Could not update the email addresses of mail contact '$($contact.Name)': $($_.Exception.Message)" -ErrorAction Continue
+        throw
+    }
 
     "## Successfully modified mailContact '$($contact.Name)'"
 

@@ -37,17 +37,36 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.3"
+$Version = "1.0.4"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Connect-RjRbExchangeOnline
 
-Get-Mailbox -RecipientTypeDetails SchedulingMailbox | ForEach-Object {
+# Without -ResultSize Unlimited, Get-Mailbox returns only the first 1000 mailboxes
+$updatedCount = 0
+$failedMailboxes = @()
+Get-Mailbox -RecipientTypeDetails SchedulingMailbox -ResultSize Unlimited -ErrorAction Stop | ForEach-Object {
+    $mailbox = $_
     # Address the mailbox by its SMTP address - the 'Identity' property holds the mailbox Name, which is
     # not unique in Exchange Online and can fail as an ambiguous identity.
-    Set-Mailbox -HiddenFromAddressListsEnabled $HideBookingCalendars -Identity $_.PrimarySmtpAddress
-    "## Updated Booking Calendar '$($_.Alias)' - hide in address book: '$HideBookingCalendars'."
+    try {
+        Set-Mailbox -HiddenFromAddressListsEnabled $HideBookingCalendars -Identity $mailbox.PrimarySmtpAddress -ErrorAction Stop
+        "## Updated Booking Calendar '$($mailbox.Alias)' - hide in address book: '$HideBookingCalendars'."
+        $updatedCount++
+    }
+    catch {
+        # A failed calendar does not stop the others; the run fails at the end
+        Write-Error "Could not update Booking Calendar '$($mailbox.Alias)': $($_.Exception.Message)" -ErrorAction Continue
+        $failedMailboxes += [string]$mailbox.Alias
+    }
 }
 
+""
+"## Booking calendars updated: $updatedCount, failed: $($failedMailboxes.Count)."
+
 Disconnect-ExchangeOnline -Confirm:$false | Out-Null
+
+if ($failedMailboxes.Count -gt 0) {
+    throw "$($failedMailboxes.Count) Booking calendars could not be updated: $($failedMailboxes -join ', '). The reason per calendar is in the errors above."
+}
 
