@@ -1,130 +1,130 @@
 <#
-    .SYNOPSIS
-    Remove disabled inactive guests from all SharePoint sites and OneDrives
+	.SYNOPSIS
+	Remove disabled inactive guests from SharePoint sites and OneDrives
 
-    .DESCRIPTION
-    Finds disabled guest accounts without a sign-in for the configured number of days and removes them from the user information list of every SharePoint site collection and OneDrive (equivalent to Remove-SPOUser). This prevents the site user ID mismatch that occurs when a deleted guest is invited again later. All guests are determined first; the expensive pass over all site collections only starts when at least one guest needs to be removed, and every site is visited only once for all guests together. Locked, archived and redirect sites are skipped. The scan can be limited to SharePoint sites or OneDrives, so large tenants can split the work into two scheduled runs. Members of the ignore groups are never touched. Nothing is written to the guest account itself. A dry run lists all removals without changing anything.
+	.DESCRIPTION
+	Removes disabled guests without a sign-in for the chosen number of days from the user information list of every SharePoint site collection and OneDrive. This prevents the site user ID mismatch when such a guest is invited again later. Members of the ignore groups and the guest accounts themselves are not changed, and locked, archived and redirect sites are skipped. A dry run lists the removals without changing anything. The report can be sent by email or provided as a download link.
 
-    .PARAMETER RemoveAfterDays
-    Disabled guests with no sign-in for at least this many days are removed from SharePoint.
+	.PARAMETER RemoveAfterDays
+	Disabled guests with no sign-in for at least this many days are removed from SharePoint.
 
-    .PARAMETER IgnoreGroupIds
-    Guests that are members of one of these groups, directly or through nested groups, are never processed. Use the same groups as in Cleanup Inactive Guests.
+	.PARAMETER IgnoreGroupIds
+	Guests that are members of one of these groups, directly or through nested groups, are never processed. Use the same groups as in Cleanup Inactive Guests.
 
-    .PARAMETER Scope
-    Which sites are scanned: all site collections and OneDrives, only SharePoint site collections or only OneDrives. In large tenants where a full scan exceeds the runtime limit, schedule one run for SharePoint sites and one for OneDrives.
+	.PARAMETER Scope
+	Which sites are scanned: all site collections and OneDrives, only SharePoint site collections or only OneDrives. In large tenants where a full scan exceeds the runtime limit, schedule one run for SharePoint sites and one for OneDrives.
 
-    .PARAMETER WhatIfMode
-    Only reports from which sites the guests would be removed without changing anything.
+	.PARAMETER WhatIfMode
+	Only reports from which sites the guests would be removed without changing anything.
 
-    .PARAMETER EmailTo
-    Send the report to these addresses, separated by commas. Leave empty to send no email.
+	.PARAMETER EmailTo
+	Send the report to these addresses, separated by commas. Leave empty to send no email.
 
-    .PARAMETER EmailFrom
-    Sender address of the report email. Taken from the tenant setting RJReport.EmailSender.
+	.PARAMETER EmailFrom
+	Sender address of the report email. Taken from the tenant setting RJReport.EmailSender.
 
-    .PARAMETER BrandingHeaderImageUrl
-    Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty.
+	.PARAMETER BrandingHeaderImageUrl
+	Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty.
 
-    .PARAMETER BrandingFooterImageUrl
-    Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty.
+	.PARAMETER BrandingFooterImageUrl
+	Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty.
 
-    .PARAMETER BrandingFooterLink
-    Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty.
+	.PARAMETER BrandingFooterLink
+	Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty.
 
-    .PARAMETER BrandingAccentColor
-    Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid.
+	.PARAMETER BrandingAccentColor
+	Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid.
 
-    .PARAMETER BrandingTextColor
-    Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid.
+	.PARAMETER BrandingTextColor
+	Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid.
 
-    .PARAMETER CreateDownloadLink
-    Also upload the CSV reports and return download links that expire after a few days.
+	.PARAMETER CreateDownloadLink
+	Also upload the CSV reports and return download links that expire after a few days.
 
-    .PARAMETER ContainerName
-    Storage container the report files are uploaded to. Set per runbook.
+	.PARAMETER ContainerName
+	Storage container the report files are uploaded to. Set per runbook.
 
-    .PARAMETER ResourceGroupName
-    Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup.
+	.PARAMETER ResourceGroupName
+	Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup.
 
-    .PARAMETER StorageAccountName
-    Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName.
+	.PARAMETER StorageAccountName
+	Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName.
 
-    .PARAMETER LinkExpiryDays
-    Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays.
+	.PARAMETER LinkExpiryDays
+	Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays.
 
-    .PARAMETER CallerName
-    Name of the user who started the runbook. Set by the portal and recorded for auditing.
+	.PARAMETER CallerName
+	Name of the user who started the runbook. Set by the portal and recorded for auditing.
 
-    .INPUTS
-    RunbookCustomization: {
-        "Parameters": {
-            "RemoveAfterDays": {
-                "DisplayName": "Remove after (days without sign-in)"
-            },
-            "IgnoreGroupIds": {
-                "DisplayName": "Ignore groups"
-            },
-            "Scope": {
-                "DisplayName": "Sites to scan",
-                "SelectSimple": {
-                    "SharePoint sites and OneDrives": "All",
-                    "SharePoint sites only": "SharePoint",
-                    "OneDrives only": "OneDrive"
-                }
-            },
-            "WhatIfMode": {
-                "DisplayName": "Dry run?"
-            },
-            "EmailTo": {
-                "DisplayName": "Recipient email address(es)"
-            },
-            "EmailFrom": {
-                "Hide": true
-            },
-            "BrandingHeaderImageUrl": {
-                "Hide": true
-            },
-            "BrandingFooterImageUrl": {
-                "Hide": true
-            },
-            "BrandingFooterLink": {
-                "Hide": true
-            },
-            "BrandingAccentColor": {
-                "Hide": true
-            },
-            "BrandingTextColor": {
-                "Hide": true
-            },
-            "CreateDownloadLink": {
-                "DisplayName": "Create a download link?",
-                "SelectSimple": {
-                    "Yes - upload report and return a download link": true,
-                    "No - do not create a download link": false
-                }
-            },
-            "ContainerName": {
-                "Hide": true
-            },
-            "ResourceGroupName": {
-                "Hide": true
-            },
-            "StorageAccountName": {
-                "Hide": true
-            },
-            "LinkExpiryDays": {
-                "Hide": true
-            },
-            "CallerName": {
-                "Hide": true
-            }
-        }
-    }
+	.INPUTS
+	RunbookCustomization: {
+		"Parameters": {
+			"RemoveAfterDays": {
+				"DisplayName": "Remove after (days without sign-in)"
+			},
+			"IgnoreGroupIds": {
+				"DisplayName": "Ignore groups"
+			},
+			"Scope": {
+				"DisplayName": "Sites to scan",
+				"SelectSimple": {
+					"SharePoint sites and OneDrives": "All",
+					"SharePoint sites only": "SharePoint",
+					"OneDrives only": "OneDrive"
+				}
+			},
+			"WhatIfMode": {
+				"DisplayName": "Dry run?"
+			},
+			"EmailTo": {
+				"DisplayName": "Recipient email address(es)"
+			},
+			"EmailFrom": {
+				"Hide": true
+			},
+			"BrandingHeaderImageUrl": {
+				"Hide": true
+			},
+			"BrandingFooterImageUrl": {
+				"Hide": true
+			},
+			"BrandingFooterLink": {
+				"Hide": true
+			},
+			"BrandingAccentColor": {
+				"Hide": true
+			},
+			"BrandingTextColor": {
+				"Hide": true
+			},
+			"CreateDownloadLink": {
+				"DisplayName": "Create a download link?",
+				"SelectSimple": {
+					"Yes - upload report and return a download link": true,
+					"No - do not create a download link": false
+				}
+			},
+			"ContainerName": {
+				"Hide": true
+			},
+			"ResourceGroupName": {
+				"Hide": true
+			},
+			"StorageAccountName": {
+				"Hide": true
+			},
+			"LinkExpiryDays": {
+				"Hide": true
+			},
+			"CallerName": {
+				"Hide": true
+			}
+		}
+	}
 #>
 
-#Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.9" }
-#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.39.0" }
+#Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 #Requires -Modules @{ModuleName = "PnP.PowerShell"; ModuleVersion = "3.4.1" }
 #Requires -Modules @{ModuleName = "Az.Accounts"; ModuleVersion = "5.5.2" }
 
@@ -132,7 +132,7 @@ param(
     [ValidateRange(1, 3650)]
     [int]$RemoveAfterDays = 90,
 
-    [ValidateScript({ Use-RjRbInterface -Type Graph -Entity Group -DisplayName "Ignore groups" })]
+    [ValidateScript({ Use-RJInterface -Type Graph -Entity Group -DisplayName "Ignore groups" })]
     [string[]]$IgnoreGroupIds = @(),
 
     [ValidateSet("All", "SharePoint", "OneDrive")]
@@ -261,7 +261,7 @@ function Get-SiteSkipReason {
     return $null
 }
 
-#endregion
+#endregion Function Definitions
 
 ########################################################
 #region     RJ Log Part
@@ -291,7 +291,7 @@ if ($CreateDownloadLink) {
     Write-RjRbLog -Message "LinkExpiryDays: $LinkExpiryDays" -Verbose
 }
 
-#endregion
+#endregion RJ Log Part
 
 ########################################################
 #region     Parameter Validation
@@ -328,7 +328,7 @@ Write-Output "Scope: $Scope"
 Write-Output "Remove after: $RemoveAfterDays day(s) without sign-in (only disabled guests)"
 Write-Output "Ignore groups: $(if ($IgnoreGroupIds.Count -gt 0) { $IgnoreGroupIds.Count } else { 'none' })"
 
-#endregion
+#endregion Parameter Validation
 
 ########################################################
 #region     Connect Part
@@ -347,18 +347,21 @@ catch {
     throw
 }
 
+# The report email names the tenant and goes out through this Graph session (Send-RjRbReportEmail -UseNativeGraphRequest)
+$tenantDisplayName = "Unknown Tenant"
 if ($sendEmail) {
-    # Send-RjReportEmail authenticates through the RJ RunbookHelper Graph session.
     try {
-        Connect-RjRbGraph
+        $orgInfo = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
+        if ($orgInfo.value -and $orgInfo.value[0].displayName) {
+            $tenantDisplayName = $orgInfo.value[0].displayName
+        }
     }
     catch {
-        Write-Error "Failed to connect via Connect-RjRbGraph (required for the report email): $($_.Exception.Message)" -ErrorAction Continue
-        throw
+        Write-RjRbLog -Message "Failed to retrieve tenant display name: $($_.Exception.Message)" -Verbose
     }
 }
 
-#endregion
+#endregion Connect Part
 
 ########################################################
 #region     StatusQuo & Preflight-Check Part
@@ -451,7 +454,7 @@ foreach ($candidate in $candidates) {
     Write-Output "  $($candidate.UserPrincipalName) ($($candidate.InactiveDays) days inactive)"
 }
 
-#endregion
+#endregion StatusQuo & Preflight-Check Part
 
 ########################################################
 #region     Main Part
@@ -622,22 +625,11 @@ if ($removeFailedCount -gt 0 -or $failedSiteCount -gt 0) {
     Write-Error "$removeFailedCount removal(s) failed and $failedSiteCount site(s) could not be read. See the report and the job log for details." -ErrorAction Continue
 }
 
-#endregion
+#endregion Main Part
 
 ########################################################
 #region     Report Part
 ########################################################
-
-$tenantDisplayName = "Unknown Tenant"
-try {
-    $orgInfo = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
-    if ($orgInfo.value -and $orgInfo.value[0].displayName) {
-        $tenantDisplayName = $orgInfo.value[0].displayName
-    }
-}
-catch {
-    Write-RjRbLog -Message "Failed to retrieve tenant display name: $($_.Exception.Message)" -Verbose
-}
 
 $guestRows = @($candidates | Select-Object DisplayName, UserPrincipalName, Mail, LastActivity, ActivityBasis, InactiveDays, SitesFound, SitesRemoved, SitesFailed, UserId)
 $removalReportRows = @($removalRows | Sort-Object UserPrincipalName, SiteUrl)
@@ -713,7 +705,7 @@ The attached CSV files list the guests, every site membership and all skipped si
 "@
     $brandingMailParams = Get-RjRbBrandingMailParams -HeaderImageUrl $BrandingHeaderImageUrl -FooterImageUrl $BrandingFooterImageUrl -FooterLink $BrandingFooterLink -AccentColor $BrandingAccentColor -TextColor $BrandingTextColor
     try {
-        Send-RjReportEmail -EmailFrom $EmailFrom -EmailTo $EmailTo -Subject "Guest SharePoint Cleanup ($Scope) - $tenantDisplayName -$(Get-Date -Format 'yyyy-MM-dd')" -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -Attachments $reportFiles @brandingMailParams
+        Send-RjRbReportEmail -UseNativeGraphRequest -EmailFrom $EmailFrom -EmailTo $EmailTo -Subject "Guest SharePoint Cleanup ($Scope) - $tenantDisplayName -$(Get-Date -Format 'yyyy-MM-dd')" -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -Attachments $reportFiles @brandingMailParams
         Write-RjRbLog -Message "Report email sent to '$EmailTo'." -Verbose
     }
     catch {
@@ -757,7 +749,7 @@ if ($siteIssueReportRows.Count -gt 0) {
     Write-Output $siteIssueReportRows
 }
 
-#endregion
+#endregion Report Part
 
 ########################################################
 #region     Cleanup
@@ -784,4 +776,4 @@ catch {
 Write-Output ""
 Write-Output "Done!"
 
-#endregion
+#endregion Cleanup

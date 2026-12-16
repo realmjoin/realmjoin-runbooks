@@ -15,12 +15,12 @@ When a Microsoft Purview retention policy, a retention label or an eDiscovery ho
 
 ## Output
 
-- **Retention storage** – the totals of all sites in scope: retention storage, total site storage, the share of retention in percent, the number of retained files and how many sites have a Preservation Hold library. With `Scope` set to all sites this is the retention storage of the whole tenant.
-- **Retention storage by site type** – the same totals for SharePoint sites and OneDrives.
-- **Top sites by retention storage** – the sites with the most retention storage (10 by default, see `TopSiteCount`), each compared with the total storage of the site.
-- **Sites that could not be read** and **Skipped sites** – listed whenever they occur; their retention storage is missing from the totals.
-- **Download link** – the complete data set with one row per site in scope as CSV (enabled by default). The link expires after the number of days configured in `RJReport.StorageAccount.LinkExpiryDays`.
-- **Email** – optional; sent with the CSV attached when `EmailTo` is set.
+- **Summary** - the totals of all sites in scope (the title names the scope, for example "Summary - Tenant"): retention storage, total site storage, the share of retention in percent, the number of retained files and how many sites have a Preservation Hold library. With `Scope` set to all sites this is the retention storage of the whole tenant.
+- **Retention storage by site type** - the same totals for SharePoint sites and OneDrives.
+- **Top sites by retention storage** - the sites with the most retention storage (10 by default, see `TopSiteCount`), each compared with the total storage of the site.
+- **Sites that could not be read** and **Skipped sites** - listed whenever they occur; their retention storage is missing from the totals.
+- **Download link** - the complete data set with one row per site in scope as CSV (enabled by default). The link expires after the number of days configured in `RJReport.StorageAccount.LinkExpiryDays`.
+- **Email** - optional; sent with the CSV attached when `EmailTo` is set.
 
 ## How the values are measured
 
