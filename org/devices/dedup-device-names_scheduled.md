@@ -9,6 +9,10 @@ When a device is re-enrolled or reimaged, its old Intune record stays behind wit
 
 Empty and placeholder serial numbers, such as "Default string", "To be filled by O.E.M." or "0", do not count as the same serial number. A duplicate name whose records have such serial numbers or different serial numbers is renamed.
 
+## Devices that are not renamed
+
+Intune renames only corporate-owned Windows and macOS devices. When the newest record of a duplicate name is personally owned or runs another platform, or when a rename queued by an earlier run is still pending, the runbook changes nothing: neither the Intune device nor its Windows Autopilot record gets a new name, so both keep the same name. The summary counts these names separately. A personally owned device or one of another platform keeps its duplicate name and is counted again in the next run; a pending rename takes effect at the next check-in of the device, and its Autopilot record already got the same name in the run that queued it.
+
 ## Parameter interactions
 
 - `NameLength` must be strictly greater than the number of characters in `NamePrefix`. The difference determines how many random digits are appended; for example, `NamePrefix` "CORP" with `NameLength` 8 produces names like "CORP4271".

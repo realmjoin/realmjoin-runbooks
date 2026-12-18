@@ -32,23 +32,19 @@
 						"Options": [
 							{
 								"Display": "All platforms",
-								"ParameterValue": "All",
-								"Parameters": {}
+								"ParameterValue": "All"
 							},
 							{
 								"Display": "Windows only",
-								"ParameterValue": "Windows",
-								"Parameters": {}
+								"ParameterValue": "Windows"
 							},
 							{
 								"Display": "macOS only",
-								"ParameterValue": "MacOS",
-								"Parameters": {}
+								"ParameterValue": "MacOS"
 							},
 							{
 								"Display": "Other (Android, iOS, ChromeOS)",
-								"ParameterValue": "Other",
-								"Parameters": {}
+								"ParameterValue": "Other"
 							}
 						]
 					}
@@ -281,7 +277,7 @@ try {
 }
 catch {
     Write-RjRbLog -Message "WARNING: Failed to retrieve Windows Autopilot device identities. Autopilot display name sync will be skipped for this run. Error: $_" -Verbose
-    Write-Output "WARNING: Autopilot device retrieval failed — Autopilot sync skipped for this run. Error: $_"
+    Write-Output "WARNING: Autopilot device retrieval failed - Autopilot sync skipped for this run. Error: $_"
 }
 
 # Apply OS filter
@@ -300,6 +296,8 @@ if ($OsFilter -ne 'All') {
 $deviceGroups = $filteredDevices | Group-Object -Property deviceName
 
 $renamedCount = 0
+$notRenamedCount = 0
+$pendingRenameCount = 0
 $syncedCount = 0
 $sameSerialCount = 0
 
@@ -328,6 +326,39 @@ foreach ($group in $deviceGroups) {
         $sortedDevices = $group.Group | Sort-Object -Property enrolledDateTime -Descending
         $deviceToRename = $sortedDevices[0]
 
+        # Intune renames only corporate-owned Windows and macOS devices, and a rename queued by an earlier run is not
+        # queued again. In these cases nothing is written, not to Autopilot either, so both keep the same name.
+        $skipReason = $null
+        $pendingRename = $null
+        if ($deviceToRename.managedDeviceOwnerType -ne 'company') {
+            $skipReason = "it is personally owned, and Intune renames only corporate-owned devices"
+        }
+        elseif ($deviceToRename.operatingSystem -notin @('Windows', 'macOS')) {
+            $skipReason = "it is $($deviceToRename.operatingSystem), and Intune renames only Windows and macOS devices"
+        }
+        else {
+            try {
+                $actionCheck = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices/$($deviceToRename.id)?`$select=deviceActionResults" -Method GET -ErrorAction Stop
+                $pendingRename = $actionCheck.deviceActionResults | Where-Object { $_.actionName -eq 'setDeviceName' -and $_.actionState -in @('pending', 'active') } | Select-Object -First 1
+            }
+            catch {
+                Write-RjRbLog -Message "WARNING: Could not check pending actions for '$($deviceToRename.deviceName)'. Proceeding with rename. Error: $_" -Verbose
+            }
+        }
+
+        if ($skipReason) {
+            $notRenamedCount++
+            Write-Output "Not renaming duplicate device '$($deviceToRename.deviceName)' (id: $($deviceToRename.id)): $skipReason. Intune and Autopilot stay unchanged."
+            Write-RjRbLog -Message "Not renaming duplicate device '$($deviceToRename.deviceName)' (id: $($deviceToRename.id), ownership: $($deviceToRename.managedDeviceOwnerType), OS: $($deviceToRename.operatingSystem))." -Verbose
+            continue
+        }
+        if ($pendingRename) {
+            $pendingRenameCount++
+            Write-Output "Not renaming duplicate device '$($deviceToRename.deviceName)' (id: $($deviceToRename.id)): a rename is already $($pendingRename.actionState) since $($pendingRename.startDateTime). Intune and Autopilot stay unchanged."
+            Write-RjRbLog -Message "Rename action already $($pendingRename.actionState) for '$($deviceToRename.deviceName)' (started: $($pendingRename.startDateTime)). Skipping." -Verbose
+            continue
+        }
+
         $attempts = 0
         do {
             $randomSuffix = (Get-Random -Minimum 0 -Maximum ($maxSuffix + 1)).ToString().PadLeft($suffixLength, '0')
@@ -343,42 +374,15 @@ foreach ($group in $deviceGroups) {
         Write-Output "Renaming duplicate device '$($deviceToRename.deviceName)' (id: $($deviceToRename.id)) -> '$newName'"
         Write-RjRbLog -Message "Renaming duplicate device '$($deviceToRename.deviceName)' (id: $($deviceToRename.id)) to '$newName'." -Verbose
 
-        # Rename the Intune managed device (setDeviceName supported on Windows and macOS via beta, corporate-owned only)
-        if ($deviceToRename.managedDeviceOwnerType -ne 'company') {
-            Write-RjRbLog -Message "Skipping setDeviceName for personal device '$($deviceToRename.deviceName)' (ownership: $($deviceToRename.managedDeviceOwnerType))." -Verbose
-            Write-Output "  WARNING: Device '$($deviceToRename.deviceName)' is personally owned — setDeviceName is only supported on corporate-owned devices. Intune rename skipped."
+        # Rename the Intune managed device (setDeviceName via beta; ownership, platform and pending renames are checked above)
+        try {
+            Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/beta/deviceManagement/managedDevices/$($deviceToRename.id)/setDeviceName" -Method POST -Body (@{ deviceName = $newName } | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop
+            Write-RjRbLog -Message "Intune device rename queued successfully (takes effect at next check-in)." -Verbose
+            Write-Output "  Intune rename queued (takes effect at next device check-in and reboot)."
         }
-        elseif ($deviceToRename.operatingSystem -in @('Windows', 'macOS')) {
-            # Check for an already-pending rename action before queuing another
-            $skipRename = $false
-            try {
-                $actionCheck = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices/$($deviceToRename.id)?`$select=deviceActionResults" -Method GET -ErrorAction Stop
-                $pendingRename = $actionCheck.deviceActionResults | Where-Object { $_.actionName -eq 'setDeviceName' -and $_.actionState -in @('pending', 'active') }
-                if ($pendingRename) {
-                    $skipRename = $true
-                    Write-RjRbLog -Message "Rename action already $($pendingRename.actionState) for '$($deviceToRename.deviceName)' (started: $($pendingRename.startDateTime)). Skipping." -Verbose
-                    Write-Output "  INFO: Rename action already $($pendingRename.actionState) for '$($deviceToRename.deviceName)' (queued: $($pendingRename.startDateTime)). Skipping duplicate."
-                }
-            }
-            catch {
-                Write-RjRbLog -Message "WARNING: Could not check pending actions for '$($deviceToRename.deviceName)'. Proceeding with rename. Error: $_" -Verbose
-            }
-
-            if (-not $skipRename) {
-                try {
-                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/beta/deviceManagement/managedDevices/$($deviceToRename.id)/setDeviceName" -Method POST -Body (@{ deviceName = $newName } | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop
-                    Write-RjRbLog -Message "Intune device rename queued successfully (takes effect at next check-in)." -Verbose
-                    Write-Output "  Intune rename queued (takes effect at next device check-in and reboot)."
-                }
-                catch {
-                    Write-Error "Failed to rename Intune managed device '$($deviceToRename.deviceName)' (Intune id: $($deviceToRename.id)) via POST beta/deviceManagement/managedDevices/$($deviceToRename.id)/setDeviceName. If the error is 403 Forbidden, the managed identity requires the 'DeviceManagementManagedDevices.ReadWrite.All' application permission in Entra ID. Note: the rename is applied at next device check-in — it does not take effect immediately. Error: $_" -ErrorAction Continue
-                    throw $_
-                }
-            }
-        }
-        else {
-            Write-RjRbLog -Message "Skipping setDeviceName for unsupported OS device '$($deviceToRename.deviceName)' (OS: $($deviceToRename.operatingSystem))." -Verbose
-            Write-Output "  WARNING: Device '$($deviceToRename.deviceName)' is $($deviceToRename.operatingSystem) — setDeviceName not supported on this platform. Intune rename skipped."
+        catch {
+            Write-Error "Failed to rename Intune managed device '$($deviceToRename.deviceName)' (Intune id: $($deviceToRename.id)) via POST beta/deviceManagement/managedDevices/$($deviceToRename.id)/setDeviceName. If the error is 403 Forbidden, the managed identity requires the 'DeviceManagementManagedDevices.ReadWrite.All' application permission in Entra ID. Note: the rename is applied at next device check-in; it does not take effect immediately. Error: $_" -ErrorAction Continue
+            throw $_
         }
 
         # Persist new name in matching Autopilot device object
@@ -427,9 +431,11 @@ Write-Output ""
 Write-Output "Summary"
 Write-Output "---------------------"
 Write-Output "Devices renamed (duplicate resolution): $renamedCount"
+Write-Output "Duplicate names not renamed (personal device or unsupported OS): $notRenamedCount"
+Write-Output "Duplicate names with a rename already pending: $pendingRenameCount"
 Write-Output "Autopilot display names synced (unique devices): $syncedCount"
 Write-Output "Duplicate names skipped (all records share one serial number): $sameSerialCount"
-Write-RjRbLog -Message "Run complete. Renamed: $renamedCount, Synced: $syncedCount, Skipped (same serial number): $sameSerialCount." -Verbose
+Write-RjRbLog -Message "Run complete. Renamed: $renamedCount, Not renamed (personal or unsupported OS): $notRenamedCount, Rename pending: $pendingRenameCount, Synced: $syncedCount, Skipped (same serial number): $sameSerialCount." -Verbose
 
 #endregion
 

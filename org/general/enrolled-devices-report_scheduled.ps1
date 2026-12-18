@@ -455,8 +455,9 @@ try {
     if (($dataSource -eq 1) -or (([datetime]$apDevice.deploymentProfileAssignedDateTime) -ge $date)) {
       # Only process this device if either Intune datasource is used, or Autopilot assignment is not too old.
       # A device without Intune object (404) counts as not enrolled, as before; any other error is recorded.
+      # Autopilot reports a device that never enrolled with the empty GUID, which Graph answers with 400, so it is not looked up.
       $intuneDevice = $null
-      if ($apDevice.managedDeviceId) {
+      if ($apDevice.managedDeviceId -and ($apDevice.managedDeviceId -ne "00000000-0000-0000-0000-000000000000")) {
         try {
           $intuneDevice = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices/$($apDevice.managedDeviceId)" -Method GET -ErrorAction Stop
         }

@@ -22,6 +22,7 @@
 - Update **Enrolled Devices Report (Scheduled)** Runbook in Org/General (v1.1.1)
   - Grouping by an attribute named like the fixed columns Serial, User or Model, such as the device model, works and adds the column `<attribute> (group)`.
   - The date column and the sort order follow the chosen criterion: `APAssignmentDate` for the Autopilot profile assignment, `IntuneEnrolledDate` for the Intune enrollment.
+  - Lists Autopilot devices that never enrolled as not enrolled, so the report completes instead of counting them as failed device lookups.
 - Update **List Inactive Devices** Runbook in Org/Security (v1.1.1)
   - Every device has the owner columns, empty for devices without a primary user or owner, so the CSV always contains them.
   - Shows the first registered owner for devices with several owners and fills the country column when listing by last sign-in.
@@ -121,6 +122,8 @@
 - Update **Dedup Device Names (Scheduled)** Runbook in Org/Devices (v1.1.0)
   - Leaves a duplicate name unchanged when all its records have the same serial number (stale records of one re-enrolled device) and lists it.
   - Empty and placeholder serial numbers such as "Default string" do not count as the same serial number; such duplicates are renamed as usual.
+  - Writes the new name to Intune and Windows Autopilot only when Intune can rename the device, so both keep the same name for skipped devices.
+  - The summary counts duplicates that are personally owned or on another platform and duplicates with a pending rename on their own lines.
 
 ## 2026-12-11
 
