@@ -1,5 +1,19 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-16
+
+- Update **Add Application Registration** Runbook in Org/Applications (v1.0.3)
+  - Switching the sign-in type clears the redirect URI and SAML fields of the other types, so only the values of the chosen type are applied.
+  - The SAML fields show their labels such as "SAML reply URL"; SAML sign-in follows the "Sign-in type" choice without a separate switch.
+  - Checks for an existing application also when its name contains an apostrophe and stops with the Graph error when the check fails.
+  - Calls Microsoft Graph with `Connect-MgGraph` and `Invoke-MgGraphRequest` and requires Microsoft.Graph.Authentication 2.41.2.
+- Update **Update Application Registration** Runbook in Org/Applications (v1.1.2)
+  - Writes the entered web redirect URIs for the sign-in type "Web".
+  - Waits 20 seconds after switching the service principal to SAML sign-in, so the following changes find it ready.
+  - Switching the sign-in type clears the redirect URI and SAML fields of the other types, so only the values of the chosen type are applied.
+  - Stops with the Graph error when the application, its service principal or its user assignments cannot be read.
+  - Calls Microsoft Graph with `Connect-MgGraph` and `Invoke-MgGraphRequest` and requires Microsoft.Graph.Authentication 2.41.2.
+
 ## 2026-12-15
 
 - Update **Export Non Compliant Devices** Runbook in Org/General (v1.1.1)
@@ -55,6 +69,7 @@
   - The iOS option includes iPadOS devices, so primary users of iPads are added to the target group and stay in it.
   - The summary shows the actual number of added and removed users, lists every failed change with the Graph error and ends the run as failed.
   - A report-only run shows the planned changes as "Would add" and "Would remove"; its email lists Mail.Send and Organization.Read.All as optional permissions.
+  - Switching "Filter eligible users by group?" to "No" clears the chosen include and exclude groups, so all primary users are considered.
 - Update **Unenroll Updatable Assets (Scheduled)** Runbook in Group/Devices (v1.2.0)
   - Unenrolls devices by their Entra ID device ID, which Windows Update for Business uses; the managed identity needs the additional permission Device.Read.All.
   - Shows "Triggered" only for successful calls and the Graph error for failed ones; devices that are not registered are reported as nothing to unenroll.

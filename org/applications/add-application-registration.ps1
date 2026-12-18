@@ -9,7 +9,7 @@
     Display name of the new application registration.
 
     .PARAMETER RedirectURI
-    Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose.
+    Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose, and the fields of the other types are cleared.
 
     .PARAMETER signInAudience
     Who may sign in to the application. Preset to accounts in this tenant only (AzureADMyOrg).
@@ -24,7 +24,7 @@
     Redirect URI of a mobile or desktop client, for example myapp://auth. Separate several with semicolons.
 
     .PARAMETER EnableSAML
-    Whether SAML sign-in is configured. Set by the "Redirect URI" choice.
+    Whether SAML sign-in is configured. Set by the "Sign-in type" choice.
 
     .PARAMETER SAMLReplyURL
     Where the SAML response is sent (assertion consumer service URL).
@@ -109,7 +109,16 @@
                         "ParameterValue": "None",
                         "Customization": {
                             "Default": {
-                                        "EnableSAML": false
+                                "EnableSAML": false,
+                                "webRedirectURI": "",
+                                "publicClientRedirectURI": "",
+                                "spaRedirectURI": "",
+                                "SAMLReplyURL": "",
+                                "SAMLSignOnURL": "",
+                                "SAMLLogoutURL": "",
+                                "SAMLIdentifier": "",
+                                "SAMLRelayState": "",
+                                "SAMLExpiryNotificationEmail": ""
                             },
                             "Hide": [
                                 "webRedirectURI",
@@ -131,7 +140,15 @@
                             "ParameterValue": "Web",
                             "Customization": {
                                 "Default": {
-                                        "EnableSAML": false
+                                    "EnableSAML": false,
+                                    "publicClientRedirectURI": "",
+                                    "spaRedirectURI": "",
+                                    "SAMLReplyURL": "",
+                                    "SAMLSignOnURL": "",
+                                    "SAMLLogoutURL": "",
+                                    "SAMLIdentifier": "",
+                                    "SAMLRelayState": "",
+                                    "SAMLExpiryNotificationEmail": ""
                                 },
                                 "Hide": [
                                     "publicClientRedirectURI",
@@ -152,7 +169,10 @@
                             "ParameterValue": "SAML",
                             "Customization": {
                                 "Default": {
-                                        "EnableSAML": true
+                                    "EnableSAML": true,
+                                    "webRedirectURI": "",
+                                    "publicClientRedirectURI": "",
+                                    "spaRedirectURI": ""
                                 },
                                 "Hide": [
                                     "webRedirectURI",
@@ -166,7 +186,15 @@
                             "ParameterValue": "PublicClient",
                             "Customization": {
                                 "Default": {
-                                        "EnableSAML": false
+                                    "EnableSAML": false,
+                                    "webRedirectURI": "",
+                                    "spaRedirectURI": "",
+                                    "SAMLReplyURL": "",
+                                    "SAMLSignOnURL": "",
+                                    "SAMLLogoutURL": "",
+                                    "SAMLIdentifier": "",
+                                    "SAMLRelayState": "",
+                                    "SAMLExpiryNotificationEmail": ""
                                 },
                                 "Hide": [
                                     "webRedirectURI",
@@ -186,6 +214,17 @@
                             "Display": "Single-page application (SPA)",
                             "ParameterValue": "SPA",
                             "Customization": {
+                                "Default": {
+                                    "EnableSAML": false,
+                                    "webRedirectURI": "",
+                                    "publicClientRedirectURI": "",
+                                    "SAMLReplyURL": "",
+                                    "SAMLSignOnURL": "",
+                                    "SAMLLogoutURL": "",
+                                    "SAMLIdentifier": "",
+                                    "SAMLRelayState": "",
+                                    "SAMLExpiryNotificationEmail": ""
+                                },
                                 "Hide": [
                                     "webRedirectURI",
                                     "publicClientRedirectURI",
@@ -217,28 +256,7 @@
             "Hide": false
         },
         "EnableSAML":{
-            "Hide": false
-        },
-        "SAMLReplyURL":{
-            "Hide": false
-        },
-        "SAMLSignOnURL":{
-            "Hide": false
-        },
-        "SAMLLogoutURL":{
-            "Hide": false
-        },
-        "SAMLIdentifier":{
-            "Hide": false
-        },
-        "SAMLRelayState":{
-            "Hide": false
-        },
-        "SAMLExpiryNotificationEmail":{
-            "Hide": false
-        },
-        "SAMLCertificateLifeYears":{
-            "Hide": false
+            "Hide": true
         },
         "isApplicationVisible":{
             "DisplayName": "Show in My Apps?",
@@ -265,6 +283,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 
 # Suppress false positive from PSScriptAnalyzer - $resultGroupAppRole captures API result for side effect only
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseDeclaredVarsMoreThanAssignments", "resultGroupAppRole")]
@@ -296,14 +315,13 @@ param(
     [string] $CallerName
 )
 
-############################################################
-#region RJ Log Part
-#
-############################################################
+########################################################
+#region     RJ Log Part
+########################################################
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.2"
+$Version = "1.0.3"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "Submitted parameters:" -Verbose
@@ -329,20 +347,26 @@ Write-RjRbLog -Message "implicitGrantIDTokens: $implicitGrantIDTokens" -Verbose
 
 #endregion RJ Log Part
 
-############################################################
-#region Connect Part
-#
-############################################################
+########################################################
+#region     Connect Part
+########################################################
 
 Write-Output "Connecting to Microsoft Graph..."
-Connect-RjRbGraph
+try {
+    Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+}
+catch {
+    Write-Error "Failed to connect to Microsoft Graph: $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
+# Return Graph responses as objects, so their properties are read as with the earlier Graph calls
+$PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
 
 #endregion Connect Part
 
-############################################################
-#region StatusQuo & Preflight-Check Part
-#
-############################################################
+########################################################
+#region     StatusQuo & Preflight-Check Part
+########################################################
 
 Write-Output ""
 Write-Output "Preflight-Check"
@@ -417,31 +441,28 @@ if ($publicClientRedirectURI) {
 $ApplicationFullName = $ApplicationName
 
 # Check if an application with the same name already exists
+Write-Output "Checking if application '$ApplicationFullName' already exists..."
 try {
-    Write-Output "Checking if application '$ApplicationFullName' already exists..."
-    $existingApp = Invoke-RjRbRestMethodGraph -Method GET -Resource "/applications" -OdFilter "displayName eq '$ApplicationFullName'" -ErrorAction Stop
-
-    if ($existingApp) {
-        "## Application '$ApplicationFullName' already exists, id: $($existingApp.id)"
-        "## Stopping"
-        throw ("Application already exists")
-    }
-    Write-Output "No existing application found with this name."
+    $nameFilter = [uri]::EscapeDataString("displayName eq '$($ApplicationFullName -replace "'", "''")'")
+    $existingApp = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/applications?`$filter=$nameFilter&`$select=id,displayName" -Method GET -ErrorAction Stop).value)
 }
 catch {
-    if ($_.Exception.Message -like "*Application already exists*") {
-        throw
-    }
-    Write-Error "Failed to check for existing applications: $_"
+    Write-Error "Failed to check for existing applications: $($_.Exception.Message)" -ErrorAction Continue
     throw
 }
 
+if ($existingApp.Count -gt 0) {
+    "## Application '$ApplicationFullName' already exists, id: $($existingApp[0].id)"
+    "## Stopping"
+    throw ("Application already exists")
+}
+Write-Output "No existing application found with this name."
+
 #endregion StatusQuo & Preflight-Check Part
 
-############################################################
-#region Main Part
-#
-############################################################
+########################################################
+#region     Main Part
+########################################################
 
     #region Prepare Application Registration
     ##############################
@@ -525,13 +546,13 @@ if ($publicClientRedirectURIs.Count -gt 0) {
 
 if ($EnableSAML -and (-not $SAMLReplyURL)) {
     if ($publicClientRedirectURIs.Count -gt 0) {
-        $SAMLReplyURL = $publicClientRedirectURI[0]
+        $SAMLReplyURL = $publicClientRedirectURIs[0]
     }
     elseif ($webRedirectURIs.Count -gt 0) {
-        $SAMLReplyURL = $webRedirectURI[0]
+        $SAMLReplyURL = $webRedirectURIs[0]
     }
     elseif ($spaRedirectURIs.Count -gt 0) {
-        $SAMLReplyURL = $spaRedirectURI[0]
+        $SAMLReplyURL = $spaRedirectURIs[0]
     }
 }
 
@@ -572,7 +593,7 @@ $body["requiredResourceAccess"] = @(
 )
 
 try {
-    $tenantId = (Invoke-RjRbRestMethodGraph -Resource "/organization").id
+    $tenantId = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=id" -Method GET -ErrorAction Stop).value)[0].id
 }
 catch {
     $tenantId = "Could not be determined"
@@ -588,7 +609,7 @@ Write-Output "Creating application registration..."
 Write-Output "---------------------"
 
 try {
-    $resultApp = Invoke-RjRbRestMethodGraph -Resource "/applications" -Method POST -Body $body
+    $resultApp = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/applications" -Method POST -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop
     ""
     "## Application '$($ApplicationFullName)' created, AppId: $($resultApp.appId), TenantId: $($tenantId)"
 }
@@ -634,7 +655,7 @@ if ($UserAssignmentRequired) {
 
 
 try {
-    $resultSvcPrincipal = Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals" -Method POST -Body $body
+    $resultSvcPrincipal = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals" -Method POST -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop
     "## Service Principal for '$($ApplicationFullName)' created, id: $($resultSvcPrincipal.id)"
 }
 catch {
@@ -676,7 +697,7 @@ if ($EnableSAML) {
                 "logoutUrl" = $SAMLLogoutURL
             }
         }
-        Invoke-RjRbRestMethodGraph -Resource "/applications/$($resultApp.id)" -Method PATCH -Body $body -ErrorAction Stop | Out-Null
+        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/applications/$($resultApp.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
     }
     catch {
         Write-Error "Failed to update application object with SAML2 settings: $_"
@@ -694,7 +715,7 @@ if ($EnableSAML) {
             $resultApp.appId
         )
 
-        Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body $body -ErrorAction Stop | Out-Null
+        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
     }
     catch {
         Write-Error "Failed to update service principal object with SAML2 settings: $_"
@@ -709,7 +730,7 @@ if ($EnableSAML) {
             "displayName" = $certname
             "endDateTime" = $endDate
         }
-        $certResult = Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)/addTokenSigningCertificate" -Method POST -Body $certBody -ErrorAction Stop
+        $certResult = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)/addTokenSigningCertificate" -Method POST -Body ($certBody | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop
         "## Token signing certificate created."
         ""
         "## DEBUG - Print the certificate (public key))"
@@ -729,7 +750,7 @@ if ($EnableSAML) {
                     $SAMLExpiryNotificationEmail
                 )
             }
-            Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body $body -ErrorAction Stop | Out-Null
+            Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
         }
         catch {
             Write-Error "Failed to update certificate expiry notification email: $_"
@@ -772,7 +793,7 @@ if ($UserAssignmentRequired) {
             "mailNickname"    = $groupMailNickname
             "securityEnabled" = $true
         }
-        $resultGroup = Invoke-RjRbRestMethodGraph -Resource "/groups" -Method POST -Body $groupBody -ErrorAction Stop
+        $resultGroup = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups" -Method POST -Body ($groupBody | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop
         "## Group '$($resultGroup.displayName)' created, id: $($resultGroup.id)"
     }
     catch {
@@ -787,7 +808,7 @@ if ($UserAssignmentRequired) {
             "principalId" = $resultGroup.id
             "resourceId"  = $resultSvcPrincipal.id
         }
-        $resultGroupAppRole = Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)/appRoleAssignedTo" -Method POST -Body $groupAppRoleBody -ErrorAction Stop | Out-Null
+        $resultGroupAppRole = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)/appRoleAssignedTo" -Method POST -Body ($groupAppRoleBody | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
         "## Group '$($resultGroup.displayName)' added to application '$ApplicationFullName'"
     }
     catch {
@@ -798,9 +819,18 @@ if ($UserAssignmentRequired) {
 
     #endregion Create User Assignment Group
 
-#endregion Main Part
-
 Write-Output ""
 Write-Output "## Application registration successfully created."
+
+#endregion Main Part
+
+########################################################
+#region     Cleanup
+########################################################
+
+Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
+
 Write-Output ""
 Write-Output "Done!"
+
+#endregion Cleanup

@@ -151,7 +151,11 @@
                         {
                             "Display": "No, consider all primary users",
                             "Customization": {
-                                "Hide": ["IncludeGroupId", "ExcludeGroupId"]
+                                "Hide": ["IncludeGroupId", "ExcludeGroupId"],
+                                "Default": {
+                                    "IncludeGroupId": "",
+                                    "ExcludeGroupId": ""
+                                }
                             },
                             "ParameterValue": false
                         }
