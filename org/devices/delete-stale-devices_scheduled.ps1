@@ -6,7 +6,7 @@
 	Finds Intune devices that have not checked in for a given number of days, filtered by platform and optionally by group membership. An include group limits the run to devices of its users; an exclude group protects devices of its users and devices that are members themselves. By default it only lists what it would delete; deletion has to be switched on explicitly. The report can be sent by email or provided as a download link.
 
 	.PARAMETER Days
-	Devices with no check-in for at least this many days count as stale. Allowed are 1 to 3650 days.
+	Devices with no check-in for at least this many days count as stale; a device that never checked in counts from its enrollment. Allowed are 1 to 3650 days.
 
 	.PARAMETER Windows
 	Includes Windows devices.
@@ -397,6 +397,23 @@ function Get-GraphPagedResult {
     return $allResults.ToArray()
 }
 
+function ConvertTo-UtcDateTime {
+    # Graph dates arrive as DateTime or as ISO 8601 text, depending on how the response was converted. Returns $null
+    # for an empty or unreadable value and for a placeholder before 2000, such as 0001-01-01 for "never".
+    param($Value)
+    if ($null -eq $Value -or "$Value" -eq '') { return $null }
+    if ($Value -is [datetime]) {
+        $date = $Value.ToUniversalTime()
+    }
+    else {
+        $date = [datetime]::MinValue
+        $styles = [System.Globalization.DateTimeStyles]::AssumeUniversal -bor [System.Globalization.DateTimeStyles]::AdjustToUniversal
+        if (-not [datetime]::TryParse([string]$Value, [cultureinfo]::InvariantCulture, $styles, [ref]$date)) { return $null }
+    }
+    if ($date.Year -lt 2000) { return $null }
+    return $date
+}
+
 #endregion Function Definitions
 
 ########################################################
@@ -442,6 +459,8 @@ Write-Output ""
 
 # Calculate the date threshold for stale devices
 $beforeDate = (Get-Date).AddDays(-$Days) | Get-Date -Format "yyyy-MM-dd"
+# The same threshold as a UTC point in time, for devices that never checked in and are judged by their enrollment
+$staleBefore = [datetime]::ParseExact("$($beforeDate)T00:00:00Z", "yyyy-MM-ddTHH:mm:ssZ", [cultureinfo]::InvariantCulture, ([System.Globalization.DateTimeStyles]::AssumeUniversal -bor [System.Globalization.DateTimeStyles]::AdjustToUniversal))
 
 # Prepare filter for the Graph API query
 $filter = "lastSyncDateTime le $($beforeDate)T00:00:00Z"
@@ -550,6 +569,8 @@ $filteredDevices = @()
 # Devices that are never deleted because their primary user could not be resolved while a user group filter is active
 $skippedDevices = @()
 $skippedStatus = "Skipped: primary user could not be resolved"
+# Devices that never checked in but were enrolled less than $Days days ago; they are not stale yet
+$recentlyEnrolledCount = 0
 
 foreach ($device in $devices) {
     $include = $false
@@ -569,6 +590,17 @@ foreach ($device in $devices) {
     }
 
     if ($include) {
+        # Intune shows 0001-01-01 as last check-in for a device that never checked in. Such a device counts from its
+        # enrollment, so one enrolled less than $Days days ago is kept, for example while its enrollment is running.
+        if (-not (ConvertTo-UtcDateTime $device.lastSyncDateTime)) {
+            $enrolledDate = ConvertTo-UtcDateTime $device.enrolledDateTime
+            if ($enrolledDate -and $enrolledDate -gt $staleBefore) {
+                Write-Output "Skipping device '$($device.deviceName)' - it never checked in and was enrolled on $($enrolledDate.ToString('yyyy-MM-dd')), less than $Days days ago"
+                $recentlyEnrolledCount++
+                continue
+            }
+        }
+
         $userGroupCheckable = $true
         if ($groupFilterActive) {
             # Exclude group: a device that is a member itself (matched by its Entra device ID) is never deleted
@@ -656,6 +688,9 @@ if ($Android) {
 
 if ($skippedDevices.Count -gt 0) {
     Write-Output "Skipped, primary user could not be resolved (not deleted): $($skippedDevices.Count)"
+}
+if ($recentlyEnrolledCount -gt 0) {
+    Write-Output "Skipped, never checked in but enrolled less than $Days days ago (not deleted): $recentlyEnrolledCount"
 }
 
 #endregion Data Processing
@@ -1067,6 +1102,7 @@ if ($ExcludeUserGroup) {
 }
 $summaryValues["Stale devices"] = $filteredDevices.Count
 if ($groupFilterActive) { $summaryValues["Skipped, primary user not resolved"] = $skippedDevices.Count }
+if ($recentlyEnrolledCount -gt 0) { $summaryValues["Skipped, enrolled recently, no check-in"] = $recentlyEnrolledCount }
 if ($Windows) { $summaryValues["Windows devices"] = $windowsCount }
 if ($MacOS) { $summaryValues["macOS devices"] = $macOSCount }
 if ($iOS) { $summaryValues["iOS/iPadOS devices"] = $iOSCount }

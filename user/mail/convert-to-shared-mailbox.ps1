@@ -248,19 +248,7 @@ try {
     [bool] $archivalLicNeeded = $false
     "## Check Mailbox Size"
     $stats = Get-EXOMailboxStatistics -Identity $UserName -ErrorAction Stop
-    # TotalItemSize reads like "52.3 GB (56,157,281,075 bytes)", whether Exchange Online returns it typed or as text,
-    # so the byte count is taken from the text
-    $mailboxSizeBytes = $null
-    if ([string]$stats.TotalItemSize -match '\(([\d\s,.'']+) bytes\)') {
-        $mailboxSizeBytes = [int64]($Matches[1] -replace '\D', '')
-    }
-    if ($null -eq $mailboxSizeBytes) {
-        if (-not $Remove) {
-            " -> Mailbox size could not be read ('$($stats.TotalItemSize)'); check manually whether it is larger than 50GB and needs a license"
-            Write-RjRbLog -Message "WARNING: The size of mailbox '$UserName' could not be read from '$($stats.TotalItemSize)'." -Verbose
-        }
-    }
-    elseif ($mailboxSizeBytes -gt 50GB) {
+    if ($stats.TotalItemSize.Value -gt 50GB) {
         " -> Mailbox is larger than 50GB -> license required"
         $archivalLicNeeded = $true
     }

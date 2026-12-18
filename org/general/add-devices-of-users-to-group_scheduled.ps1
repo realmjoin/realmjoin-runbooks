@@ -21,7 +21,7 @@
     Includes Linux devices.
 
     .PARAMETER IncludeAndroidDevice
-    Includes Android devices.
+    Includes Android devices, also Android Enterprise and AOSP devices.
 
     .PARAMETER IncludeIOSDevice
     Includes iOS devices.
@@ -314,8 +314,8 @@ function Get-GraphPagedResult {
                 ($IncludeWindowsDevice -and $_.operatingSystem -eq "Windows" -and $_.trustType -eq "AzureAd") -or
                 ($IncludeMacOSDevice -and $_.operatingSystem -eq "MacMDM") -or
                 ($IncludeLinuxDevice -and $_.operatingSystem -eq "Linux") -or
-                ($IncludeAndroidDevice -and $_.operatingSystem -eq "Android") -or
-                ($IncludeAndroidDevice -and $_.operatingSystem -eq "AndroidForWork") -or
+                # Entra ID reports Android, AndroidForWork, AndroidEnterprise or AndroidAOSP
+                ($IncludeAndroidDevice -and $_.operatingSystem -like "Android*") -or
                 ($IncludeIOSDevice -and ($_.operatingSystem -eq "iOS" -or $_.operatingSystem -eq "IPhone")) -or
                 ($IncludeIPadOSDevice -and ($_.operatingSystem -eq "iPadOS" -or $_.operatingSystem -eq "IPad"))
             }

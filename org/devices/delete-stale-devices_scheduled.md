@@ -8,7 +8,7 @@ This runbook deletes managed devices from Intune based on inactivity, so use it 
 
 ## Inactivity threshold
 
-*Days without activity* accepts 1 to 3650 days. A device counts as stale when its last check-in is at least that many days ago.
+*Days without activity* accepts 1 to 3650 days. A device counts as stale when its last check-in is at least that many days ago. A device that never checked in, which Intune shows with the last check-in 0001-01-01, counts from its enrollment date: a device enrolled less than that many days ago is not deleted and is counted as skipped.
 
 ## User scope filtering
 

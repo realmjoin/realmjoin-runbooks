@@ -65,6 +65,7 @@
   - Reports every device that could not be added with its name and the Graph error, shows a summary and ends the run as failed.
   - Finds user and device groups whose display name contains an apostrophe and adds a device of several users only once.
   - Declares Device.Read.All, which the platform filter needs to read the operating system and join type of the users' devices.
+  - The Android option includes Android Enterprise and AOSP devices, which Entra ID reports as AndroidEnterprise and AndroidAOSP.
 - Update **Add Primary Users Of Devices To Group (Scheduled)** Runbook in Org/General (v1.3.0)
   - The iOS option includes iPadOS devices, so primary users of iPads are added to the target group and stay in it.
   - The summary shows the actual number of added and removed users, lists every failed change with the Graph error and ends the run as failed.
@@ -92,7 +93,6 @@
 - Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.0)
   - Turns a mailbox back into a regular mailbox only when it is a shared mailbox; for a user, room or equipment mailbox the run stops before anything changes.
   - Keeps the groups that assign the mailbox's licenses when it needs a license and no license group for Exchange Online Plan 2 is assigned.
-  - Reads the mailbox size from the size text for the 50 GB check and notes in the output when the size cannot be read.
 - Update **Add Or Remove Teams Mailcontact** Runbook in Org/Mail (v1.0.3)
   - Updates the email addresses of the mail contact also when its name matches the alias or display name of another recipient.
   - Creates the mail contact with a number added to its name, such as "info-2", when another recipient already uses the name; the address book name stays the same.
@@ -117,6 +117,7 @@
 - Update **Delete Stale Devices (Scheduled)** Runbook in Org/Devices (v2.4.0)
   - The iOS option also covers devices that report iPadOS: stale iPads are now listed and, with deletion switched on, deleted.
   - Summary, email and Output Data count iOS and iPadOS devices together as "iOS/iPadOS devices".
+  - A device that never checked in counts from its enrollment date, so one enrolled less than the set number of days ago is kept and counted as skipped.
 - Update **Dedup Device Names (Scheduled)** Runbook in Org/Devices (v1.1.0)
   - Leaves a duplicate name unchanged when all its records have the same serial number (stale records of one re-enrolled device) and lists it.
   - Empty and placeholder serial numbers such as "Default string" do not count as the same serial number; such duplicates are renamed as usual.
