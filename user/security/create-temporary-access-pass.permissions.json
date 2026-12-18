@@ -6,12 +6,24 @@
             "Id": "00000003-0000-0000-c000-000000000000",
             "AppRoleAssignments": [
                 {
-                    "Value": "UserAuthenticationMethod.ReadWrite.All",
-                    "Reason": "Deletes existing Temporary Access Passes and creates the new one"
+                    "Value": "GroupMember.Read.All",
+                    "Reason": "Lists the role-assignable groups with their owners and checks whether the user is a member of one of them"
+                },
+                {
+                    "Value": "PrivilegedEligibilitySchedule.Read.AzureADGroup",
+                    "Reason": "Reads whether the user is eligible for membership or ownership of a role-assignable group through PIM for Groups"
+                },
+                {
+                    "Value": "RoleManagement.Read.Directory",
+                    "Reason": "Reads the user's active and eligible Entra ID role assignments and the names of these roles"
                 },
                 {
                     "Value": "User.Read.All",
-                    "Reason": "Reads the user's mail and usage location via /users/{UPN} for output and notification"
+                    "Reason": "Reads the user's ID, mail and usage location via /users/{UPN} and checks the user's group memberships"
+                },
+                {
+                    "Value": "UserAuthenticationMethod.ReadWrite.All",
+                    "Reason": "Deletes existing Temporary Access Passes and creates the new one"
                 },
                 {
                     "Value": "Mail.Send",

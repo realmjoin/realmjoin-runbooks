@@ -13,6 +13,13 @@
   - Switching the sign-in type clears the redirect URI and SAML fields of the other types, so only the values of the chosen type are applied.
   - Stops with the Graph error when the application, its service principal or its user assignments cannot be read.
   - Calls Microsoft Graph with `Connect-MgGraph` and `Invoke-MgGraphRequest` and requires Microsoft.Graph.Authentication 2.41.2.
+- Update **Create Temporary Access Pass** Runbook in User/Security (v2.0.0)
+  - Refuses users with an active or eligible Entra ID role or in a role-assignable group, lists the reasons and names the privileged runbook.
+  - Needs RoleManagement.Read.Directory, GroupMember.Read.All and PrivilegedEligibilitySchedule.Read.AzureADGroup and stops when one is missing.
+  - Shows a failed notification email as a warning in the runbook output.
+  - Calls Microsoft Graph with `Connect-MgGraph` and `Invoke-MgGraphRequest` and requires Microsoft.Graph.Authentication 2.41.2.
+- Add **Create Temporary Access Pass** Runbook in User/Privileged (v1.0.0)
+  - Creates a Temporary Access Pass also for admin accounts, for members of the group in the tenant setting `RJPrivileged.OperatorGroupId` only.
 
 ## 2026-12-15
 
