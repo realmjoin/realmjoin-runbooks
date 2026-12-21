@@ -658,6 +658,11 @@ if ($wipeDevice -and $skipWipeIfAtRisk) {
                 "## Execution stopped."
                 throw "Wiping DeviceID $DeviceID (Intune ID: $($mgdDevice.id)) failed!"
             }
+            # Intune only queues the wipe; whether it works is known after the device ran it
+            "## The device runs the wipe at its next contact with Intune. Intune shows the result in the device's action status (pending, done or failed)."
+            if ($removeAADDevice -or $disableAADDevice) {
+                "## The Entra ID device is changed in this run, before the wipe has run on the device, so a wipe that fails there is only shown in Intune."
+            }
         }
         elseif ($removeIntuneDevice) {
             "## Deleting DeviceId $DeviceID (Intune ID: $($mgdDevice.id)) from Intune"

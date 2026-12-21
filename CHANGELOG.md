@@ -55,18 +55,21 @@
   - Stops without changes when a requested wipe or Intune deletion finds no Intune record or several; several records are listed with last sync.
   - Finds the Autopilot registration of hybrid joined devices by serial number and removes it only on a unique exact match.
   - Finds compliance exclusion groups with an apostrophe in the name and stops when the group or membership check fails.
+  - Notes after sending a wipe that the device runs it at its next contact and that Intune shows whether it worked.
 - Update **Outphase Device** Runbook in Device/General (v1.1.0)
   - Checks the Entra ID, Intune and Autopilot records before the first change and stops with the actual error when a lookup fails.
   - Wipes or deletes the Intune record first, then removes the Autopilot registration and changes the Entra ID device last.
   - Stops without changes when a requested wipe or Intune deletion finds no Intune record or several; several records are listed with last sync.
   - Finds the Autopilot registration of hybrid joined devices by serial number and removes it only on a unique exact match.
   - Stops before any change when the Defender for Endpoint lookup for the exclusion tag fails, and tags the machine seen last.
+  - Notes after sending a wipe that the device runs it at its next contact and that Intune shows whether it worked.
 - Update **Outphase Devices** Runbook in Org/Devices (v1.3.0)
   - Checks each device in Entra ID, Intune, Autopilot and Defender for Endpoint first, then changes Intune, Autopilot and Entra ID last.
   - Skips the remaining steps of a device when one step or lookup fails, shows the result per device in a summary and ends the run as failed.
   - Skips and lists devices and serial numbers with several Intune, Autopilot or Entra ID records.
   - Removes an Autopilot registration by serial number only on an exact match and tags the Defender for Endpoint machine seen last.
   - Reports serial numbers whose Intune device has no Entra ID device as failed and ignores empty and duplicate entries in the list.
+  - Notes in the summary how many wipes were sent and that Intune shows whether they worked on the devices.
 - Update **Bulk Delete Devices From Autopilot** Runbook in Org/General (v1.0.2)
   - Deletes a registration only when its serial number matches exactly; empty entries and duplicates in the list are ignored.
   - Lists serial numbers that match several registrations and skips them; a failed search or deletion ends the run as failed.

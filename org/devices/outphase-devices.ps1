@@ -289,6 +289,7 @@ $outphasedDevices = [System.Collections.Generic.List[string]]::new()
 $autopilotDeletedBySerial = [System.Collections.Generic.List[string]]::new()
 $notFoundEntries = [System.Collections.Generic.List[string]]::new()
 $failedEntries = [System.Collections.Generic.List[string]]::new()
+$wipesSent = 0
 if ($DeviceListChoice -eq 1) {
     $DeviceList.Split(",") | ForEach-Object {
         $DeviceSerial = $_.Trim()
@@ -494,6 +495,7 @@ $DeviceList.Split(",") | ForEach-Object {
                 }
                 try {
                     Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices/$($mgdDevice.id)/wipe" -Method POST -Body ($body | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop | Out-Null
+                    $wipesSent++
                 }
                 catch {
                     Write-OutphaseFailure -Message "Wiping DeviceID $DeviceID (Intune ID: $($mgdDevice.id)) failed!" -ErrorRecord $_
@@ -634,6 +636,13 @@ if ($DeviceListChoice -eq 1 -and $removeAutopilotDevice) {
 "## Failed or skipped: $($failedEntries.Count)"
 foreach ($failedEntry in $failedEntries) {
     "##   - $failedEntry"
+}
+if ($wipesSent -gt 0) {
+    # Intune only queues the wipes; whether they work is known after the devices ran them
+    "## Wipes sent: $wipesSent. Each device runs its wipe at its next contact with Intune; Intune shows the result in the device's action status (pending, done or failed)."
+    if ($removeAADDevice -or $disableAADDevice) {
+        "## The Entra ID devices were changed in this run, before the wipes ran, so a wipe that fails on a device is only shown in Intune."
+    }
 }
 if ($failedEntries.Count -gt 0) {
     throw "Outphasing failed or was skipped for $($failedEntries.Count) device(s) or serial number(s): $($failedEntries -join '; ')"

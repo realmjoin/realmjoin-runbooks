@@ -13,3 +13,7 @@ To make the exclusion tag visible and usable for filtering in the [Defender Devi
 > **Note:** This tag is only a label — it does not set the device's native Exclusion state and has no remediation effect on its own. It takes effect only if a Defender device group or automation rule is explicitly configured to match this tag value. Such rules match the tag value directly, independently of the portal **Tags** filter, so the one-time manual step only affects whether the tag is selectable for filtering in the portal UI.
 
 See [Create and manage device tags](https://learn.microsoft.com/defender-endpoint/machine-tags#create-tags) for details.
+
+## Wipe status
+
+Intune only queues a wipe: the device runs it at its next contact with Intune, and Intune shows the result in the device's action status (pending, done or failed). The runbook reports the wipe as sent as soon as Intune accepts it. When the Entra ID device is deleted or disabled in the same run, that happens before the wipe has run, so a wipe that fails on the device, for example because its recovery environment is missing, is only visible in Intune. Check the action status of outphased devices that have not reset.
