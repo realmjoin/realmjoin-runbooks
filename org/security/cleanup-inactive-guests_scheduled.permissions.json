@@ -6,10 +6,6 @@
             "Id": "00000003-0000-0000-c000-000000000000",
             "AppRoleAssignments": [
                 {
-                    "Value": "User.ReadWrite.All",
-                    "Reason": "Lists all guest accounts, disables inactive guests (accountEnabled = false) and deletes disabled guests"
-                },
-                {
                     "Value": "AuditLog.Read.All",
                     "Reason": "Reads signInActivity of the guest accounts to determine the last sign-in"
                 },
@@ -18,20 +14,26 @@
                     "Reason": "Reads the transitive members of the ignore groups"
                 },
                 {
-                    "Value": "Organization.Read.All",
-                    "Reason": "Reads /organization to show the tenant display name in the report"
+                    "Value": "User.ReadWrite.All",
+                    "Reason": "Lists all guest accounts, disables inactive guests (accountEnabled = false) and deletes disabled guests"
                 },
                 {
                     "Value": "Mail.Send",
                     "Optional": true,
                     "Feature": "Email report",
-                    "Reason": "Sends the report email via Send-RjReportEmail when EmailTo is configured"
+                    "Reason": "Sends the report email via Send-RjRbReportEmail when EmailTo is configured"
+                },
+                {
+                    "Value": "Organization.Read.All",
+                    "Optional": true,
+                    "Feature": "Email report",
+                    "Reason": "Reads /organization to show the tenant display name in the report"
                 }
             ]
         }
     ],
     "Roles": [],
     "ManualPermissions": [
-        "Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)"
+        "Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when a download link is created)"
     ]
 }

@@ -254,7 +254,7 @@ param(
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.1.0"
+$Version = "1.1.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 Write-RjRbLog -Message "Submitted parameters:" -Verbose
 Write-RjRbLog -Message "Weeks: $Weeks" -Verbose
@@ -309,12 +309,17 @@ if ($exportCsv -and ((-not $ResourceGroupName) -or (-not $StorageAccountName))) 
 }
 
 # The grouping attribute becomes a property of its own next to the fixed properties of a device row, so it cannot be empty
-# or take one of their names (Serial, User and Model are handled separately). Without grouping it is not used.
+# or take one of the internal names. An attribute named like a fixed column (Serial, User or Model; the device model is a
+# common choice) gets the column "<attribute> (group)", so the row keeps both values. Without grouping it is not used.
+$groupColumn = $groupingAttribute
 if ($groupingSource -ne 0) {
   $reservedGroupingAttributes = @("apDevice", "intuneDevice", "APAssignmentDate", "IntuneEnrolledDate")
   if ([string]::IsNullOrEmpty($groupingAttribute) -or ($groupingAttribute -in $reservedGroupingAttributes)) {
     Write-Error "The attribute to group by ('$groupingAttribute') cannot be used: it must not be empty or one of the names the report uses itself ($($reservedGroupingAttributes -join ', ')). Enter the name of a property of the chosen object, for example country, department, manufacturer or groupTag." -ErrorAction Continue
     throw "Invalid attribute to group by: '$groupingAttribute'"
+  }
+  if ($groupingAttribute -in @("Serial", "User", "Model")) {
+    $groupColumn = "$groupingAttribute (group)"
   }
 }
 
@@ -450,8 +455,9 @@ try {
     if (($dataSource -eq 1) -or (([datetime]$apDevice.deploymentProfileAssignedDateTime) -ge $date)) {
       # Only process this device if either Intune datasource is used, or Autopilot assignment is not too old.
       # A device without Intune object (404) counts as not enrolled, as before; any other error is recorded.
+      # Autopilot reports a device that never enrolled with the empty GUID, which Graph answers with 400, so it is not looked up.
       $intuneDevice = $null
-      if ($apDevice.managedDeviceId) {
+      if ($apDevice.managedDeviceId -and ($apDevice.managedDeviceId -ne "00000000-0000-0000-0000-000000000000")) {
         try {
           $intuneDevice = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices/$($apDevice.managedDeviceId)" -Method GET -ErrorAction Stop
         }
@@ -474,7 +480,7 @@ try {
           IntuneEnrolledDate = ""
         }
         if ($groupingSource -ne 0) {
-          $output | Add-Member -NotePropertyName $groupingAttribute -NotePropertyValue ""
+          $output | Add-Member -NotePropertyName $groupColumn -NotePropertyValue ""
         }
         if ($intuneDevice) {
           $output.IntuneEnrolledDate = (get-date -Date ($intuneDevice.enrolledDateTime) -Format "yyyy-MM-ddTHH:mmK" )
@@ -506,8 +512,9 @@ finally {
 
 $PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
 try {
+  # The date column and the sort order follow the chosen first-enrollment criterion
   $sortingAttribute = "APAssignmentDate"
-  if ($groupingSource -eq 1) {
+  if ($dataSource -eq 1) {
     $sortingAttribute = "IntuneEnrolledDate"
   }
 
@@ -536,7 +543,7 @@ try {
         }
 
         if ($azureADUser) {
-          $entry.$groupingAttribute = $azureADUser.$groupingAttribute
+          $entry.$groupColumn = $azureADUser.$groupingAttribute
         }
       }
     }
@@ -559,7 +566,7 @@ try {
       }
 
       if ($azureADDevice) {
-        $entry.$groupingAttribute = $azureADDevice.$groupingAttribute
+        $entry.$groupColumn = $azureADDevice.$groupingAttribute
       }
     }
   }
@@ -569,7 +576,7 @@ try {
     ""
     foreach ($entry in $data) {
       if ($entry.intuneDevice) {
-        $entry.$groupingAttribute = $entry.intuneDevice.$groupingAttribute
+        $entry.$groupColumn = $entry.intuneDevice.$groupingAttribute
       }
     }
   }
@@ -578,7 +585,7 @@ try {
     "## - AutoPilot Device: $groupingAttribute"
     ""
     foreach ($entry in $data) {
-      $entry.$groupingAttribute = $entry.apDevice.$groupingAttribute
+      $entry.$groupColumn = $entry.apDevice.$groupingAttribute
     }
   }
 }
@@ -615,7 +622,7 @@ if ($exportCsv) {
     $data | Sort-Object -Property $sortingAttribute | Select-Object -Property "Serial", "User", "Model", $sortingAttribute | ConvertTo-Csv -NoTypeInformation -Delimiter ";" > $reportFile
   }
   else {
-    $data | Sort-Object -Property $groupingAttribute, $sortingAttribute | Select-Object -Property "Serial", "User", "Model", $sortingAttribute, $groupingAttribute | ConvertTo-Csv -NoTypeInformation -Delimiter ";" > $reportFile
+    $data | Sort-Object -Property $groupColumn, $sortingAttribute | Select-Object -Property "Serial", "User", "Model", $sortingAttribute, $groupColumn | ConvertTo-Csv -NoTypeInformation -Delimiter ";" > $reportFile
   }
   $content = Get-Content -Path $reportFile
   Set-Content -Path $reportFile -Value $content -Encoding UTF8
@@ -681,7 +688,7 @@ if ($groupingSource -eq 0) {
   $deviceRows = @($data | Sort-Object -Property $sortingAttribute | Select-Object -Property "Serial", "User", "Model", $sortingAttribute)
 }
 else {
-  $deviceRows = @($data | Sort-Object -Property $groupingAttribute, $sortingAttribute | Select-Object -Property "Serial", "User", "Model", $sortingAttribute, $groupingAttribute)
+  $deviceRows = @($data | Sort-Object -Property $groupColumn, $sortingAttribute | Select-Object -Property "Serial", "User", "Model", $sortingAttribute, $groupColumn)
 }
 
 $criterionText = switch ($dataSource) {
@@ -700,7 +707,7 @@ $groupingText = switch ($groupingSource) {
 $groupRows = @()
 if ($groupingSource -ne 0 -and $deviceRows.Count -gt 0) {
   # One row per group in the order of the device table; an empty or missing attribute value is shown as "(not set)"
-  $groupRows = @($deviceRows | Group-Object -Property { "$($_.$groupingAttribute)" } | ForEach-Object {
+  $groupRows = @($deviceRows | Group-Object -Property { "$($_.$groupColumn)" } | ForEach-Object {
       $groupRow = [ordered]@{}
       $groupRow[$groupingAttribute] = if ([string]::IsNullOrEmpty($_.Name)) { "(not set)" } else { $_.Name }
       $groupRow["Device count"] = $_.Count

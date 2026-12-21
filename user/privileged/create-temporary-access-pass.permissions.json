@@ -1,0 +1,31 @@
+{
+    "SchemaVersion": 2,
+    "Permissions": [
+        {
+            "Name": "Microsoft Graph",
+            "Id": "00000003-0000-0000-c000-000000000000",
+            "AppRoleAssignments": [
+                {
+                    "Value": "GroupMember.Read.All",
+                    "Reason": "Reads the operator group from the tenant setting and checks whether the caller is a member of it"
+                },
+                {
+                    "Value": "User.Read.All",
+                    "Reason": "Reads the user's ID, mail and usage location and checks the caller's group memberships"
+                },
+                {
+                    "Value": "UserAuthenticationMethod.ReadWrite.All",
+                    "Reason": "Deletes existing Temporary Access Passes and creates the new one"
+                },
+                {
+                    "Value": "Mail.Send",
+                    "Optional": true,
+                    "Feature": "Email notification",
+                    "Reason": "Mails the new Temporary Access Pass to the user when NotifyUser is enabled"
+                }
+            ]
+        }
+    ],
+    "Roles": [],
+    "ManualPermissions": []
+}

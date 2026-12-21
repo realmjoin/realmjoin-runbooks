@@ -213,7 +213,7 @@ param(
     [Parameter(Mandatory = $false)]
     [bool]$OnlyNeedsReview = $true,
     [Parameter(Mandatory = $false)]
-    [switch]$WhatIf,
+    [bool]$WhatIf = $false,
     [ValidateSet('CSV only', 'CSV & XLSX', 'XLSX only')]
     [string]$ReportFileFormat = 'CSV & XLSX',
     [Parameter(Mandatory = $false)]

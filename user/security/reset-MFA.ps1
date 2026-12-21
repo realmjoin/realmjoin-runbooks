@@ -104,6 +104,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 
 param(
     [Parameter(Mandatory = $true)]
@@ -154,7 +155,7 @@ param(
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.3.0"
+$Version = "1.4.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 Write-RjRbLog -Message "UserName: $UserName" -Verbose
 Write-RjRbLog -Message "NotifyUser: $NotifyUser" -Verbose
@@ -165,7 +166,78 @@ Write-RjRbLog -Message "BrandingFooterLink: $BrandingFooterLink" -Verbose
 Write-RjRbLog -Message "BrandingAccentColor: $BrandingAccentColor" -Verbose
 Write-RjRbLog -Message "BrandingTextColor: $BrandingTextColor" -Verbose
 
-Connect-RjRbGraph
+########################################################
+#region     Function Definitions
+########################################################
+
+function Get-GraphPagedResult {
+    <#
+        .SYNOPSIS
+        Retrieves all items from a paginated Microsoft Graph API endpoint.
+
+        .DESCRIPTION
+        Takes an initial Microsoft Graph API URI and retrieves all items across multiple pages
+        by following the @odata.nextLink property in the response. Logs progress for slow or
+        large pulls and surfaces Graph errors with the failing URI for easier troubleshooting.
+
+        .PARAMETER Uri
+        The initial Microsoft Graph API endpoint URI to query. This should be a full URL,
+        e.g., "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/healthOverviews".
+
+        .EXAMPLE
+        PS C:\> $allIssues = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/issues"
+    #>
+    param(
+        [string]$Uri
+    )
+
+    $allResults = [System.Collections.Generic.List[object]]::new()
+    $nextLink = $Uri
+    $pageCount = 0
+
+    do {
+        try {
+            $response = Invoke-MgGraphRequest -Uri $nextLink -Method GET -ErrorAction Stop
+        }
+        catch {
+            Write-Error "Failed to retrieve paged data from '$nextLink': $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
+
+        $pageCount++
+        if ($response.value) {
+            $allResults.AddRange([object[]]$response.value)
+        }
+
+        if ($pageCount % 5 -eq 0) {
+            Write-RjRbLog -Message "Pagination progress: $pageCount pages, $($allResults.Count) items retrieved so far" -Verbose
+        }
+
+        $nextLink = $response.'@odata.nextLink'
+    } while ($nextLink)
+
+    if ($pageCount -gt 1) {
+        Write-RjRbLog -Message "Pagination complete: $pageCount pages, $($allResults.Count) total items" -Verbose
+    }
+
+    return $allResults.ToArray()
+}
+
+#endregion Function Definitions
+
+########################################################
+#region     Connect Part
+########################################################
+
+try {
+    Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+}
+catch {
+    Write-Error "Failed to connect to Microsoft Graph: $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
+
+#endregion Connect Part
 
 ########################################################
 #region     StatusQuo & Preflight-Check Part
@@ -176,7 +248,8 @@ Write-Output "Get StatusQuo"
 Write-Output "---------------------"
 
 try {
-    $statusQuo = Invoke-RjRbRestMethodGraph -Resource "/users/$($UserName)" -ErrorAction Stop
+    # usageLocation is not part of the default user properties; it picks the language of the notification email
+    $statusQuo = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($UserName))?`$select=id,displayName,userPrincipalName,mail,usageLocation" -Method GET -ErrorAction Stop
 }
 catch {
     Write-Error "User '$UserName' could not be resolved. Verify the User Principal Name is correct. Error: $($_.Exception.Message)" -ErrorAction Continue
@@ -213,19 +286,21 @@ if ($NotifyUser) {
 #region     Main Part
 ########################################################
 
-"## Trying to remove all MFA methods for user '$UserName'"
+"## Trying to remove the authenticator app, phone, software OATH and FIDO2 methods of user '$UserName'"
+
+$authenticationUri = "https://graph.microsoft.com/beta/users/$([uri]::EscapeDataString($UserName))/authentication"
 
 # "Find phone auth. methods for user $UserName"
-$phoneAMs = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/phoneMethods" -Beta
+$phoneAMs = Get-GraphPagedResult -Uri "$authenticationUri/phoneMethods"
 
 # "Find Authenticator App auth methods for user $UserName"
-$appAMs = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/microsoftAuthenticatorMethods" -Beta
+$appAMs = Get-GraphPagedResult -Uri "$authenticationUri/microsoftAuthenticatorMethods"
 
 # "Find Classic OATH App auth methods for user $UserName"
-$OATHAMs = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/softwareOathMethods" -Beta
+$OATHAMs = Get-GraphPagedResult -Uri "$authenticationUri/softwareOathMethods"
 
 # "Find FIDO2 auth methods for user $UserName"
-$fido2AMs = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/fido2Methods" -Beta
+$fido2AMs = Get-GraphPagedResult -Uri "$authenticationUri/fido2Methods"
 
 [int]$count = 0
 while (($count -le 3) -and (($phoneAMs) -or ($appAMs) -or ($OATHAMs) -or ($fido2AMs))) {
@@ -234,48 +309,44 @@ while (($count -le 3) -and (($phoneAMs) -or ($appAMs) -or ($OATHAMs) -or ($fido2
     $phoneAMs | ForEach-Object {
         "## Trying to remove mobile phone method, id: $($_.id)"
         try {
-            Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/phoneMethods/$($_.id)" -Method Delete -Beta | Out-Null
+            Invoke-MgGraphRequest -Uri "$authenticationUri/phoneMethods/$($_.id)" -Method DELETE -ErrorAction Stop | Out-Null
         }
         catch {
             "## Failed or not found. "
-            "## Reauth..."
-            Connect-RjRbGraph -force
+            Write-RjRbLog -Message "Removing the mobile phone method failed: $($_.Exception.Message)" -Verbose
         }
     }
 
     $OATHAMs | ForEach-Object {
         "## Trying to remove OATH method, id: $($_.id)"
         try {
-            Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/softwareOathMethods/$($_.id)" -Method Delete -Beta | Out-Null
+            Invoke-MgGraphRequest -Uri "$authenticationUri/softwareOathMethods/$($_.id)" -Method DELETE -ErrorAction Stop | Out-Null
         }
         catch {
             "## Failed or not found. "
-            "## Reauth..."
-            Connect-RjRbGraph -force
+            Write-RjRbLog -Message "Removing the OATH method failed: $($_.Exception.Message)" -Verbose
         }
     }
 
     $fido2AMs | ForEach-Object {
         "## Trying to remove FIDO2 method, id: $($_.id)"
         try {
-            Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/fido2Methods/$($_.id)" -Method Delete -Beta | Out-Null
+            Invoke-MgGraphRequest -Uri "$authenticationUri/fido2Methods/$($_.id)" -Method DELETE -ErrorAction Stop | Out-Null
         }
         catch {
             "## Failed or not found. "
-            "## Reauth..."
-            Connect-RjRbGraph -force
+            Write-RjRbLog -Message "Removing the FIDO2 method failed: $($_.Exception.Message)" -Verbose
         }
     }
 
     $appAMs | ForEach-Object {
         "## Trying to remove app method, id: $($_.id)"
         try {
-            Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/microsoftAuthenticatorMethods/$($_.id)" -Method Delete -Beta | Out-Null
+            Invoke-MgGraphRequest -Uri "$authenticationUri/microsoftAuthenticatorMethods/$($_.id)" -Method DELETE -ErrorAction Stop | Out-Null
         }
         catch {
             "## Failed or not found. "
-            "## Reauth..."
-            Connect-RjRbGraph -force
+            Write-RjRbLog -Message "Removing the app method failed: $($_.Exception.Message)" -Verbose
         }
     }
 
@@ -283,24 +354,62 @@ while (($count -le 3) -and (($phoneAMs) -or ($appAMs) -or ($OATHAMs) -or ($fido2
     Start-Sleep -Seconds 10
 
     # "Find phone auth. methods for user $UserName"
-    $phoneAMs = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/phoneMethods" -Beta
+    $phoneAMs = Get-GraphPagedResult -Uri "$authenticationUri/phoneMethods"
 
     # "Find Authenticator App auth methods for user $UserName"
-    $appAMs = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/microsoftAuthenticatorMethods" -Beta
+    $appAMs = Get-GraphPagedResult -Uri "$authenticationUri/microsoftAuthenticatorMethods"
 
     # "Find Classic OATH App auth methods for user $UserName"
-    $OATHAMs = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/softwareOathMethods" -Beta
+    $OATHAMs = Get-GraphPagedResult -Uri "$authenticationUri/softwareOathMethods"
 
     # "Find FIDO2 auth methods for user $UserName"
-    $fido2AMs = $OATHAMs = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/authentication/fido2Methods" -Beta
+    $fido2AMs = Get-GraphPagedResult -Uri "$authenticationUri/fido2Methods"
 
 }
 
-if ($count -le 3) {
+# Complete only when the last listing found none of the four method types
+$removalComplete = -not (($phoneAMs) -or ($appAMs) -or ($OATHAMs) -or ($fido2AMs))
+if ($removalComplete) {
     "## All App, OATH, FIDO2 and Mobile Phone MFA methods for '$UserName' successfully removed."
 }
 else {
     "## Could not remove all MFA methods for '$UserName'. Please review."
+}
+
+# Other sign-in methods stay registered (for example Windows Hello for Business or a Temporary Access Pass); list them
+# so the requester knows what the user can still sign in with. A failed listing does not affect the reset.
+$removedMethodTypes = @(
+    '#microsoft.graph.passwordAuthenticationMethod',
+    '#microsoft.graph.phoneAuthenticationMethod',
+    '#microsoft.graph.microsoftAuthenticatorAuthenticationMethod',
+    '#microsoft.graph.softwareOathAuthenticationMethod',
+    '#microsoft.graph.fido2AuthenticationMethod'
+)
+$methodNames = @{
+    '#microsoft.graph.emailAuthenticationMethod'                              = 'Email (password reset)'
+    '#microsoft.graph.temporaryAccessPassAuthenticationMethod'                = 'Temporary Access Pass'
+    '#microsoft.graph.windowsHelloForBusinessAuthenticationMethod'            = 'Windows Hello for Business'
+    '#microsoft.graph.platformCredentialAuthenticationMethod'                 = 'Platform credential (macOS)'
+    '#microsoft.graph.hardwareOathAuthenticationMethod'                       = 'Hardware OATH token'
+    '#microsoft.graph.passwordlessMicrosoftAuthenticatorAuthenticationMethod' = 'Microsoft Authenticator passwordless sign-in'
+    '#microsoft.graph.qrCodePinAuthenticationMethod'                          = 'QR code sign-in'
+    '#microsoft.graph.externalAuthenticationMethod'                           = 'External authentication method'
+}
+try {
+    $otherMethods = @(Get-GraphPagedResult -Uri "$authenticationUri/methods" | Where-Object { $_.'@odata.type' -notin $removedMethodTypes })
+    if ($otherMethods.Count -gt 0) {
+        $otherMethodNames = @($otherMethods | ForEach-Object {
+                $methodType = [string]$_.'@odata.type'
+                if ($methodNames.ContainsKey($methodType)) { $methodNames[$methodType] } else { $methodType -replace '^#microsoft\.graph\.', '' -replace 'AuthenticationMethod$', '' }
+            } | Sort-Object | Group-Object | ForEach-Object { if ($_.Count -gt 1) { "$($_.Name) ($($_.Count))" } else { $_.Name } })
+        "## Not part of this reset and still registered: $($otherMethodNames -join ', ')"
+    }
+    else {
+        "## No other sign-in methods are registered apart from the password."
+    }
+}
+catch {
+    Write-RjRbLog -Message "WARNING: The other sign-in methods of '$UserName' could not be listed: $($_.Exception.Message)"
 }
 
 #endregion
@@ -317,14 +426,17 @@ $brandingMailParams = @{}
 if (-not $NotifyUser) {
     Write-Output "NotifyUser is disabled - no notification email sent."
 }
+elseif (-not $removalComplete) {
+    Write-Output "Skipped: not all MFA methods were removed, so no notification email is sent."
+}
 elseif ([string]::IsNullOrWhiteSpace($CurrentMail)) {
     Write-Output "Skipped: target user has no primary email address."
 }
 else {
     $tenantDisplayName = "your organization"
     try {
-        $tenantInfo = Invoke-RjRbRestMethodGraph -Resource "/organization" -ErrorAction Stop
-        $tenantObj = @($tenantInfo)[0]
+        $tenantInfo = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
+        $tenantObj = @($tenantInfo.value)[0]
         if ($tenantObj -and $tenantObj.displayName) {
             $tenantDisplayName = $tenantObj.displayName
         }
@@ -372,7 +484,7 @@ Hallo $CurrentDisplayName,
 
 Dies ist eine automatische Benachrichtigung von $tenantDisplayName.
 
-Ein Administrator hat alle Ihre registrierten Multi-Faktor-Authentifizierungsmethoden (MFA) über das RealmJoin-Portal zurückgesetzt. Sie werden bei der nächsten Anmeldung aufgefordert, Ihre MFA-Methoden neu zu registrieren.
+Ein Administrator hat Ihre Multi-Faktor-Authentifizierungsmethoden (MFA) über das RealmJoin-Portal zurückgesetzt: Authenticator-App, Telefonnummern, Software-OATH-Token und FIDO2-Sicherheitsschlüssel wurden entfernt. Sie werden bei der nächsten Anmeldung aufgefordert, Ihre MFA-Methoden neu zu registrieren.
 
 Falls Sie diesen Vorgang nicht erwartet haben oder Fragen haben, wenden Sie sich bitte an Ihre IT-Administration.$serviceDeskSection
 
@@ -394,7 +506,7 @@ Hello $CurrentDisplayName,
 
 This is an automated notification from $tenantDisplayName.
 
-An administrator has reset all of your registered multi-factor authentication (MFA) methods through the RealmJoin portal. You will be prompted to re-enroll your MFA methods the next time you sign in.
+An administrator has reset your multi-factor authentication (MFA) methods through the RealmJoin portal: your authenticator app, phone numbers, software OATH tokens and FIDO2 security keys were removed. You will be prompted to re-enroll your MFA methods the next time you sign in.
 
 If you did not expect this action or have any questions, please contact your IT administrator.$serviceDeskSection
 
@@ -414,7 +526,7 @@ IT Administration
     $brandingMailParams = Get-RjRbBrandingMailParams -HeaderImageUrl $BrandingHeaderImageUrl -FooterImageUrl $BrandingFooterImageUrl -FooterLink $BrandingFooterLink -AccentColor $BrandingAccentColor -TextColor $BrandingTextColor
 
     try {
-        Send-RjRbReportEmail -EmailFrom $EmailFrom -EmailTo $CurrentMail -Subject $subject -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version @brandingMailParams
+        Send-RjRbReportEmail -EmailFrom $EmailFrom -EmailTo $CurrentMail -Subject $subject -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -UseNativeGraphRequest @brandingMailParams
         Write-Output "Notification email sent to $CurrentMail."
     }
     catch {
@@ -424,3 +536,21 @@ IT Administration
 }
 
 #endregion
+
+########################################################
+#region     Cleanup
+########################################################
+
+if (Get-MgContext -ErrorAction SilentlyContinue) {
+    Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
+}
+
+if (-not $removalComplete) {
+    Write-Error "Not all MFA methods of '$UserName' could be removed. Review the remaining methods of the user in the Entra admin center and run the runbook again." -ErrorAction Continue
+    throw "MFA reset for '$UserName' is incomplete."
+}
+
+Write-Output ""
+Write-Output "Done!"
+
+#endregion Cleanup

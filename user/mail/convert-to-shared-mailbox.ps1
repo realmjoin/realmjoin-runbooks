@@ -18,7 +18,7 @@
     Makes the shared mailbox appear automatically in the delegate's Outlook.
 
     .PARAMETER RemoveGroups
-    Takes the user out of all groups, including license groups, when converting to shared. This happens only once Exchange Online reports the mailbox as shared.
+    Takes the user out of all groups, including license groups, once Exchange Online reports the mailbox as shared. License groups stay when the mailbox needs a license and no Exchange Online Plan 2 license group is assigned.
 
     .PARAMETER ArchivalLicenseGroup
     Group that assigns an Exchange Online Plan 2 license, needed when the shared mailbox has an archive, is larger than 50 GB or is on litigation hold. Leave empty if not needed. A name shared by several groups stops the run.
@@ -90,6 +90,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 #Requires -Modules @{ModuleName = "ExchangeOnlineManagement"; ModuleVersion = "3.9.2" }
 
 param
@@ -117,13 +118,67 @@ param
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.2"
+$Version = "1.1.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
+
+function Get-GraphPagedResult {
+    <#
+        .SYNOPSIS
+        Retrieves all items from a paginated Microsoft Graph API endpoint.
+
+        .DESCRIPTION
+        Takes an initial Microsoft Graph API URI and retrieves all items across multiple pages
+        by following the @odata.nextLink property in the response. Logs progress for slow or
+        large pulls and surfaces Graph errors with the failing URI for easier troubleshooting.
+
+        .PARAMETER Uri
+        The initial Microsoft Graph API endpoint URI to query. This should be a full URL,
+        e.g., "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/healthOverviews".
+
+        .EXAMPLE
+        PS C:\> $allIssues = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/issues"
+    #>
+    param(
+        [string]$Uri
+    )
+
+    $allResults = [System.Collections.Generic.List[object]]::new()
+    $nextLink = $Uri
+    $pageCount = 0
+
+    do {
+        try {
+            $response = Invoke-MgGraphRequest -Uri $nextLink -Method GET -ErrorAction Stop
+        }
+        catch {
+            Write-Error "Failed to retrieve paged data from '$nextLink': $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
+
+        $pageCount++
+        if ($response.value) {
+            $allResults.AddRange([object[]]$response.value)
+        }
+
+        if ($pageCount % 5 -eq 0) {
+            Write-RjRbLog -Message "Pagination progress: $pageCount pages, $($allResults.Count) items retrieved so far" -Verbose
+        }
+
+        $nextLink = $response.'@odata.nextLink'
+    } while ($nextLink)
+
+    if ($pageCount -gt 1) {
+        Write-RjRbLog -Message "Pagination complete: $pageCount pages, $($allResults.Count) total items" -Verbose
+    }
+
+    return $allResults.ToArray()
+}
 
 # Finds a license group by display name. None found: warning, no license. Several found: stop before anything changes.
 function Get-LicenseGroup {
     param([string] $DisplayName)
-    $groups = @(Invoke-RjRbRestMethodGraph -Resource "/groups" -OdFilter "displayName eq '$($DisplayName -replace "'", "''")'" -ErrorAction Stop)
+    $groupFilter = [uri]::EscapeDataString("displayName eq '$($DisplayName -replace "'", "''")'")
+    $groups = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups?`$filter=$groupFilter")
     if ($groups.Count -gt 1) {
         throw "$($groups.Count) groups are named '$DisplayName', so the license group is ambiguous. Give the license group a unique name and run the runbook again. Nothing was changed."
     }
@@ -138,7 +193,7 @@ function Get-LicenseGroup {
 # Direct membership check over all pages of the group's members (the first page holds only 100)
 function Test-GroupMember {
     param([string] $GroupId, [string] $MemberId)
-    $memberIds = @(Invoke-RjRbRestMethodGraph -Resource "/groups/$GroupId/members" -FollowPaging -ErrorAction Stop | ForEach-Object { $_.id })
+    $memberIds = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups/$GroupId/members" | ForEach-Object { $_.id })
     return ($memberIds -contains $MemberId)
 }
 
@@ -153,7 +208,15 @@ function Stop-Conversion {
     throw $message
 }
 
-Connect-RjRbGraph
+try {
+    Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+}
+catch {
+    Write-Error "Could not connect to Microsoft Graph: $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
+# Graph responses as objects, so properties are read the same way as before
+$PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
 
 $outputString = "## Trying to convert mailbox '$UserName' "
 if ($Remove) {
@@ -165,7 +228,7 @@ else {
 $outputString
 
 if ($delegateTo) {
-    $delegateObj = Invoke-RjRbRestMethodGraph -Resource "/users/$delegateTo" -ErrorAction Stop
+    $delegateObj = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($delegateTo))" -Method GET -ErrorAction Stop
     "## Give access to mailbox '$UserName' to '$($delegateObj.userPrincipalName)'."
 }
 if ($AutoMapping) {
@@ -211,6 +274,13 @@ try {
         throw "Mailbox '$UserName' is $typeText. Exchange Online converts only user, shared, room and equipment mailboxes. Nothing was changed."
     }
 
+    # Turning back removes the access of all other users and enables the account, so it is done for shared mailboxes only
+    if ($Remove -and $currentMailboxType -ne "SharedMailbox") {
+        $message = "Mailbox '$UserName' is not a shared mailbox (type '$currentMailboxType'), so it is not turned back into a regular mailbox. Nothing was changed."
+        Write-Error $message -ErrorAction Continue
+        throw $message
+    }
+
     # Each step stops the run on an error, so a failed step is never followed by a "Success" line
     $stepsDone = 0
     if ($Remove) {
@@ -247,7 +317,7 @@ try {
                     $body = @{
                         "@odata.id" = "https://graph.microsoft.com/v1.0/directoryObjects/$($user.ExternalDirectoryObjectId)"
                     }
-                    Invoke-RjRbRestMethodGraph -Resource "/groups/$($groupObj.id)/members/`$ref" -Method Post -Body $body -ErrorAction Stop | Out-Null
+                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($groupObj.id)/members/`$ref" -Method POST -Body ($body | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop | Out-Null
                 }
                 else {
                     "## License group '$RegularLicenseGroup' already assigned to mailbox '$UserName'"
@@ -256,11 +326,11 @@ try {
             }
 
             "## Enabling user object '$UserName'"
-            $userObj = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName" -ErrorAction Stop
+            $userObj = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($UserName))" -Method GET -ErrorAction Stop
             $body = @{
                 accountEnabled = $true
             }
-            Invoke-RjRbRestMethodGraph -Resource "/users/$($userObj.id)" -Method Patch -Body $body -ErrorAction Stop | Out-Null
+            Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$($userObj.id)" -Method PATCH -Body ($body | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop | Out-Null
             $stepsDone++
 
             "## Turning mailbox '$UserName' into regular user mailbox"
@@ -282,12 +352,38 @@ try {
         if ($ArchivalLicenseGroup -and $archivalLicNeeded) {
             $groupObj = Get-LicenseGroup -DisplayName $ArchivalLicenseGroup
         }
+
+        # The mailbox needs a license, but no license group for Exchange Online Plan 2 is assigned. Removing the groups
+        # that assign its current licenses would leave it unlicensed, so these groups are kept.
+        $keptLicenseGroupIds = @()
+        if ($RemoveGroups -and $archivalLicNeeded -and -not $groupObj) {
+            try {
+                $licenseStates = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($UserName))?`$select=id,licenseAssignmentStates" -Method GET -ErrorAction Stop).licenseAssignmentStates | Where-Object { $_ })
+            }
+            catch {
+                $message = "Could not read the license assignments of '$UserName', which decide the license groups to keep: $($_.Exception.Message) Nothing was changed."
+                Write-Error $message -ErrorAction Continue
+                throw $message
+            }
+            $keptLicenseGroupIds = @($licenseStates | Where-Object { $_.assignedByGroup } | ForEach-Object { [string]$_.assignedByGroup } | Sort-Object -Unique)
+            if ($keptLicenseGroupIds.Count -gt 0) {
+                "## The mailbox needs a license and no license group for Exchange Online Plan 2 is assigned, so the groups that assign its licenses are kept"
+            }
+            elseif ($licenseStates.Count -gt 0) {
+                "## The mailbox needs a license; its licenses are assigned directly and stay"
+            }
+            else {
+                "## WARNING: The mailbox needs a license but has none. Assign an Exchange Online Plan 2 license to '$UserName'."
+                Write-RjRbLog -Message "WARNING: Mailbox '$UserName' needs a license (larger than 50 GB, archive or litigation hold) but has none." -Verbose
+            }
+        }
+
         $plannedSteps = @("block sign-in of the user account", "turn the mailbox into a shared mailbox")
         if ($delegateTo) {
             $plannedSteps += "grant full access to '$($delegateObj.userPrincipalName)'"
         }
         if ($RemoveGroups) {
-            $plannedSteps += "remove the group memberships"
+            $plannedSteps += $(if ($keptLicenseGroupIds.Count -gt 0) { "remove the group memberships apart from the license groups" } else { "remove the group memberships" })
         }
         if ($groupObj) {
             $plannedSteps += "add the mailbox to license group '$ArchivalLicenseGroup'"
@@ -296,11 +392,11 @@ try {
 
         try {
             "## Disabling user object '$UserName' (no login for shared mailboxes)"
-            $userObj = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName" -ErrorAction Stop
+            $userObj = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($UserName))" -Method GET -ErrorAction Stop
             $body = @{
                 accountEnabled = $false
             }
-            Invoke-RjRbRestMethodGraph -Resource "/users/$($userObj.id)" -Method Patch -Body $body -ErrorAction Stop | Out-Null
+            Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$($userObj.id)" -Method PATCH -Body ($body | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop | Out-Null
             $stepsDone++
 
             "## Turning mailbox '$UserName' into shared mailbox"
@@ -330,10 +426,13 @@ try {
 
             if ($RemoveGroups) {
                 # Remove all group memberships; memberOf also lists directory roles and administrative units, which are no groups
-                $memberships = Invoke-RjRbRestMethodGraph -Resource "/users/$UserName/memberOf" -FollowPaging -ErrorAction Stop | Where-Object { (-not $_.'@odata.type') -or ($_.'@odata.type' -eq "#microsoft.graph.group") }
+                $memberships = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($UserName))/memberOf" | Where-Object { (-not $_.'@odata.type') -or ($_.'@odata.type' -eq "#microsoft.graph.group") }
                 # A failed group does not stop the others; the run fails at the end
                 $memberships | ForEach-Object {
-                    if ($_.GroupTypes -contains "DynamicMembership") {
+                    if ($keptLicenseGroupIds -contains [string]$_.id) {
+                        "## Keeping license group '$($_.displayName)': the shared mailbox needs a license"
+                    }
+                    elseif ($_.GroupTypes -contains "DynamicMembership") {
                         "## Skipping dynamic group '$($_.displayName)'"
                     }
                     elseif ($_.onPremisesSyncEnabled) {
@@ -351,7 +450,7 @@ try {
                         try {
                             if (($group.GroupTypes -contains "Unified") -or (-not $group.MailEnabled)) {
                                 "## .. using Graph API"
-                                Invoke-RjRbRestMethodGraph -Resource "/groups/$($group.id)/members/$($user.ExternalDirectoryObjectId)/`$ref" -Method Delete -ErrorAction Stop | Out-Null
+                                Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($group.id)/members/$($user.ExternalDirectoryObjectId)/`$ref" -Method DELETE -ErrorAction Stop | Out-Null
                             }
                             else {
                                 "## .. using Exchange Online PowerShell"
@@ -378,7 +477,7 @@ try {
                     $body = @{
                         "@odata.id" = "https://graph.microsoft.com/v1.0/directoryObjects/$($user.ExternalDirectoryObjectId)"
                     }
-                    Invoke-RjRbRestMethodGraph -Resource "/groups/$($groupObj.id)/members/`$ref" -Method Post -Body $body -ErrorAction Stop | Out-Null
+                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($groupObj.id)/members/`$ref" -Method POST -Body ($body | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop | Out-Null
                 }
                 else {
                     "## License group '$ArchivalLicenseGroup' already assigned to mailbox '$UserName'"
@@ -398,6 +497,9 @@ try {
 
         ""
         "## Success: Mailbox '$UserName' is now a shared mailbox."
+        if ($keptLicenseGroupIds.Count -gt 0) {
+            "## Its license groups were kept because the mailbox needs a license. Replace them with an Exchange Online Plan 2 license when convenient."
+        }
     }
 
     ""
@@ -407,4 +509,5 @@ try {
 }
 finally {
     Disconnect-ExchangeOnline -Confirm:$false -ErrorAction Continue | Out-Null
+    Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
 }

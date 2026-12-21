@@ -87,3 +87,7 @@ macOS devices are wiped through Intune's erase action. Two options only apply to
 - **Obliteration behavior (macOS)** (`macOsObliterationBehavior`): decides what happens when *Erase All Content and Settings* (EACS) is not possible. `default` erases the user data and falls back to erasing the whole OS, `doNotObliterate` never erases the OS, `obliterateWithWarning` warns and then erases the OS, `always` erases the OS in any case.
 
 Windows-only options (*protected wipe*, *Autopilot database*, *compliance exclusion group*) are ignored for macOS devices.
+
+## Wipe status
+
+Intune only queues a wipe: the device runs it at its next contact with Intune, and Intune shows the result in the device's action status (pending, done or failed). The runbook reports the wipe as sent as soon as Intune accepts it. When the Entra ID device is deleted or disabled in the same run, that happens before the wipe has run, so a wipe that fails on the device, for example because its recovery environment is missing, is only visible in Intune. Check the action status of wiped devices that have not reset.

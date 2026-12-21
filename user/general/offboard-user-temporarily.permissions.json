@@ -16,6 +16,12 @@
                 {
                     "Value": "GroupMember.ReadWrite.All",
                     "Reason": "Adds and removes group memberships during the group cleanup"
+                },
+                {
+                    "Value": "Organization.Read.All",
+                    "Optional": true,
+                    "Feature": "Exchange license check",
+                    "Reason": "Reads the subscribed licenses to check whether the license of 'Group to add or keep' includes Exchange Online, when the user does not hold that license yet"
                 }
             ]
         },

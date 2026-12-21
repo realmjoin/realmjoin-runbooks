@@ -1,229 +1,229 @@
 <#
-    .SYNOPSIS
-    Change settings of a SharePoint site collection
+	.SYNOPSIS
+	Change settings of a SharePoint site collection
 
-    .DESCRIPTION
-    Changes one or more settings of a SharePoint site collection or OneDrive, given by its URL, with Set-PnPTenantSite. Only the settings that are filled in are changed; all other settings keep their current value. The current and the new value of every changed setting are shown in the output.
+	.DESCRIPTION
+	Changes one or more settings of a SharePoint site collection or OneDrive, given by its URL, with Set-PnPTenantSite. Only the settings that are filled in are changed; all other settings keep their current value. The current and the new value of every changed setting are shown in the output.
 
-    .PARAMETER SiteUrl
-    Full URL of the site collection or OneDrive, e.g. https://contoso.sharepoint.com/sites/project.
+	.PARAMETER SiteUrl
+	Full URL of the site collection or OneDrive, e.g. https://contoso.sharepoint.com/sites/project.
 
-    .PARAMETER AllowFileArchive
-    Enables or disables file-level archiving for the site. This setting only takes effect if the tenant-level setting AllowFileArchive is enabled. Leave on "Keep current value" to not change it.
+	.PARAMETER AllowFileArchive
+	Enables or disables file-level archiving for the site. This setting only takes effect if the tenant-level setting AllowFileArchive is enabled. Leave on "Keep current value" to not change it.
 
-    .PARAMETER AnonymousLinkExpirationInDays
-    Specifies all anonymous/anyone links that have been created (or will be created) will expire after the set number of days. Only applies if OverrideTenantAnonymousLinkExpirationPolicy is set to true, which the runbook does automatically. To remove the expiration requirement, set the value to zero (0). Leave at -1 to not change it.
+	.PARAMETER AnonymousLinkExpirationInDays
+	Anyone links of this site, existing and new ones, expire after this many days; the tenant policy is overridden for the site. 0 removes the expiration. Leave at -1 to not change it.
 
-    .PARAMETER ClearGroupId
-    This parameter allows you to remove the assigned Microsoft 365 group ID on a site, when the group is permanently deleted.
+	.PARAMETER ClearGroupId
+	Removes the Microsoft 365 group ID from the site after the group has been permanently deleted.
 
-    .PARAMETER DisableCompanyWideSharingLinks
-    Determines whether company-wide sharing links are disabled in collection. Leave on "Keep current value" to not change it.
+	.PARAMETER DisableCompanyWideSharingLinks
+	Determines whether company-wide sharing links are disabled in collection. Leave on "Keep current value" to not change it.
 
-    .PARAMETER DisableFlows
-    Determines whether flows are disabled in the site collection. Leave on "Keep current value" to not change it.
+	.PARAMETER DisableFlows
+	Determines whether flows are disabled in the site collection. Leave on "Keep current value" to not change it.
 
-    .PARAMETER ExternalUserExpirationInDays
-    Specifies number of days the external users remain active on the site. Only applies if OverrideTenantExternalUserExpirationPolicy is set to true, which the runbook does automatically. Leave at -1 to not change it.
+	.PARAMETER ExternalUserExpirationInDays
+	Specifies number of days the external users remain active on the site. Only applies if OverrideTenantExternalUserExpirationPolicy is set to true, which the runbook does automatically. Leave at -1 to not change it.
 
-    .PARAMETER IsAuthoritative
-    Marks the site collection as authoritative or not authoritative. Leave on "Keep current value" to not change it.
+	.PARAMETER IsAuthoritative
+	Marks the site collection as authoritative or not authoritative. Leave on "Keep current value" to not change it.
 
-    .PARAMETER LockState
-    Sets the lockState of a site. Possible values: Unlock, NoAccess, ReadOnly. Leave on "Keep current value" to not change it.
+	.PARAMETER LockState
+	Sets the lockState of a site. Possible values: Unlock, NoAccess, ReadOnly. Leave on "Keep current value" to not change it.
 
-    .PARAMETER MediaTranscription
-    When the feature is enabled, videos can have transcripts generated on demand or generated automatically in certain scenarios. This is the default because the policy is default on. If a video owner decides they don't want the transcript, they can always hide or delete it from that video. Leave on "Keep current value" to not change it.
+	.PARAMETER MediaTranscription
+	Allows transcripts for the videos of this site, generated on demand or automatically. Video owners can still hide or delete a transcript. Leave on "Keep current value" to not change it.
 
-    .PARAMETER Owners
-    Specifies owner(s) to add as site collection administrators. They will be added as additional site collection administrators. Existing administrators will stay. Can be both users and groups. Separate multiple owners by commas. Leave empty to not add owners.
+	.PARAMETER Owners
+	Users or groups to add as additional site collection administrators; existing administrators stay. Separate several with commas. Leave empty to add none.
 
-    .PARAMETER PrimarySiteCollectionAdmin
-    Specifies the user to set as the primary site collection administrator. This will replace the current primary site collection administrator. To add additional site collection administrators, use the Owners parameter. Leave empty to not change it.
+	.PARAMETER PrimarySiteCollectionAdmin
+	Specifies the user to set as the primary site collection administrator. This will replace the current primary site collection administrator. To add additional site collection administrators, use the Owners parameter. Leave empty to not change it.
 
-    .PARAMETER RemoveLabel
-    Remove the assigned sensitivity label of a site. Cannot be combined with SensitivityLabel.
+	.PARAMETER RemoveLabel
+	Remove the assigned sensitivity label of a site. Cannot be combined with SensitivityLabel.
 
-    .PARAMETER RequestFilesLinkEnabled
-    Enables or disables the Request Files link on the site. Leave on "Keep current value" to not change it.
+	.PARAMETER RequestFilesLinkEnabled
+	Enables or disables the Request Files link on the site. Leave on "Keep current value" to not change it.
 
-    .PARAMETER RestrictContentOrgWideSearch
-    To restrict content from being searchable organization-wide and Copilot. Leave on "Keep current value" to not change it.
+	.PARAMETER RestrictContentOrgWideSearch
+	To restrict content from being searchable organization-wide and Copilot. Leave on "Keep current value" to not change it.
 
-    .PARAMETER RestrictedContentDiscoveryForCopilotAndAgents
-    Restricts content discovery for Copilot and agents on the site collection. Leave on "Keep current value" to not change it.
+	.PARAMETER RestrictedContentDiscoveryForCopilotAndAgents
+	Restricts content discovery for Copilot and agents on the site collection. Leave on "Keep current value" to not change it.
 
-    .PARAMETER SensitivityLabel
-    Set the sensitivity label. Use the ID (GUID) of the label. Leave empty to not change it. Cannot be combined with RemoveLabel.
+	.PARAMETER SensitivityLabel
+	Set the sensitivity label. Use the ID (GUID) of the label. Leave empty to not change it. Cannot be combined with RemoveLabel.
 
-    .PARAMETER SharingCapability
-    Specifies what the sharing capabilities are for the site. Possible values: Disabled, ExternalUserSharingOnly, ExternalUserAndGuestSharing, ExistingExternalUserSharingOnly. Leave on "Keep current value" to not change it.
+	.PARAMETER SharingCapability
+	Specifies what the sharing capabilities are for the site. Possible values: Disabled, ExternalUserSharingOnly, ExternalUserAndGuestSharing, ExistingExternalUserSharingOnly. Leave on "Keep current value" to not change it.
 
-    .PARAMETER ShowPeoplePickerSuggestionsForGuestUsers
-    To enable the option to search for existing guest users at Site Collection Level, set this parameter to true. Leave on "Keep current value" to not change it.
+	.PARAMETER ShowPeoplePickerSuggestionsForGuestUsers
+	To enable the option to search for existing guest users at Site Collection Level, set this parameter to true. Leave on "Keep current value" to not change it.
 
-    .PARAMETER StorageQuota
-    Specifies the storage quota for this site collection in megabytes. This value must not exceed the company's available quota. Leave at -1 to not change it. Cannot be combined with StorageQuotaReset.
+	.PARAMETER StorageQuota
+	Specifies the storage quota for this site collection in megabytes. This value must not exceed the company's available quota. Leave at -1 to not change it. Cannot be combined with StorageQuotaReset.
 
-    .PARAMETER StorageQuotaReset
-    Resets the OneDrive for Business storage quota to the tenant's new default storage space. Cannot be combined with StorageQuota or StorageQuotaWarningLevel.
+	.PARAMETER StorageQuotaReset
+	Resets the OneDrive for Business storage quota to the tenant's new default storage space. Cannot be combined with StorageQuota or StorageQuotaWarningLevel.
 
-    .PARAMETER StorageQuotaWarningLevel
-    Specifies the warning level for the storage quota in megabytes. This value must not exceed the values set for the StorageQuota parameter. Leave at -1 to not change it.
+	.PARAMETER StorageQuotaWarningLevel
+	Specifies the warning level for the storage quota in megabytes. This value must not exceed the values set for the StorageQuota parameter. Leave at -1 to not change it.
 
-    .PARAMETER Title
-    Specifies the title of the site. Leave empty to not change it.
+	.PARAMETER Title
+	Specifies the title of the site. Leave empty to not change it.
 
-    .PARAMETER CallerName
-    Name of the user who started the runbook. Set by the portal and recorded for auditing.
+	.PARAMETER CallerName
+	Name of the user who started the runbook. Set by the portal and recorded for auditing.
 
-    .INPUTS
-    RunbookCustomization: {
-        "Parameters": {
-            "SiteUrl": {
-                "DisplayName": "Site URL"
-            },
-            "AllowFileArchive": {
-                "DisplayName": "Allow file archive",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Enabled": "True",
-                    "Disabled": "False"
-                }
-            },
-            "AnonymousLinkExpirationInDays": {
-                "DisplayName": "Anonymous link expiration in days (-1 = keep, 0 = no expiration)"
-            },
-            "ClearGroupId": {
-                "DisplayName": "Clear Microsoft 365 group ID?",
-                "SelectSimple": {
-                    "No": false,
-                    "Yes - remove the ID of a permanently deleted group": true
-                }
-            },
-            "DisableCompanyWideSharingLinks": {
-                "DisplayName": "Company-wide sharing links",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Disabled": "Disabled",
-                    "Not disabled": "NotDisabled"
-                }
-            },
-            "DisableFlows": {
-                "DisplayName": "Flows",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Disabled": "Disabled",
-                    "Not disabled": "NotDisabled"
-                }
-            },
-            "ExternalUserExpirationInDays": {
-                "DisplayName": "External user expiration in days (-1 = keep)"
-            },
-            "IsAuthoritative": {
-                "DisplayName": "Authoritative site",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Authoritative": "True",
-                    "Not authoritative": "False"
-                }
-            },
-            "LockState": {
-                "DisplayName": "Lock state",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Unlock": "Unlock",
-                    "Read-only": "ReadOnly",
-                    "No access": "NoAccess"
-                }
-            },
-            "MediaTranscription": {
-                "DisplayName": "Media transcription",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Enabled": "Enabled",
-                    "Disabled": "Disabled"
-                }
-            },
-            "Owners": {
-                "DisplayName": "Additional site collection admins (comma-separated)"
-            },
-            "PrimarySiteCollectionAdmin": {
-                "DisplayName": "Primary site collection admin"
-            },
-            "RemoveLabel": {
-                "DisplayName": "Remove sensitivity label?",
-                "SelectSimple": {
-                    "No": false,
-                    "Yes - remove the assigned sensitivity label": true
-                }
-            },
-            "RequestFilesLinkEnabled": {
-                "DisplayName": "Request files link",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Enabled": "True",
-                    "Disabled": "False"
-                }
-            },
-            "RestrictContentOrgWideSearch": {
-                "DisplayName": "Restrict content from org-wide search and Copilot",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Restricted": "True",
-                    "Not restricted": "False"
-                }
-            },
-            "RestrictedContentDiscoveryForCopilotAndAgents": {
-                "DisplayName": "Restricted content discovery for Copilot and agents",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Restricted": "True",
-                    "Not restricted": "False"
-                }
-            },
-            "SensitivityLabel": {
-                "DisplayName": "Sensitivity label ID"
-            },
-            "SharingCapability": {
-                "DisplayName": "External sharing",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Anyone (ExternalUserAndGuestSharing)": "ExternalUserAndGuestSharing",
-                    "New and existing guests (ExternalUserSharingOnly)": "ExternalUserSharingOnly",
-                    "Existing guests only (ExistingExternalUserSharingOnly)": "ExistingExternalUserSharingOnly",
-                    "Only people in your organization (Disabled)": "Disabled"
-                }
-            },
-            "ShowPeoplePickerSuggestionsForGuestUsers": {
-                "DisplayName": "People picker suggestions for guest users",
-                "SelectSimple": {
-                    "Keep current value": "Keep",
-                    "Enabled": "True",
-                    "Disabled": "False"
-                }
-            },
-            "StorageQuota": {
-                "DisplayName": "Storage quota in MB (-1 = keep)"
-            },
-            "StorageQuotaReset": {
-                "DisplayName": "Reset OneDrive storage quota to tenant default?",
-                "SelectSimple": {
-                    "No": false,
-                    "Yes - reset to the tenant default": true
-                }
-            },
-            "StorageQuotaWarningLevel": {
-                "DisplayName": "Storage quota warning level in MB (-1 = keep)"
-            },
-            "Title": {
-                "DisplayName": "Title"
-            },
-            "CallerName": {
-                "Hide": true
-            }
-        }
-    }
+	.INPUTS
+	RunbookCustomization: {
+		"Parameters": {
+			"SiteUrl": {
+				"DisplayName": "Site URL"
+			},
+			"AllowFileArchive": {
+				"DisplayName": "Allow file archive",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Enabled": "True",
+					"Disabled": "False"
+				}
+			},
+			"AnonymousLinkExpirationInDays": {
+				"DisplayName": "Anyone link expiration (days)"
+			},
+			"ClearGroupId": {
+				"DisplayName": "Clear Microsoft 365 group ID?",
+				"SelectSimple": {
+					"No": false,
+					"Yes - remove the ID of a permanently deleted group": true
+				}
+			},
+			"DisableCompanyWideSharingLinks": {
+				"DisplayName": "Company-wide sharing links",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Disabled": "Disabled",
+					"Not disabled": "NotDisabled"
+				}
+			},
+			"DisableFlows": {
+				"DisplayName": "Flows",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Disabled": "Disabled",
+					"Not disabled": "NotDisabled"
+				}
+			},
+			"ExternalUserExpirationInDays": {
+				"DisplayName": "External user expiration in days (-1 = keep)"
+			},
+			"IsAuthoritative": {
+				"DisplayName": "Authoritative site",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Authoritative": "True",
+					"Not authoritative": "False"
+				}
+			},
+			"LockState": {
+				"DisplayName": "Lock state",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Unlock": "Unlock",
+					"Read-only": "ReadOnly",
+					"No access": "NoAccess"
+				}
+			},
+			"MediaTranscription": {
+				"DisplayName": "Media transcription",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Enabled": "Enabled",
+					"Disabled": "Disabled"
+				}
+			},
+			"Owners": {
+				"DisplayName": "Additional site collection admins"
+			},
+			"PrimarySiteCollectionAdmin": {
+				"DisplayName": "Primary site collection admin"
+			},
+			"RemoveLabel": {
+				"DisplayName": "Remove sensitivity label?",
+				"SelectSimple": {
+					"No": false,
+					"Yes - remove the assigned sensitivity label": true
+				}
+			},
+			"RequestFilesLinkEnabled": {
+				"DisplayName": "Request files link",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Enabled": "True",
+					"Disabled": "False"
+				}
+			},
+			"RestrictContentOrgWideSearch": {
+				"DisplayName": "Restrict content from org-wide search and Copilot",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Restricted": "True",
+					"Not restricted": "False"
+				}
+			},
+			"RestrictedContentDiscoveryForCopilotAndAgents": {
+				"DisplayName": "Restricted content discovery (Copilot, agents)",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Restricted": "True",
+					"Not restricted": "False"
+				}
+			},
+			"SensitivityLabel": {
+				"DisplayName": "Sensitivity label ID"
+			},
+			"SharingCapability": {
+				"DisplayName": "External sharing",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Anyone (ExternalUserAndGuestSharing)": "ExternalUserAndGuestSharing",
+					"New and existing guests (ExternalUserSharingOnly)": "ExternalUserSharingOnly",
+					"Existing guests only (ExistingExternalUserSharingOnly)": "ExistingExternalUserSharingOnly",
+					"Only people in your organization (Disabled)": "Disabled"
+				}
+			},
+			"ShowPeoplePickerSuggestionsForGuestUsers": {
+				"DisplayName": "People picker suggestions for guest users",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Enabled": "True",
+					"Disabled": "False"
+				}
+			},
+			"StorageQuota": {
+				"DisplayName": "Storage quota in MB (-1 = keep)"
+			},
+			"StorageQuotaReset": {
+				"DisplayName": "Reset OneDrive storage quota to tenant default?",
+				"SelectSimple": {
+					"No": false,
+					"Yes - reset to the tenant default": true
+				}
+			},
+			"StorageQuotaWarningLevel": {
+				"DisplayName": "Storage quota warning level in MB (-1 = keep)"
+			},
+			"Title": {
+				"DisplayName": "Title"
+			},
+			"CallerName": {
+				"Hide": true
+			}
+		}
+	}
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
@@ -261,7 +261,7 @@ param(
 
     [string]$Owners = "",
 
-    [ValidateScript({ Use-RjRbInterface -Type Graph -Entity User -Attribute userPrincipalName })]
+    [ValidateScript({ Use-RJInterface -Type Graph -Entity User -Attribute userPrincipalName })]
     [string]$PrimarySiteCollectionAdmin = "",
 
     [bool]$RemoveLabel = $false,
@@ -321,7 +321,7 @@ function Get-SiteSettingValue {
     return "(not readable)"
 }
 
-#endregion
+#endregion Function Definitions
 
 ########################################################
 #region     RJ Log Part
@@ -356,7 +356,7 @@ Write-RjRbLog -Message "StorageQuotaReset: $StorageQuotaReset" -Verbose
 Write-RjRbLog -Message "StorageQuotaWarningLevel: $StorageQuotaWarningLevel" -Verbose
 Write-RjRbLog -Message "Title: $Title" -Verbose
 
-#endregion
+#endregion RJ Log Part
 
 ########################################################
 #region     Parameter Validation
@@ -450,7 +450,7 @@ if ($unsupportedParams.Count -gt 0) {
     throw "Unsupported Set-PnPTenantSite parameters"
 }
 
-#endregion
+#endregion Parameter Validation
 
 ########################################################
 #region     Connect Part
@@ -477,7 +477,7 @@ catch {
     throw "Could not connect to SharePoint Online"
 }
 
-#endregion
+#endregion Connect Part
 
 ########################################################
 #region     StatusQuo & Preflight-Check Part
@@ -543,7 +543,7 @@ foreach ($setting in $changedSettings) {
     $valuesBefore[$setting] = if ($names -and $names.Count -gt 0) { Get-SiteSettingValue -Site $siteBefore -PropertyNames $names } else { "-" }
 }
 
-#endregion
+#endregion StatusQuo & Preflight-Check Part
 
 ########################################################
 #region     Main Part
@@ -594,7 +594,7 @@ if ($LockState -ne "Keep" -and -not $applyLockFirst) {
     . $setLockState
 }
 
-#endregion
+#endregion Main Part
 
 ########################################################
 #region     Report Part
@@ -635,7 +635,7 @@ if ($siteAfter) {
     Write-Output "Values shown as '(not readable)' are not returned by Get-PnPTenantSite; '-' means the setting has no single value to compare (e.g. added owners)."
 }
 
-#endregion
+#endregion Report Part
 
 ########################################################
 #region     Cleanup
@@ -653,6 +653,6 @@ if ($failed) {
 }
 
 Write-Output ""
-Write-Output "Done."
+Write-Output "Done!"
 
-#endregion
+#endregion Cleanup

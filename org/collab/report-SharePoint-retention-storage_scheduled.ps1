@@ -1,9 +1,9 @@
 <#
 	.SYNOPSIS
-	Report how much storage retention uses in SharePoint sites and OneDrives
+	Report retention storage of SharePoint sites and OneDrives
 
 	.DESCRIPTION
-	Measures the hidden Preservation Hold library of SharePoint site collections and OneDrives. When a retention policy, retention label or hold applies to a site, SharePoint keeps deleted content and the original version of edited content in this library, so it grows over time. For every site the size of the library is compared with the total storage the site uses. The run output lists the total retention storage of all scanned sites, a breakdown by site type and the sites with the most retention storage; the complete data set is offered as a CSV download link and can also be sent by email. Give a site URL for an ad hoc analysis of one site collection, or leave it empty and choose all sites, SharePoint sites only or OneDrives only for a scheduled analysis of the whole tenant. Nothing is changed.
+	Measures the hidden Preservation Hold library of SharePoint site collections and OneDrives and compares it with the total storage of each site. Retention policies, retention labels and holds keep deleted and edited content in this library, so it grows over time. One site can be analyzed ad hoc, or all sites, only SharePoint sites or only OneDrives on a schedule. Nothing is changed. The report can be sent by email or provided as a download link.
 
 	.PARAMETER SiteUrl
 	URL of one site collection or OneDrive to analyze ad hoc. Leave empty to analyze all sites of the selected scope.
@@ -60,7 +60,7 @@
 	RunbookCustomization: {
 		"Parameters": {
 			"SiteUrl": {
-				"DisplayName": "Single site URL (ad hoc, leave empty for all sites)"
+				"DisplayName": "Single site URL"
 			},
 			"Scope": {
 				"DisplayName": "Sites to analyze",
@@ -180,42 +180,6 @@ param(
 )
 
 ########################################################
-#region     Function Definitions
-########################################################
-
-# Returns a reason when a site cannot be read, otherwise $null.
-# Read-only locked sites are still readable and are therefore measured.
-function Get-SiteSkipReason {
-    param(
-        [Parameter(Mandatory = $true)]
-        $Site
-    )
-    $template = [string]$Site.Template
-    $lockState = [string]$Site.LockState
-    $archiveStatus = [string]$Site.ArchiveStatus
-    $status = [string]$Site.Status
-
-    if ($template -like "RedirectSite*") { return "Redirect site" }
-    if ($lockState -eq "NoAccess") { return "Locked (NoAccess)" }
-    if ($archiveStatus -ne "" -and $archiveStatus -ne "NotArchived") { return "Archived ($archiveStatus)" }
-    if ($status -ne "" -and $status -ne "Active") { return "Not active ($status)" }
-    return $null
-}
-
-function ConvertTo-GB {
-    param([double]$Bytes)
-    return [Math]::Round($Bytes / 1GB, 3)
-}
-
-function Get-Percent {
-    param([double]$Part, [double]$Total)
-    if ($Total -le 0) { return 0 }
-    return [Math]::Round(($Part / $Total) * 100, 2)
-}
-
-#endregion Function Definitions
-
-########################################################
 #region     RJ Log Part
 ########################################################
 
@@ -290,6 +254,42 @@ Write-Output "Download link: $(if ($CreateDownloadLink) { 'yes' } else { 'no' })
 Write-Output "Email report: $(if ($sendEmail) { $EmailTo } else { 'no' })"
 
 #endregion Parameter Validation
+
+########################################################
+#region     Function Definitions
+########################################################
+
+# Returns a reason when a site cannot be read, otherwise $null.
+# Read-only locked sites are still readable and are therefore measured.
+function Get-SiteSkipReason {
+    param(
+        [Parameter(Mandatory = $true)]
+        $Site
+    )
+    $template = [string]$Site.Template
+    $lockState = [string]$Site.LockState
+    $archiveStatus = [string]$Site.ArchiveStatus
+    $status = [string]$Site.Status
+
+    if ($template -like "RedirectSite*") { return "Redirect site" }
+    if ($lockState -eq "NoAccess") { return "Locked (NoAccess)" }
+    if ($archiveStatus -ne "" -and $archiveStatus -ne "NotArchived") { return "Archived ($archiveStatus)" }
+    if ($status -ne "" -and $status -ne "Active") { return "Not active ($status)" }
+    return $null
+}
+
+function ConvertTo-GB {
+    param([double]$Bytes)
+    return [Math]::Round($Bytes / 1GB, 3)
+}
+
+function Get-Percent {
+    param([double]$Part, [double]$Total)
+    if ($Total -le 0) { return 0 }
+    return [Math]::Round(($Part / $Total) * 100, 2)
+}
+
+#endregion Function Definitions
 
 ########################################################
 #region     Connect Part
@@ -697,7 +697,7 @@ The attached CSV file contains all sites in scope.
 # A title marker is only written when rows follow it.
 Write-Output ""
 
-Write-Output ([PSCustomObject]@{ RjTableTitle = "Retention storage - $totalLabel" })
+Write-Output ([PSCustomObject]@{ RjTableTitle = "Summary - $totalLabel" })
 Write-Output @(foreach ($metricName in $summaryValues.Keys) { [PSCustomObject]@{ Metric = $metricName; Value = [double]$summaryValues[$metricName] } })
 
 if (-not $singleSiteMode -and $typeRows.Count -gt 0) {
@@ -707,7 +707,7 @@ if (-not $singleSiteMode -and $typeRows.Count -gt 0) {
 
 $topColumns = @("Title", "Url", "SiteType", "RetentionStorageGB", "SiteStorageGB", "RetentionPercentOfSite", "RetentionFileCount", "RetentionLastModified")
 if ($topSites.Count -gt 0) {
-    Write-Output ([PSCustomObject]@{ RjTableTitle = "Top $($topSites.Count) sites by retention storage" })
+    Write-Output ([PSCustomObject]@{ RjTableTitle = "Top sites by retention storage" })
     Write-Output @($topSites | Select-Object -Property $topColumns)
 }
 
