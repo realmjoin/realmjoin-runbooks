@@ -53,3 +53,15 @@ Meaning of the settings:
 - `replaceManagerReferences`, `replaceSponsorReferences`: hand the user's direct reports and sponsorships over to the replacement person.
 
 For more information on how to customize runbooks, please refer to the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+## Exchange Online license check
+
+Exchange Online deletes a user mailbox 30 days after its last Exchange Online license is removed. Removing the directly assigned licenses or removing license groups therefore loses the mail of anyone who is away for longer.
+
+Before it changes anything, the runbook checks which licenses the user keeps after the planned changes: the directly assigned licenses, the licenses of the groups that stay and the licenses of "Group to add or keep". When the user has a mailbox and none of these licenses includes an Exchange Online mailbox plan, the run stops without a change and names the licenses that would be removed.
+
+- Set "Group to add or keep" to a group that assigns an Exchange Online license, for example Exchange Online Plan 1, to keep the mailbox during the absence.
+- When the user does not hold the license of that group yet, the runbook reads the tenant's subscriptions to check it. Without the optional permission for this check (see Permissions) the run stops in that case.
+- Shared mailboxes and users without a mailbox are not checked.
+
+When removing a group or the licenses fails, the runbook carries on with the other steps and then ends as failed, listing the steps that need a manual check.

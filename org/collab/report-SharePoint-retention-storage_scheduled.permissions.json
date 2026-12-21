@@ -6,12 +6,12 @@
             "Id": "00000003-0000-0000-c000-000000000000",
             "AppRoleAssignments": [
                 {
-                    "Value": "Sites.Read.All",
-                    "Reason": "Reads /sites/root to derive the SharePoint admin center URL"
-                },
-                {
                     "Value": "Organization.Read.All",
                     "Reason": "Reads /organization to show the tenant display name in the report"
+                },
+                {
+                    "Value": "Sites.Read.All",
+                    "Reason": "Reads /sites/root to derive the SharePoint admin center URL"
                 },
                 {
                     "Value": "Mail.Send",

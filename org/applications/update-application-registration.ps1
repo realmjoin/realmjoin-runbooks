@@ -9,7 +9,7 @@
     Client ID (appId) of the application registration to update.
 
     .PARAMETER RedirectURI
-    Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose.
+    Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose, and the fields of the other types are cleared.
 
     .PARAMETER webRedirectURI
     Redirect URI of a web application, for example https://myapp.com/auth. Separate several with semicolons.
@@ -21,7 +21,7 @@
     Redirect URI of a single-page application, for example https://myapp.com. Separate several with semicolons.
 
     .PARAMETER EnableSAML
-    Whether SAML sign-in is configured. Set by the "Redirect URI" choice.
+    Whether SAML sign-in is configured. Set by the "Sign-in type" choice.
 
     .PARAMETER SAMLReplyURL
     Where the SAML response is sent (assertion consumer service URL).
@@ -65,9 +65,6 @@
     .INPUTS
     RunbookCustomization: {
     "Parameters": {
-        "signInAudience": {
-            "Hide": true
-        },
         "CallerName": {
             "Hide": true
         },
@@ -81,7 +78,16 @@
                         "ParameterValue": "None",
                         "Customization": {
                             "Default": {
-                                        "EnableSAML": false
+                                "EnableSAML": false,
+                                "webRedirectURI": "",
+                                "publicClientRedirectURI": "",
+                                "spaRedirectURI": "",
+                                "SAMLReplyURL": "",
+                                "SAMLSignOnURL": "",
+                                "SAMLLogoutURL": "",
+                                "SAMLIdentifier": "",
+                                "SAMLRelayState": "",
+                                "SAMLExpiryNotificationEmail": ""
                             },
                             "Hide": [
                                 "webRedirectURI",
@@ -102,7 +108,15 @@
                             "ParameterValue": "Web",
                             "Customization": {
                                 "Default": {
-                                        "EnableSAML": false
+                                    "EnableSAML": false,
+                                    "publicClientRedirectURI": "",
+                                    "spaRedirectURI": "",
+                                    "SAMLReplyURL": "",
+                                    "SAMLSignOnURL": "",
+                                    "SAMLLogoutURL": "",
+                                    "SAMLIdentifier": "",
+                                    "SAMLRelayState": "",
+                                    "SAMLExpiryNotificationEmail": ""
                                 },
                                 "Hide": [
                                     "publicClientRedirectURI",
@@ -122,7 +136,10 @@
                             "ParameterValue": "SAML",
                             "Customization": {
                                 "Default": {
-                                        "EnableSAML": true
+                                    "EnableSAML": true,
+                                    "webRedirectURI": "",
+                                    "publicClientRedirectURI": "",
+                                    "spaRedirectURI": ""
                                 },
                                 "Hide": [
                                     "webRedirectURI",
@@ -136,7 +153,15 @@
                             "ParameterValue": "PublicClient",
                             "Customization": {
                                 "Default": {
-                                        "EnableSAML": false
+                                    "EnableSAML": false,
+                                    "webRedirectURI": "",
+                                    "spaRedirectURI": "",
+                                    "SAMLReplyURL": "",
+                                    "SAMLSignOnURL": "",
+                                    "SAMLLogoutURL": "",
+                                    "SAMLIdentifier": "",
+                                    "SAMLRelayState": "",
+                                    "SAMLExpiryNotificationEmail": ""
                                 },
                                 "Hide": [
                                     "webRedirectURI",
@@ -155,6 +180,17 @@
                             "Display": "Single-page application (SPA)",
                             "ParameterValue": "SPA",
                             "Customization": {
+                                "Default": {
+                                    "EnableSAML": false,
+                                    "webRedirectURI": "",
+                                    "publicClientRedirectURI": "",
+                                    "SAMLReplyURL": "",
+                                    "SAMLSignOnURL": "",
+                                    "SAMLLogoutURL": "",
+                                    "SAMLIdentifier": "",
+                                    "SAMLRelayState": "",
+                                    "SAMLExpiryNotificationEmail": ""
+                                },
                                 "Hide": [
                                     "webRedirectURI",
                                     "publicClientRedirectURI",
@@ -185,7 +221,7 @@
             "Hide": false
         },
         "EnableSAML":{
-            "Hide": false
+            "Hide": true
         },
         "SAMLReplyURL":{
             "DisplayName": "SAML reply URL",
@@ -236,6 +272,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 
 # Suppress false positive from PSScriptAnalyzer - $resultGroupAppRole captures API result for side effect only
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseDeclaredVarsMoreThanAssignments", "resultGroupAppRole")]
@@ -264,14 +301,13 @@ param(
     [string] $CallerName
 )
 
-############################################################
+########################################################
 #region     RJ Log Part
-#
-############################################################
+########################################################
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.1.1"
+$Version = "1.1.2"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "Submitted parameters:" -Verbose
@@ -296,10 +332,9 @@ Write-RjRbLog -Message "disableImplicitGrant: $disableImplicitGrant" -Verbose
 
 #endregion RJ Log Part
 
-############################################################
+########################################################
 #region     Parameter Validation
-#
-############################################################
+########################################################
 
 # Parse semicolon-separated redirect URIs into arrays
 $webRedirectURIs = @()
@@ -315,11 +350,12 @@ if ($publicClientRedirectURI) {
     $publicClientRedirectURIs += $publicClientRedirectURI.Split(";").Trim()
 }
 
-if (($webRedirectURIs.count -gt 0) -or ($EnableSAML -and ($SAMLReplyURL.count -gt 0))) {
+# With SAML, the SAML reply URL becomes the web redirect URI; a web redirect URI alone needs no SAML reply URL
+if ($EnableSAML) {
     if ($SAMLReplyURL) {
         $webRedirectURIs = @($SAMLReplyURL)
     }
-    else {
+    elseif ($webRedirectURIs.count -eq 0) {
         "## Web redirect URI / SAML Reply URL must be specified for SAML applications."
         "## Stopping"
         throw ("Web redirect URI must be specified for SAML applications")
@@ -328,13 +364,13 @@ if (($webRedirectURIs.count -gt 0) -or ($EnableSAML -and ($SAMLReplyURL.count -g
 
 if ($EnableSAML -and (-not $SAMLReplyURL)) {
     if ($publicClientRedirectURIs.Count -gt 0) {
-        $SAMLReplyURL = $publicClientRedirectURI[0]
+        $SAMLReplyURL = $publicClientRedirectURIs[0]
     }
     elseif ($webRedirectURIs.Count -gt 0) {
-        $SAMLReplyURL = $webRedirectURI[0]
+        $SAMLReplyURL = $webRedirectURIs[0]
     }
     elseif ($spaRedirectURIs.Count -gt 0) {
-        $SAMLReplyURL = $spaRedirectURI[0]
+        $SAMLReplyURL = $spaRedirectURIs[0]
     }
 }
 
@@ -350,22 +386,36 @@ if ($SAMLIdentifier) {
 
 #endregion Parameter Validation
 
-############################################################
+########################################################
 #region     Connect Part
-#
-############################################################
+########################################################
 
-Connect-RjRbGraph
+try {
+    Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+}
+catch {
+    Write-Error "Failed to connect to Microsoft Graph: $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
+# Return Graph responses as objects, so their properties are read as with the earlier Graph calls
+$PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
 
 #endregion Connect Part
 
-############################################################
+########################################################
 #region     StatusQuo & Preflight-Check Part
-#
-############################################################
+########################################################
+
+$appIdFilter = [uri]::EscapeDataString("appId eq '$($ClientId -replace "'", "''")'")
 
 # Check if the application exists
-$existingApp = Invoke-RjRbRestMethodGraph -Method GET -Resource "/applications" -OdFilter "appId eq '$ClientId'" -ErrorAction SilentlyContinue
+try {
+    $existingApp = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/applications?`$filter=$appIdFilter" -Method GET -ErrorAction Stop).value) | Select-Object -First 1
+}
+catch {
+    Write-Error "Failed to look up the application with client ID '$ClientId': $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
 
 if (-not $existingApp) {
     "## Application with '$ClientId' does not exist."
@@ -373,7 +423,13 @@ if (-not $existingApp) {
 }
 
 # Check if the service principal exists
-$existingSvcPrincipal = Invoke-RjRbRestMethodGraph -Method GET -Resource "/servicePrincipals" -OdFilter "appId eq '$ClientId'" -ErrorAction SilentlyContinue
+try {
+    $existingSvcPrincipal = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals?`$filter=$appIdFilter" -Method GET -ErrorAction Stop).value) | Select-Object -First 1
+}
+catch {
+    Write-Error "Failed to look up the service principal of client ID '$ClientId': $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
 
 if (-not $existingSvcPrincipal) {
     "## Service Principal for ClientId '$ClientId' does not exist."
@@ -382,10 +438,9 @@ if (-not $existingSvcPrincipal) {
 
 #endregion StatusQuo & Preflight-Check Part
 
-############################################################
+########################################################
 #region     Main Part
-#
-############################################################
+########################################################
 
     #region SAML Pre-Configuration
     ##############################
@@ -398,8 +453,9 @@ if (-not $existingSvcPrincipal) {
             "## Updating preferredSingleSignOnMode to 'saml'"
             $body["preferredSingleSignOnMode"] = "saml"
 
-            Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($existingSvcPrincipal.id)" -Method PATCH -Body $body | Out-Null
+            Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($existingSvcPrincipal.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
             "## Waiting 20 seconds for changes to propagate to the application"
+            Start-Sleep -Seconds 20
         }
     }
 
@@ -493,7 +549,7 @@ if (-not $existingSvcPrincipal) {
     }
 
     if ($body.count -gt 0) {
-        Invoke-RjRbRestMethodGraph -Resource "/applications/$($existingApp.id)" -Method PATCH -Body $body | Out-Null
+        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/applications/$($existingApp.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
         "## Application updated."
         "## Waiting 20 seconds for changes to propagate to the service principal"
         Start-Sleep -Seconds 20
@@ -508,7 +564,7 @@ if (-not $existingSvcPrincipal) {
 
     # Check if SAML Settings are correct for the service principal
     if ($EnableSAML) {
-        $resultSvcPrincipal = Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($existingSvcPrincipal.id)" -Method GET
+        $resultSvcPrincipal = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($existingSvcPrincipal.id)" -Method GET -ErrorAction Stop
         if ($SAMLReplyURL) {
             if ($resultSvcPrincipal.replyUrls -notcontains $SAMLReplyURL) {
                 "## Updating SAML Reply URL to '$SAMLReplyURL'"
@@ -537,7 +593,7 @@ if (-not $existingSvcPrincipal) {
             $body["notificationEmailAddresses"] = @($SAMLExpiryNotificationEmail)
         }
 
-        Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body $body | Out-Null
+        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
         "## Service Principal updated."
         "## Waiting 20 seconds for changes to propagate."
         Start-Sleep -Seconds 20
@@ -551,16 +607,16 @@ if (-not $existingSvcPrincipal) {
     if ($PSBoundParameters.Keys -contains "UserAssignmentRequired") {
         if ($UserAssignmentRequired) {
             # Check if the user assignment is required
-            $resultSvcPrincipal = Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($existingSvcPrincipal.id)" -Method GET
+            $resultSvcPrincipal = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($existingSvcPrincipal.id)" -Method GET -ErrorAction Stop
             if ($resultSvcPrincipal.appRoleAssignmentRequired -ne $true) {
                 "## Updating appRoleAssignmentRequired to '$true'"
                 $body = @{
                     "appRoleAssignmentRequired" = $true
                 }
 
-                Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body $body | Out-Null
+                Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
 
-                $appRoleAssignments = Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)/appRoleAssignedTo" -Method GET -ErrorAction SilentlyContinue
+                $appRoleAssignments = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)/appRoleAssignedTo" -Method GET -ErrorAction Stop).value)
                 if (-not $appRoleAssignments) {
                     $ApplicationName = $existingApp.displayName
                     $ApplicationFullName = $ApplicationName
@@ -588,7 +644,7 @@ if (-not $existingSvcPrincipal) {
                         "mailNickname"    = $groupMailNickname
                         "securityEnabled" = $true
                     }
-                    $resultGroup = Invoke-RjRbRestMethodGraph -Resource "/groups" -Method POST -Body $groupBody
+                    $resultGroup = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups" -Method POST -Body ($groupBody | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop
                     "## Group '$($resultGroup.displayName)' created, id: $($resultGroup.id)"
 
                     # Add the group to the application
@@ -597,21 +653,21 @@ if (-not $existingSvcPrincipal) {
                         "principalId" = $resultGroup.id
                         "resourceId"  = $resultSvcPrincipal.id
                     }
-                    $resultGroupAppRole = Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)/appRoleAssignedTo" -Method POST -Body $groupAppRoleBody | Out-Null
+                    $resultGroupAppRole = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)/appRoleAssignedTo" -Method POST -Body ($groupAppRoleBody | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
                     "## Group '$($resultGroup.displayName)' added to application '$ApplicationFullName'"
                 }
             }
         }
         else {
             # If $UserAssignmentRequired=false
-            $resultSvcPrincipal = Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($existingSvcPrincipal.id)" -Method GET
+            $resultSvcPrincipal = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($existingSvcPrincipal.id)" -Method GET -ErrorAction Stop
             if ($resultSvcPrincipal.appRoleAssignmentRequired -ne $false) {
                 "## Updating appRoleAssignmentRequired to '$false'"
                 $body = @{
                     "appRoleAssignmentRequired" = $false
                 }
 
-                Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body $body | Out-Null
+                Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
                 "## Waiting 20 seconds for changes to propagate."
                 Start-Sleep -Seconds 20
             }
@@ -624,7 +680,7 @@ if (-not $existingSvcPrincipal) {
     ##############################
 
     # Refresh the service principal
-    $existingSvcPrincipal = Invoke-RjRbRestMethodGraph -Method GET -Resource "/servicePrincipals" -OdFilter "appId eq '$ClientId'" -ErrorAction Stop
+    $existingSvcPrincipal = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals?`$filter=$appIdFilter" -Method GET -ErrorAction Stop).value) | Select-Object -First 1
 
     # Check if the application is visible on the service principal
     $body = @{}
@@ -637,7 +693,7 @@ if (-not $existingSvcPrincipal) {
         $body["tags"] = [array]($existingSvcPrincipal.tags + @("HideApp"))
     }
     if ($body.count -gt 0) {
-        Invoke-RjRbRestMethodGraph -Resource "/servicePrincipals/$($existingSvcPrincipal.id)" -Method PATCH -Body $body | Out-Null
+        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($existingSvcPrincipal.id)" -Method PATCH -Body ($body | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
         "## Service Principal updated."
         "## Waiting 20 seconds for changes to propagate."
         Start-Sleep -Seconds 20
@@ -647,6 +703,13 @@ if (-not $existingSvcPrincipal) {
 
 #endregion Main Part
 
-""
-"## Done!"
+########################################################
+#region     Cleanup
+########################################################
 
+Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
+
+Write-Output ""
+Write-Output "Done!"
+
+#endregion Cleanup

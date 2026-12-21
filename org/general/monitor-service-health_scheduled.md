@@ -14,6 +14,10 @@
 
 Every run writes a summary of the filter stages and the list of new issues, including whether the alert email for each issue was sent, to the **Output Data** tab of the job. No report files are created.
 
+## Alert email
+
+Each alert email lists the details of the issue and its impact, followed by a button that opens the issue in the Microsoft 365 admin center (admin.cloud.microsoft). Below it, the update history shows every update Microsoft posted for the issue in full, newest first, with each section of an update (such as user impact, current status and next update) on its own line.
+
 ## Setup regarding email sending
 
 Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting.

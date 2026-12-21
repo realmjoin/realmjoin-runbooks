@@ -55,7 +55,7 @@ param(
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.1.0"
+$Version = "1.1.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "UserName: $UserName" -Verbose
@@ -178,6 +178,38 @@ function Stop-UserChangeFailure {
     throw "Insufficient privileges to $($Action) '$($UserPrincipalName)'. $($roleHint) Ask a Global Administrator or Privileged Authentication Administrator to make the change in the Entra admin center."
 }
 
+function Get-RandomPassword {
+    # Returns a 16-character password from the cryptographic random number generator with at least one upper case letter,
+    # lower case letter, digit and symbol. Look-alike characters (0 O o 1 l I) are left out, and the symbols need no
+    # escaping in output, mail or copy and paste.
+    $characterSets = @(
+        'ABCDEFGHJKLMNPQRSTUVWXYZ',
+        'abcdefghijkmnpqrstuvwxyz',
+        '23456789',
+        '!#%+-=?@'
+    )
+    $allCharacters = -join $characterSets
+    $passwordLength = 16
+
+    $passwordCharacters = [System.Collections.Generic.List[char]]::new()
+    foreach ($characterSet in $characterSets) {
+        $passwordCharacters.Add($characterSet[[System.Security.Cryptography.RandomNumberGenerator]::GetInt32($characterSet.Length)])
+    }
+    while ($passwordCharacters.Count -lt $passwordLength) {
+        $passwordCharacters.Add($allCharacters[[System.Security.Cryptography.RandomNumberGenerator]::GetInt32($allCharacters.Length)])
+    }
+
+    # Fisher-Yates shuffle, so the guaranteed characters do not always come first
+    for ($i = $passwordCharacters.Count - 1; $i -gt 0; $i--) {
+        $j = [System.Security.Cryptography.RandomNumberGenerator]::GetInt32($i + 1)
+        $swap = $passwordCharacters[$i]
+        $passwordCharacters[$i] = $passwordCharacters[$j]
+        $passwordCharacters[$j] = $swap
+    }
+
+    return (-join $passwordCharacters)
+}
+
 #endregion Function Definitions
 
 ########################################################
@@ -243,7 +275,7 @@ Write-Output "---------------------"
 # Optional: Set a password for every reset. Otherwise, a random PW will be generated every time (preferred!).
 [String] $initialPassword = ""
 if ($initialPassword -eq "") {
-    $initialPassword = ("Reset" + (Get-Random -Minimum 10000 -Maximum 99999) + "!")
+    $initialPassword = Get-RandomPassword
 }
 
 $body = @{

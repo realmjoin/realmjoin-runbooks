@@ -20,6 +20,18 @@
                 {
                     "Value": "User.Read.All",
                     "Reason": "Reads member id and UPN to identify user members and log removals"
+                },
+                {
+                    "Value": "Mail.Send",
+                    "Optional": true,
+                    "Feature": "Report-only preview",
+                    "Reason": "Sends the report-only preview email via Send-RjRbReportEmail"
+                },
+                {
+                    "Value": "Organization.Read.All",
+                    "Optional": true,
+                    "Feature": "Report-only preview",
+                    "Reason": "Reads the tenant display name shown in the report-only preview email"
                 }
             ]
         }

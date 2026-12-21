@@ -348,7 +348,7 @@ if ($CallerName) {
     Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 }
 
-$Version = "1.6.0"
+$Version = "1.7.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 Write-RjRbLog -Message "Submitted parameters:" -Verbose
 Write-RjRbLog -Message "TargetGroupId: $TargetGroupId" -Verbose
@@ -599,16 +599,26 @@ if ($excludeUserInputs.Count -gt 0) {
         })
     $excludeUserProbeResponses = Invoke-RjRbGraphBatch -Requests $excludeUserProbeRequests -ProgressLabel "excluded user lookups"
 
+    # Only "not found" (404) means a stale entry that can be ignored. Any other status (throttling after all retries,
+    # 403, 5xx) or a missing response stops the run, because the user would otherwise be treated as not excluded.
     $resolvedExcludeUsers = [System.Collections.Generic.List[object]]::new()
+    $failedExcludeUserLookups = [System.Collections.Generic.List[string]]::new()
     foreach ($response in $excludeUserProbeResponses) {
+        $reqIdx = [int]$response.id - 1
+        $inputValue = if ($reqIdx -ge 0 -and $reqIdx -lt $excludeUserInputs.Count) { $excludeUserInputs[$reqIdx] } else { "unknown" }
         if ($response.status -eq 200 -and $response.body.id) {
             $resolvedExcludeUsers.Add([PSCustomObject]@{ id = $response.body.id; userPrincipalName = $response.body.userPrincipalName })
         }
-        else {
-            $reqIdx = [int]$response.id - 1
-            $inputValue = if ($reqIdx -ge 0 -and $reqIdx -lt $excludeUserInputs.Count) { $excludeUserInputs[$reqIdx] } else { "unknown" }
+        elseif ($response.status -in 200, 404) {
             Write-Output "Warning: Excluded user '$inputValue' could not be resolved (status $($response.status)) - the entry is ignored. Please verify the user ID / UPN."
         }
+        else {
+            $failedExcludeUserLookups.Add("'$inputValue' (status $($response.status))")
+        }
+    }
+    if ($failedExcludeUserLookups.Count -gt 0 -or @($excludeUserProbeResponses).Count -ne $excludeUserInputs.Count) {
+        Write-Error "Failed to look up excluded user(s) $($failedExcludeUserLookups -join ', ') ($(@($excludeUserProbeResponses).Count) of $($excludeUserInputs.Count) lookups answered). The runbook stops before changing the group, because an excluded user could otherwise be added to it." -ErrorAction Continue
+        throw "Excluded user lookup failed."
     }
     # Sort for stable output and deduplicate (the same user could be listed by ID and by UPN)
     $excludeUsers = @($resolvedExcludeUsers | Sort-Object userPrincipalName -Unique)
@@ -735,17 +745,28 @@ if ($ExcludeAdmins) {
             })
         $userProbeResponses = Invoke-RjRbGraphBatch -Requests $userProbeRequests -ProgressLabel "admin principal lookups"
 
+        # Every principal needs a definite answer: 200 is a user, 404 is no user (group or service principal). Any other
+        # status (throttling after all retries, 403, 5xx) or a missing response stops the run, because the admin would
+        # otherwise be treated as a regular user and could be added to the group.
         $adminGroupCandidateIds = [System.Collections.Generic.List[string]]::new()
+        $failedPrincipalLookups = [System.Collections.Generic.List[string]]::new()
         foreach ($response in $userProbeResponses) {
+            $reqIdx = [int]$response.id - 1
             if ($response.status -eq 200 -and $response.body.id) {
                 [void]$adminUserIds.Add($response.body.id)
             }
             elseif ($response.status -eq 404) {
-                $reqIdx = [int]$response.id - 1
                 if ($reqIdx -ge 0 -and $reqIdx -lt $principalIdList.Count) {
                     $adminGroupCandidateIds.Add($principalIdList[$reqIdx])
                 }
             }
+            else {
+                $failedPrincipalLookups.Add("$(if ($reqIdx -ge 0 -and $reqIdx -lt $principalIdList.Count) { $principalIdList[$reqIdx] } else { 'unknown' }) (status $($response.status))")
+            }
+        }
+        if ($failedPrincipalLookups.Count -gt 0 -or @($userProbeResponses).Count -ne $principalIdList.Count) {
+            Write-Error "Failed to look up admin role principal(s) $($failedPrincipalLookups -join ', ') ($(@($userProbeResponses).Count) of $($principalIdList.Count) lookups answered). The runbook stops before changing the group, because admins could otherwise be added to it." -ErrorAction Continue
+            throw "Admin principal lookup failed."
         }
 
         if ($adminGroupCandidateIds.Count -gt 0) {
@@ -758,6 +779,22 @@ if ($ExcludeAdmins) {
                     $idx++
                 })
             $groupProbeResponses = Invoke-RjRbGraphBatch -Requests $groupProbeRequests -ProgressLabel "admin group lookups"
+
+            # 404 means neither user nor group (service principal or deleted object) and is ignored; any other status
+            # than 200 stops the run, because the members of a role-assignable group would otherwise not be excluded
+            $failedGroupLookups = [System.Collections.Generic.List[string]]::new()
+            foreach ($response in $groupProbeResponses) {
+                if ($response.status -eq 404) { continue }
+                if ($response.status -ne 200 -or -not $response.body.id) {
+                    $reqIdx = [int]$response.id - 1
+                    $failedGroupLookups.Add("$(if ($reqIdx -ge 0 -and $reqIdx -lt $adminGroupCandidateIds.Count) { $adminGroupCandidateIds[$reqIdx] } else { 'unknown' }) (status $($response.status))")
+                }
+            }
+            if ($failedGroupLookups.Count -gt 0 -or @($groupProbeResponses).Count -ne $adminGroupCandidateIds.Count) {
+                Write-Error "Failed to look up admin role principal group(s) $($failedGroupLookups -join ', ') ($(@($groupProbeResponses).Count) of $($adminGroupCandidateIds.Count) lookups answered). The runbook stops before changing the group, because admins could otherwise be added to it." -ErrorAction Continue
+                throw "Admin group lookup failed."
+            }
+
             foreach ($response in $groupProbeResponses) {
                 if ($response.status -ne 200 -or -not $response.body.id) { continue }
                 $groupMembers = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups/$($response.body.id)/transitiveMembers/microsoft.graph.user?`$top=999&`$select=id")
@@ -808,7 +845,12 @@ Write-Output "Qualifying users:    $($desiredUserIds.Count)"
 
 if ($desiredUserIds.Count -eq 0) {
     Write-Output ""
-    Write-Output "Warning: No user qualifies with the current configuration. All current group members will be removed$(if ($WhatIfMode) { " (WhatIf - no changes will be made)" })."
+    if ($WhatIfMode) {
+        Write-Output "Warning: No user qualifies with the current configuration. All current group members will be removed (WhatIf - no changes will be made). A live run stops instead of emptying the group."
+    }
+    else {
+        Write-Output "Warning: No user qualifies with the current configuration. The runbook stops before any change if the group has user members."
+    }
 }
 
 # Get current members of the target group - user objects only via OData cast,
@@ -821,6 +863,14 @@ $currentMembers = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/
 $currentUserMembers = @($currentMembers | Where-Object { $_.userType -ne "Guest" })
 $currentMemberIds = @($currentUserMembers | Select-Object -ExpandProperty id)
 Write-Output "Current user members: $($currentMemberIds.Count)"
+
+# Safety stop: no qualifying user but user members in the group means a live run would empty the group. That is almost
+# always a configuration error (for example a typo in the secure methods override), so the run stops before any
+# change. A dry run still lists the members that would be removed.
+if ($desiredUserIds.Count -eq 0 -and $currentMemberIds.Count -gt 0 -and -not $WhatIfMode) {
+    Write-Error "No user qualifies with the current configuration, but the group '$($targetGroup.displayName)' has $($currentMemberIds.Count) user member(s). The runbook stops without changing the group, because all of them would be removed. Check the secure method settings with a dry run; remove the members manually if the group really has to be emptied." -ErrorAction Continue
+    throw "No qualifying users - removing all $($currentMemberIds.Count) group member(s) was prevented."
+}
 
 # Calculate diff using HashSets — O(n) instead of O(n²)
 $desiredSet = [System.Collections.Generic.HashSet[string]]::new([string[]]$desiredUserIds, [System.StringComparer]::OrdinalIgnoreCase)

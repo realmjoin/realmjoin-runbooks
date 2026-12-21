@@ -130,7 +130,7 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.5.0"
+$Version = "1.6.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "Submitted parameters:" -Verbose
@@ -297,6 +297,33 @@ function Format-UtcDateTime {
         return $parsedUtc.ToString("yyyy-MM-dd HH:mm:ss")
     }
     return "N/A"
+}
+
+function ConvertTo-PostLines {
+    <#
+        .SYNOPSIS
+        Turns the HTML text of a service health post into its plain text lines.
+
+        .DESCRIPTION
+        Line breaks and block ends become line ends, the remaining tags are dropped and the common HTML entities are
+        decoded, so the sections of a post (title, user impact, current status, next update) stay separate lines.
+    #>
+    param([AllowNull()][AllowEmptyString()][string]$Html)
+    if ([string]::IsNullOrWhiteSpace($Html)) { return @() }
+    $text = $Html -replace '(?i)<br\s*/?>', "`n" -replace '(?i)</(p|div|li|h[1-6]|tr)>', "`n" -replace '<[^>]+>', ''
+    $text = $text -replace '&nbsp;', ' ' -replace '&quot;', '"' -replace '&#39;', "'" -replace '&lt;', '<' -replace '&gt;', '>' -replace '&amp;', '&'
+    return @($text -split "`n" | ForEach-Object { ($_ -replace '\s+', ' ').Trim() } | Where-Object { $_ })
+}
+
+function ConvertTo-MarkdownText {
+    <#
+        .SYNOPSIS
+        Escapes text from Microsoft so the email Markdown shows it as written.
+    #>
+    param([string]$Text)
+    $escaped = $Text -replace '([\\`*_\[\]])', '\$1'
+    # A line that starts like a heading, quote or list item stays a plain line
+    return ($escaped -replace '^([#>+-])', '\$1' -replace '^(\d+)\.', '$1\.')
 }
 
 #endregion Function Definitions
@@ -518,6 +545,7 @@ $newIssues = @($finalIssues | ForEach-Object {
         $firstPostTimeText = "N/A"
         $latestUpdateText = "N/A"
         $latestUpdateTimeText = "N/A"
+        $updateHistoryMarkdown = "No updates posted yet."
 
         if ($posts.Count -gt 0) {
             # Pair each post with its parsed UTC timestamp once, drop any post whose timestamp could
@@ -551,6 +579,14 @@ $newIssues = @($finalIssues | ForEach-Object {
                         $latestUpdateText = $strippedContent
                     }
                 }
+
+                # Every post in full for the email, newest first, each section of a post on its own line
+                $historyBlocks = foreach ($entry in @($validPosts | Sort-Object Utc -Descending)) {
+                    $postLines = @(ConvertTo-PostLines -Html $entry.Post.description.content | ForEach-Object { ConvertTo-MarkdownText -Text $_ })
+                    if ($postLines.Count -eq 0) { $postLines = @('(no text)') }
+                    "**$($entry.Utc.ToString('yyyy-MM-dd HH:mm')) UTC**`n`n" + ($postLines -join "`n`n")
+                }
+                $updateHistoryMarkdown = @($historyBlocks) -join "`n`n---`n`n"
             }
         }
 
@@ -570,8 +606,9 @@ $newIssues = @($finalIssues | ForEach-Object {
             ImpactDescription    = if ([string]::IsNullOrEmpty($issue.impactDescription)) { "N/A" } else { $issue.impactDescription }
             LatestUpdate         = $latestUpdateText
             LatestUpdateTime     = $latestUpdateTimeText
+            UpdateHistory        = $updateHistoryMarkdown
             # Microsoft 365 admin center deep link to the service health issue detail pane.
-            AdminCenterLink      = "https://admin.microsoft.com/Adminportal/Home#/servicehealth/:/alerts/$($issue.id)"
+            AdminCenterLink      = "https://admin.cloud.microsoft/#/servicehealth/:/alerts/$([uri]::EscapeDataString([string]$issue.id))"
         }
     })
 
@@ -643,12 +680,13 @@ else {
 - **Issue ID:** $($issue.IssueId)
 
 **Impact:**
-$($issue.ImpactDescription)
+$(ConvertTo-MarkdownText -Text $issue.ImpactDescription)
 
-**Latest update ($($issue.LatestUpdateTime)):**
-$($issue.LatestUpdate)
+[Open in the Microsoft 365 admin center]($($issue.AdminCenterLink)){button}
 
-**Microsoft 365 admin center:** $($issue.AdminCenterLink)
+### Update history (newest first)
+
+$($issue.UpdateHistory)
 
 ---
 

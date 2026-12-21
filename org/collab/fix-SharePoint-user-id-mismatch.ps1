@@ -1,136 +1,136 @@
 <#
-    .SYNOPSIS
-    Find and remove SharePoint site user ID mismatches for selected users
+	.SYNOPSIS
+	Find and remove SharePoint site user ID mismatches for selected users
 
-    .DESCRIPTION
-    A site user ID mismatch occurs when a user account is deleted and recreated with the same user principal name. The new account gets a new ID (PUID), but the user information list of every site the old account visited still holds the old ID, which blocks access for the new account. For each selected user the current ID is read from the SharePoint user profile, and every site collection and/or OneDrive in scope is checked for an entry with the same login name but a different ID. Without dry run the stale entries are removed (including the site collection administrator role), so SharePoint adds the user again with the correct ID on the next access. Permissions and SharePoint group memberships are not restored; the groups are listed in the report so they can be granted again. A stale entry on the old OneDrive owned by the user is only reported. Archived, redirect and inaccessible sites are skipped.
+	.DESCRIPTION
+	Finds stale entries of the selected users in the user information lists of SharePoint sites and OneDrives. Such entries remain when an account is deleted and recreated with the same user principal name, and they block access for the new account. Without dry run they are removed, so SharePoint adds the user again with the correct ID on the next access. Permissions and SharePoint group memberships are not restored; the report lists the groups. The report can be sent by email or provided as a download link.
 
-    .PARAMETER UserPrincipalName
-    Users to check. Each user must have a SharePoint user profile, which is created on the first access to SharePoint.
+	.PARAMETER UserPrincipalName
+	Users to check. Each user must have a SharePoint user profile, which is created on the first access to SharePoint.
 
-    .PARAMETER Scope
-    Which sites are scanned: all site collections and OneDrives, only SharePoint site collections or only OneDrives.
+	.PARAMETER Scope
+	Which sites are scanned: all site collections and OneDrives, only SharePoint site collections or only OneDrives.
 
-    .PARAMETER WhatIfMode
-    Only reports the mismatches without changing anything.
+	.PARAMETER WhatIfMode
+	Only reports the mismatches without changing anything.
 
-    .PARAMETER BulkLoadThreshold
-    Up to this number of users each user is looked up individually per site. Above it all users of a site are loaded once, which is expensive on large sites.
+	.PARAMETER BulkLoadThreshold
+	Up to this number of users each user is looked up individually per site. Above it all users of a site are loaded once, which is expensive on large sites.
 
-    .PARAMETER EmailTo
-    Send the report to these addresses, separated by commas. Leave empty to send no email.
+	.PARAMETER EmailTo
+	Send the report to these addresses, separated by commas. Leave empty to send no email.
 
-    .PARAMETER EmailFrom
-    Sender address of the report email. Taken from the tenant setting RJReport.EmailSender.
+	.PARAMETER EmailFrom
+	Sender address of the report email. Taken from the tenant setting RJReport.EmailSender.
 
-    .PARAMETER BrandingHeaderImageUrl
-    Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty.
+	.PARAMETER BrandingHeaderImageUrl
+	Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty.
 
-    .PARAMETER BrandingFooterImageUrl
-    Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty.
+	.PARAMETER BrandingFooterImageUrl
+	Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty.
 
-    .PARAMETER BrandingFooterLink
-    Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty.
+	.PARAMETER BrandingFooterLink
+	Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty.
 
-    .PARAMETER BrandingAccentColor
-    Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid.
+	.PARAMETER BrandingAccentColor
+	Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid.
 
-    .PARAMETER BrandingTextColor
-    Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid.
+	.PARAMETER BrandingTextColor
+	Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid.
 
-    .PARAMETER CreateDownloadLink
-    Also upload the CSV reports and return download links that expire after a few days.
+	.PARAMETER CreateDownloadLink
+	Also upload the CSV reports and return download links that expire after a few days.
 
-    .PARAMETER ContainerName
-    Storage container the report files are uploaded to. Set per runbook.
+	.PARAMETER ContainerName
+	Storage container the report files are uploaded to. Set per runbook.
 
-    .PARAMETER ResourceGroupName
-    Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup.
+	.PARAMETER ResourceGroupName
+	Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup.
 
-    .PARAMETER StorageAccountName
-    Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName.
+	.PARAMETER StorageAccountName
+	Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName.
 
-    .PARAMETER LinkExpiryDays
-    Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays.
+	.PARAMETER LinkExpiryDays
+	Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays.
 
-    .PARAMETER CallerName
-    Name of the user who started the runbook. Set by the portal and recorded for auditing.
+	.PARAMETER CallerName
+	Name of the user who started the runbook. Set by the portal and recorded for auditing.
 
-    .INPUTS
-    RunbookCustomization: {
-        "Parameters": {
-            "UserPrincipalName": {
-                "DisplayName": "Users"
-            },
-            "Scope": {
-                "DisplayName": "Sites to scan",
-                "SelectSimple": {
-                    "SharePoint sites and OneDrives": "All",
-                    "SharePoint sites only": "SharePoint",
-                    "OneDrives only": "OneDrive"
-                }
-            },
-            "WhatIfMode": {
-                "DisplayName": "Dry run?"
-            },
-            "BulkLoadThreshold": {
-                "Hide": true
-            },
-            "EmailTo": {
-                "DisplayName": "Recipient email address(es)"
-            },
-            "EmailFrom": {
-                "Hide": true
-            },
-            "BrandingHeaderImageUrl": {
-                "Hide": true
-            },
-            "BrandingFooterImageUrl": {
-                "Hide": true
-            },
-            "BrandingFooterLink": {
-                "Hide": true
-            },
-            "BrandingAccentColor": {
-                "Hide": true
-            },
-            "BrandingTextColor": {
-                "Hide": true
-            },
-            "CreateDownloadLink": {
-                "DisplayName": "Create a download link?",
-                "SelectSimple": {
-                    "Yes - upload report and return a download link": true,
-                    "No - do not create a download link": false
-                }
-            },
-            "ContainerName": {
-                "Hide": true
-            },
-            "ResourceGroupName": {
-                "Hide": true
-            },
-            "StorageAccountName": {
-                "Hide": true
-            },
-            "LinkExpiryDays": {
-                "Hide": true
-            },
-            "CallerName": {
-                "Hide": true
-            }
-        }
-    }
+	.INPUTS
+	RunbookCustomization: {
+		"Parameters": {
+			"UserPrincipalName": {
+				"DisplayName": "Users"
+			},
+			"Scope": {
+				"DisplayName": "Sites to scan",
+				"SelectSimple": {
+					"SharePoint sites and OneDrives": "All",
+					"SharePoint sites only": "SharePoint",
+					"OneDrives only": "OneDrive"
+				}
+			},
+			"WhatIfMode": {
+				"DisplayName": "Dry run?"
+			},
+			"BulkLoadThreshold": {
+				"Hide": true
+			},
+			"EmailTo": {
+				"DisplayName": "Recipient email address(es)"
+			},
+			"EmailFrom": {
+				"Hide": true
+			},
+			"BrandingHeaderImageUrl": {
+				"Hide": true
+			},
+			"BrandingFooterImageUrl": {
+				"Hide": true
+			},
+			"BrandingFooterLink": {
+				"Hide": true
+			},
+			"BrandingAccentColor": {
+				"Hide": true
+			},
+			"BrandingTextColor": {
+				"Hide": true
+			},
+			"CreateDownloadLink": {
+				"DisplayName": "Create a download link?",
+				"SelectSimple": {
+					"Yes - upload report and return a download link": true,
+					"No - do not create a download link": false
+				}
+			},
+			"ContainerName": {
+				"Hide": true
+			},
+			"ResourceGroupName": {
+				"Hide": true
+			},
+			"StorageAccountName": {
+				"Hide": true
+			},
+			"LinkExpiryDays": {
+				"Hide": true
+			},
+			"CallerName": {
+				"Hide": true
+			}
+		}
+	}
 #>
 
-#Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.9" }
-#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.39.0" }
+#Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 #Requires -Modules @{ModuleName = "PnP.PowerShell"; ModuleVersion = "3.4.1" }
 #Requires -Modules @{ModuleName = "Az.Accounts"; ModuleVersion = "5.5.2" }
 
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateScript({ Use-RjRbInterface -Type Graph -Entity User -Attribute userPrincipalName })]
+    [ValidateScript({ Use-RJInterface -Type Graph -Entity User -Attribute userPrincipalName })]
     [string[]]$UserPrincipalName,
 
     [ValidateSet("All", "SharePoint", "OneDrive")]
@@ -240,7 +240,7 @@ function Get-SiteUserGroupNames {
     }
 }
 
-#endregion
+#endregion Function Definitions
 
 ########################################################
 #region     RJ Log Part
@@ -270,7 +270,7 @@ if ($CreateDownloadLink) {
     Write-RjRbLog -Message "LinkExpiryDays: $LinkExpiryDays" -Verbose
 }
 
-#endregion
+#endregion RJ Log Part
 
 ########################################################
 #region     Parameter Validation
@@ -309,7 +309,7 @@ else {
 Write-Output "Scope: $Scope"
 Write-Output "Users: $($upns.Count)"
 
-#endregion
+#endregion Parameter Validation
 
 ########################################################
 #region     Connect Part
@@ -328,14 +328,17 @@ catch {
     throw
 }
 
+# The report email names the tenant and goes out through this Graph session (Send-RjRbReportEmail -UseNativeGraphRequest)
+$tenantDisplayName = "Unknown Tenant"
 if ($sendEmail) {
-    # Send-RjReportEmail authenticates through the RJ RunbookHelper Graph session.
     try {
-        Connect-RjRbGraph
+        $orgInfo = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
+        if ($orgInfo.value -and $orgInfo.value[0].displayName) {
+            $tenantDisplayName = $orgInfo.value[0].displayName
+        }
     }
     catch {
-        Write-Error "Failed to connect via Connect-RjRbGraph (required for the report email): $($_.Exception.Message)" -ErrorAction Continue
-        throw
+        Write-RjRbLog -Message "Failed to retrieve tenant display name: $($_.Exception.Message)" -Verbose
     }
 }
 
@@ -362,7 +365,7 @@ catch {
     throw
 }
 
-#endregion
+#endregion Connect Part
 
 ########################################################
 #region     StatusQuo & Preflight-Check Part
@@ -448,7 +451,7 @@ catch {
 }
 Write-Output "Found $($allSites.Count) site(s) in scope."
 
-#endregion
+#endregion StatusQuo & Preflight-Check Part
 
 ########################################################
 #region     Main Part
@@ -589,22 +592,11 @@ if ($removeFailedCount -gt 0 -or $failedSiteCount -gt 0 -or $unresolvedUserCount
     Write-Error "$removeFailedCount removal(s) failed, $failedSiteCount site(s) could not be read and $unresolvedUserCount user(s) could not be resolved. See the report and the job log for details." -ErrorAction Continue
 }
 
-#endregion
+#endregion Main Part
 
 ########################################################
 #region     Report Part
 ########################################################
-
-$tenantDisplayName = "Unknown Tenant"
-try {
-    $orgInfo = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
-    if ($orgInfo.value -and $orgInfo.value[0].displayName) {
-        $tenantDisplayName = $orgInfo.value[0].displayName
-    }
-}
-catch {
-    Write-RjRbLog -Message "Failed to retrieve tenant display name: $($_.Exception.Message)" -Verbose
-}
 
 $userReportRows = @($userRows | Sort-Object UserPrincipalName)
 $findingReportRows = @($findingRows | Sort-Object UserPrincipalName, SiteUrl)
@@ -677,7 +669,7 @@ Permissions and SharePoint group memberships of removed entries are not restored
 "@
     $brandingMailParams = Get-RjRbBrandingMailParams -HeaderImageUrl $BrandingHeaderImageUrl -FooterImageUrl $BrandingFooterImageUrl -FooterLink $BrandingFooterLink -AccentColor $BrandingAccentColor -TextColor $BrandingTextColor
     try {
-        Send-RjReportEmail -EmailFrom $EmailFrom -EmailTo $EmailTo -Subject "SharePoint User ID Mismatch - $tenantDisplayName - $(Get-Date -Format 'yyyy-MM-dd')" -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -Attachments $reportFiles @brandingMailParams
+        Send-RjRbReportEmail -UseNativeGraphRequest -EmailFrom $EmailFrom -EmailTo $EmailTo -Subject "SharePoint User ID Mismatch - $tenantDisplayName - $(Get-Date -Format 'yyyy-MM-dd')" -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -Attachments $reportFiles @brandingMailParams
         Write-RjRbLog -Message "Report email sent to '$EmailTo'." -Verbose
     }
     catch {
@@ -718,7 +710,7 @@ if ($siteIssueReportRows.Count -gt 0) {
     Write-Output $siteIssueReportRows
 }
 
-#endregion
+#endregion Report Part
 
 ########################################################
 #region     Cleanup
@@ -745,4 +737,4 @@ catch {
 Write-Output ""
 Write-Output "Done!"
 
-#endregion
+#endregion Cleanup

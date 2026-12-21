@@ -167,7 +167,7 @@ param(
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.1.0"
+$Version = "1.1.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "Days: $Days" -Verbose
@@ -370,19 +370,20 @@ try {
     foreach ($Device in $Devices) {
         $primaryOwner = $null
         if ($Sync) {
-            try {
-                $ownerResponse = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString([string]$Device.userPrincipalName))?`$select=city,country,department,usageLocation" -Method GET -ErrorAction Stop
-                # As with the earlier RunbookHelper call, a collection response is unwrapped to its items: a device without a
-                # primary user addresses /users itself
-                $primaryOwner = if ($ownerResponse.PSObject.Properties['value']) { $ownerResponse.value } else { $ownerResponse }
-            }
-            catch {
-                "## User '$($Device.userPrincipalName)' not found. Maybe deleted?"
+            # A device without primary user has no UPN and needs no lookup: /users/ without a UPN returns a page of all users
+            if (-not [string]::IsNullOrEmpty([string]$Device.userPrincipalName)) {
+                try {
+                    $primaryOwner = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString([string]$Device.userPrincipalName))?`$select=city,country,department,usageLocation" -Method GET -ErrorAction Stop
+                }
+                catch {
+                    "## User '$($Device.userPrincipalName)' not found. Maybe deleted?"
+                }
             }
         }
         else {
             try {
-                $primaryOwner = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/devices/$($Device.id)/registeredOwners?`$select=userPrincipalName,city,department,usageLocation"
+                # A device with several registered owners shows the first one
+                $primaryOwner = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/devices/$($Device.id)/registeredOwners?`$select=userPrincipalName,city,country,department,usageLocation") | Select-Object -First 1
             }
             catch {
                 "## Querying registered owners failed. Skipping."
@@ -390,15 +391,14 @@ try {
         }
         $Exportdevice = @()
         $Exportdevice += $Device
-        if ($primaryOwner) {
-            if (!$Sync) {
-                $Exportdevice | Add-Member -Name "userPrincipalName" -Value $primaryOwner.userPrincipalName -MemberType "NoteProperty"
-            }
-            $Exportdevice | Add-Member -Name "city" -Value $primaryOwner.city -MemberType "NoteProperty"
-            $Exportdevice | Add-Member -Name "country" -Value $primaryOwner.country -MemberType "NoteProperty"
-            $Exportdevice | Add-Member -Name "department" -Value $primaryOwner.department -MemberType "NoteProperty"
-            $Exportdevice | Add-Member -Name "usageLocation" -Value $primaryOwner.usageLocation -MemberType "NoteProperty"
+        # Every device gets the owner columns, empty without an owner: the CSV takes its columns from the first device
+        if (!$Sync) {
+            $Exportdevice | Add-Member -Name "userPrincipalName" -Value $primaryOwner.userPrincipalName -MemberType "NoteProperty"
         }
+        $Exportdevice | Add-Member -Name "city" -Value $primaryOwner.city -MemberType "NoteProperty"
+        $Exportdevice | Add-Member -Name "country" -Value $primaryOwner.country -MemberType "NoteProperty"
+        $Exportdevice | Add-Member -Name "department" -Value $primaryOwner.department -MemberType "NoteProperty"
+        $Exportdevice | Add-Member -Name "usageLocation" -Value $primaryOwner.usageLocation -MemberType "NoteProperty"
         $Exportdevices += $Exportdevice
     }
 }

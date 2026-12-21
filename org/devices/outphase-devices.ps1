@@ -140,6 +140,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 
 # Suppress false positive from PSScriptAnalyzer - variable is assigned inside ForEach-Object but used in a later if-condition
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseDeclaredVarsMoreThanAssignments", "FoundDeviceSerialNotInIntune")]
@@ -164,7 +165,7 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.2.1"
+$Version = "1.3.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 Write-RjRbLog -Message "excludeFromDefender: $excludeFromDefender" -Verbose
 Write-RjRbLog -Message "defenderExclusionTag: $defenderExclusionTag" -Verbose
@@ -191,7 +192,85 @@ switch ($aadAction) {
     }
 }
 
-Connect-RjRbGraph
+function Get-GraphPagedResult {
+    <#
+        .SYNOPSIS
+        Retrieves all items from a paginated Microsoft Graph API endpoint.
+
+        .DESCRIPTION
+        Takes an initial Microsoft Graph API URI and retrieves all items across multiple pages
+        by following the @odata.nextLink property in the response. Logs progress for slow or
+        large pulls and surfaces Graph errors with the failing URI for easier troubleshooting.
+
+        .PARAMETER Uri
+        The initial Microsoft Graph API endpoint URI to query. This should be a full URL,
+        e.g., "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/healthOverviews".
+
+        .EXAMPLE
+        PS C:\> $allIssues = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/issues"
+    #>
+    param(
+        [string]$Uri
+    )
+
+    $allResults = [System.Collections.Generic.List[object]]::new()
+    $nextLink = $Uri
+    $pageCount = 0
+
+    do {
+        try {
+            $response = Invoke-MgGraphRequest -Uri $nextLink -Method GET -ErrorAction Stop
+        }
+        catch {
+            Write-Error "Failed to retrieve paged data from '$nextLink': $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
+
+        $pageCount++
+        if ($response.value) {
+            $allResults.AddRange([object[]]$response.value)
+        }
+
+        if ($pageCount % 5 -eq 0) {
+            Write-RjRbLog -Message "Pagination progress: $pageCount pages, $($allResults.Count) items retrieved so far" -Verbose
+        }
+
+        $nextLink = $response.'@odata.nextLink'
+    } while ($nextLink)
+
+    if ($pageCount -gt 1) {
+        Write-RjRbLog -Message "Pagination complete: $pageCount pages, $($allResults.Count) total items" -Verbose
+    }
+
+    return $allResults.ToArray()
+}
+
+function Write-OutphaseFailure {
+    <#
+        .SYNOPSIS
+        Writes a failed lookup or step to the output and, with an error record, to the error stream.
+    #>
+    param(
+        [string]$Message,
+        [System.Management.Automation.ErrorRecord]$ErrorRecord
+    )
+
+    if ($ErrorRecord) {
+        "## Error Message: $($ErrorRecord.Exception.Message)"
+        "## Please see 'All logs' for more details."
+        Write-Error "$Message $($ErrorRecord.Exception.Message)" -ErrorAction Continue
+    }
+    "## Warning Message: $Message"
+}
+
+try {
+    Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+}
+catch {
+    Write-Error "Failed to connect to Microsoft Graph with the managed identity: $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
+$PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
 if ($excludeFromDefender) {
     Connect-RjRbDefenderATP
     "## Note: Defender exclusion tags are applied to the devices, but a tag only shows up in the Defender portal's 'Tags' filter"
@@ -203,20 +282,59 @@ if ($excludeFromDefender) {
 $DeviceIds = @()
 $FoundDeviceSerialNotInIntune = $false
 $DeviceSerialNotInIntune = @()
+# Intune device found for a serial number, by DeviceId, so a missing Entra ID object is reported as a failure
+$DeviceSerialSource = @{}
+$seenEntries = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$outphasedDevices = [System.Collections.Generic.List[string]]::new()
+$autopilotDeletedBySerial = [System.Collections.Generic.List[string]]::new()
+$notFoundEntries = [System.Collections.Generic.List[string]]::new()
+$failedEntries = [System.Collections.Generic.List[string]]::new()
+$wipesSent = 0
 if ($DeviceListChoice -eq 1) {
     $DeviceList.Split(",") | ForEach-Object {
         $DeviceSerial = $_.Trim()
-        if ($DeviceSerial) {
+        if ($DeviceSerial -and $seenEntries.Add($DeviceSerial)) {
             "## Searching Serialnumber '$DeviceSerial' ..."
-            $targetDevice = Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/managedDevices" -OdFilter "serialNumber eq '$DeviceSerial'" -ErrorAction SilentlyContinue
-            if (-not $targetDevice) {
+            $serialFilter = [uri]::EscapeDataString("serialNumber eq '$($DeviceSerial -replace "'", "''")'")
+            try {
+                $targetDevices = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices?`$filter=$serialFilter")
+            }
+            catch {
+                Write-OutphaseFailure -Message "Searching Serialnumber '$DeviceSerial' in Intune failed! The serial number is skipped." -ErrorRecord $_
+                $failedEntries.Add("Serialnumber '$DeviceSerial': Intune lookup failed")
+                return
+            }
+            if ($targetDevices.Count -eq 0) {
                 "## Warning Message: Serialnumber '$DeviceSerial' not found in Intune."
                 $FoundDeviceSerialNotInIntune = $true
                 $DeviceSerialNotInIntune += $DeviceSerial
+                if (-not $removeAutopilotDevice) {
+                    $notFoundEntries.Add("Serialnumber '$DeviceSerial'")
+                }
+            }
+            elseif ($targetDevices.Count -gt 1) {
+                Write-OutphaseFailure -Message "Serialnumber '$DeviceSerial' matches $($targetDevices.Count) devices in Intune. The serial number is skipped:"
+                foreach ($candidate in $targetDevices) {
+                    "##   - '$($candidate.deviceName)' (Intune ID: $($candidate.id), DeviceId $($candidate.azureADDeviceId), last sync: $($candidate.lastSyncDateTime))"
+                }
+                $failedEntries.Add("Serialnumber '$DeviceSerial': several Intune devices")
             }
             else {
-                "## Found device '$($targetDevice.deviceName)' (Serialnumber '$DeviceSerial') with DeviceId $($targetDevice.azureADDeviceId)"
-                $DeviceIds += $targetDevice.azureADDeviceId
+                $targetDevice = $targetDevices[0]
+                $targetDeviceId = "$($targetDevice.azureADDeviceId)".Trim()
+                if ((-not $targetDeviceId) -or ($targetDeviceId -eq '00000000-0000-0000-0000-000000000000')) {
+                    Write-OutphaseFailure -Message "Device '$($targetDevice.deviceName)' (Serialnumber '$DeviceSerial') has no Entra ID device ID in Intune. The device is not processed."
+                    $failedEntries.Add("Serialnumber '$DeviceSerial': no Entra ID device ID in Intune")
+                }
+                elseif ($DeviceSerialSource.ContainsKey($targetDeviceId)) {
+                    Write-OutphaseFailure -Message "Device '$($targetDevice.deviceName)' (Serialnumber '$DeviceSerial') has the same DeviceId $targetDeviceId as device $($DeviceSerialSource[$targetDeviceId]). The serial number is skipped."
+                    $failedEntries.Add("Serialnumber '$DeviceSerial': DeviceId $targetDeviceId already in the list")
+                }
+                else {
+                    "## Found device '$($targetDevice.deviceName)' (Serialnumber '$DeviceSerial') with DeviceId $targetDeviceId"
+                    $DeviceIds += $targetDeviceId
+                    $DeviceSerialSource[$targetDeviceId] = "'$($targetDevice.deviceName)' (Serialnumber '$DeviceSerial')"
+                }
             }
         }
     }
@@ -224,28 +342,124 @@ if ($DeviceListChoice -eq 1) {
     $DeviceList = $DeviceIds -join ","
 }
 
+$processedDeviceIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $DeviceList.Split(",") | ForEach-Object {
     $DeviceId = $_.Trim()
-    if ($DeviceId) {
+    if ($DeviceId -and $processedDeviceIds.Add($DeviceId)) {
         "## Searching DeviceId '$DeviceID' ..."
-        $targetDevice = Invoke-RjRbRestMethodGraph -Resource "/devices" -OdFilter "deviceId eq '$DeviceId'" -ErrorAction SilentlyContinue
-        if (-not $targetDevice) {
-            "## Warning Message: DeviceId '$DeviceId' not found in AzureAD."
+        $escapedDeviceId = $DeviceId -replace "'", "''"
+
+        # Resolve every record of the device before anything is changed; a failed or ambiguous lookup skips the device
+        $deviceFilter = [uri]::EscapeDataString("deviceId eq '$escapedDeviceId'")
+        try {
+            $targetDevices = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/devices?`$filter=$deviceFilter")
+        }
+        catch {
+            Write-OutphaseFailure -Message "Searching DeviceId '$DeviceId' in Entra ID failed! The device is skipped." -ErrorRecord $_
+            $failedEntries.Add("DeviceId '$DeviceId': Entra ID lookup failed")
             return
         }
-        $owner = Invoke-RjRbRestMethodGraph -Resource "/devices/$($targetDevice.id)/registeredOwners" -ErrorAction SilentlyContinue
+        if ($targetDevices.Count -eq 0) {
+            if ($DeviceSerialSource.ContainsKey($DeviceId)) {
+                Write-OutphaseFailure -Message "Device $($DeviceSerialSource[$DeviceId]) is in Intune, but its DeviceId '$DeviceId' was not found in Entra ID. The device is not processed."
+                $failedEntries.Add("Device $($DeviceSerialSource[$DeviceId]): not found in Entra ID")
+            }
+            else {
+                "## Warning Message: DeviceId '$DeviceId' not found in Entra ID."
+                $notFoundEntries.Add("DeviceId '$DeviceId'")
+            }
+            return
+        }
+        if ($targetDevices.Count -gt 1) {
+            Write-OutphaseFailure -Message "DeviceId '$DeviceId' matches $($targetDevices.Count) devices in Entra ID. The device is skipped:"
+            foreach ($candidate in $targetDevices) {
+                "##   - '$($candidate.displayName)' (Object ID $($candidate.id))"
+            }
+            $failedEntries.Add("DeviceId '$DeviceId': several Entra ID devices")
+            return
+        }
+        $targetDevice = $targetDevices[0]
+        $deviceLabel = "'$($targetDevice.displayName)' (DeviceId '$DeviceId')"
+
+        try {
+            $owner = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/devices/$($targetDevice.id)/registeredOwners")
+        }
+        catch {
+            Write-OutphaseFailure -Message "Reading the owner of device $deviceLabel failed! The device is skipped." -ErrorRecord $_
+            $failedEntries.Add("Device $($deviceLabel): owner lookup failed")
+            return
+        }
 
         "## Outphasing device '$($targetDevice.displayName)' (DeviceId '$DeviceId')"
         if ($owner) {
             "## Device owner: '$($owner.UserPrincipalName)'"
         }
 
+        $mgdDevice = $null
+        if ($wipeDevice -or $removeIntuneDevice) {
+            $intuneFilter = [uri]::EscapeDataString("azureADDeviceId eq '$escapedDeviceId'")
+            try {
+                $mgdDevices = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices?`$filter=$intuneFilter")
+            }
+            catch {
+                Write-OutphaseFailure -Message "Searching device $deviceLabel in Intune failed! The device is skipped." -ErrorRecord $_
+                $failedEntries.Add("Device $($deviceLabel): Intune lookup failed")
+                return
+            }
+            if ($mgdDevices.Count -gt 1) {
+                Write-OutphaseFailure -Message "Device $deviceLabel has $($mgdDevices.Count) records in Intune. The device is skipped:"
+                foreach ($candidate in $mgdDevices) {
+                    "##   - '$($candidate.deviceName)' (Intune ID: $($candidate.id), Serialnumber '$($candidate.serialNumber)', last sync: $($candidate.lastSyncDateTime))"
+                }
+                $failedEntries.Add("Device $($deviceLabel): several Intune devices")
+                return
+            }
+            $mgdDevice = $mgdDevices | Select-Object -First 1
+        }
+
+        $apDevice = $null
+        if ($removeAutopilotDevice) {
+            $autopilotFilter = [uri]::EscapeDataString("azureActiveDirectoryDeviceId eq '$escapedDeviceId'")
+            try {
+                $apDevices = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/deviceManagement/windowsAutopilotDeviceIdentities?`$filter=$autopilotFilter" | Where-Object { $_.azureActiveDirectoryDeviceId -ieq $DeviceId })
+            }
+            catch {
+                Write-OutphaseFailure -Message "Searching device $deviceLabel in the AutoPilot database failed! The device is skipped." -ErrorRecord $_
+                $failedEntries.Add("Device $($deviceLabel): Autopilot lookup failed")
+                return
+            }
+            if ($apDevices.Count -gt 1) {
+                Write-OutphaseFailure -Message "Device $deviceLabel has $($apDevices.Count) records in the AutoPilot database. The device is skipped:"
+                foreach ($candidate in $apDevices) {
+                    "##   - Autopilot ID: $($candidate.id), Serialnumber '$($candidate.serialNumber)'"
+                }
+                $failedEntries.Add("Device $($deviceLabel): several Autopilot devices")
+                return
+            }
+            $apDevice = $apDevices | Select-Object -First 1
+        }
+
+        $atpDevice = $null
         if ($excludeFromDefender) {
-            # Find device in Defender for Endpoint
-            # From experience - the first result seems to be the "freshest"
-            $atpDeviceCandidates = Invoke-RjRbRestMethodDefenderATP -Resource "/machines" -OdFilter "aadDeviceId eq $DeviceId" -ErrorAction SilentlyContinue
-            if ($atpDeviceCandidates) {
-                $atpDevice = $atpDeviceCandidates[0]
+            # Find device in Defender for Endpoint; of several candidates the one seen last is used
+            try {
+                $atpDevice = @(Invoke-RjRbRestMethodDefenderATP -Resource "/machines" -OdFilter "aadDeviceId eq $DeviceId" -ErrorAction Stop) |
+                    Where-Object { $_ } |
+                    Sort-Object -Property { $_.lastSeen -as [datetime] } -Descending |
+                    Select-Object -First 1
+            }
+            catch {
+                Write-OutphaseFailure -Message "Searching device $deviceLabel in Defender for Endpoint failed! The device is skipped." -ErrorRecord $_
+                $failedEntries.Add("Device $($deviceLabel): Defender for Endpoint lookup failed")
+                return
+            }
+        }
+
+        # Change the device in this order: Defender tag, Intune, Autopilot, Entra ID last; a failed step skips the remaining ones
+        $deviceFailed = $false
+
+        if ($excludeFromDefender) {
+            if ($atpDevice) {
                 "## Device found in Defender for Endpoint: '$($atpDevice.computerDnsName)' (MDE ID: $($atpDevice.id))"
                 "## Adding exclusion tag '$defenderExclusionTag' to device in Defender for Endpoint"
                 $tagBody = @{
@@ -253,13 +467,12 @@ $DeviceList.Split(",") | ForEach-Object {
                     Action = "Add"
                 }
                 try {
-                    Invoke-RjRbRestMethodDefenderATP -Method Post -Resource "/machines/$($atpDevice.id)/tags" -Body $tagBody | Out-Null
+                    Invoke-RjRbRestMethodDefenderATP -Method Post -Resource "/machines/$($atpDevice.id)/tags" -Body $tagBody -ErrorAction Stop | Out-Null
                     "## Successfully added tag '$defenderExclusionTag' to device '$($atpDevice.computerDnsName)' in Defender for Endpoint"
                 }
                 catch {
-                    "## Error Message: $($_.Exception.Message)"
-                    "## Please see 'All logs' for more details."
-                    "## Warning Message: Adding Defender exclusion tag to device '$($atpDevice.computerDnsName)' (MDE ID: $($atpDevice.id)) failed!"
+                    Write-OutphaseFailure -Message "Adding Defender exclusion tag to device '$($atpDevice.computerDnsName)' (MDE ID: $($atpDevice.id)) failed!" -ErrorRecord $_
+                    $deviceFailed = $true
                 }
             }
             else {
@@ -267,108 +480,105 @@ $DeviceList.Split(",") | ForEach-Object {
             }
         }
 
-        if ($disableAADDevice) {
-            # Currentls MS Graph only allows to update windows devices when used "as App" (vs "delegated").
-            if ($targetDevice.operatingSystem -eq "Windows") {
-                "## Disabling $($targetDevice.displayName) (Object ID $($targetDevice.id)) in AzureAD"
-                try {
-                    $body = @{
-                        "accountEnabled" = $false
-                    }
-                    Invoke-RjRbRestMethodGraph -Resource "/devices/$($targetDevice.id)" -Method Patch -Body $body | Out-Null
-                }
-                catch {
-                    "## Error Message: $($_.Exception.Message)"
-                    "## Please see 'All logs' for more details."
-                    "## Execution stopped."
-                    "## Warning Message: Disabling Object ID $($targetDevice.id) in AzureAD failed!"
-                }
+        if (-not $deviceFailed) {
+            if (-not ($wipeDevice -or $removeIntuneDevice)) {
+                "## Skipping Intune operations."
             }
-            else {
-                "## Disabling non-windows devices in AzureAD is currently not supported. Skipping."
+            elseif (-not $mgdDevice) {
+                "## Device not found in Intune. Skipping."
             }
-        }
-
-        if ($removeAADDevice) {
-            "## Deleting $($targetDevice.displayName) (Object ID $($targetDevice.id)) from AzureAD"
-            try {
-                Invoke-RjRbRestMethodGraph -Resource "/devices/$($targetDevice.id)" -Method Delete | Out-Null
-            }
-            catch {
-                "## Error Message: $($_.Exception.Message)"
-                "## Please see 'All logs' for more details."
-                "## Execution stopped."
-                "## Warning Message: Deleting Object ID $($targetDevice.id) from AzureAD failed!"
-
-            }
-        }
-
-        if ((-not $disableAADDevice) -and (-not $removeAADDevice)) {
-            "## Skipping AzureAD object operations."
-        }
-
-        $mgdDevice = Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/managedDevices" -OdFilter "azureADDeviceId eq '$DeviceId'" -ErrorAction SilentlyContinue
-        if ($mgdDevice) {
-            if ($wipeDevice) {
+            elseif ($wipeDevice) {
                 "## Wiping DeviceId $DeviceID (Intune ID: $($mgdDevice.id))"
                 $body = @{
                     "keepEnrollmentData" = $false
                     "keepUserData"       = $false
                 }
                 try {
-                    Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/managedDevices/$($mgdDevice.id)/wipe" -Method Post -Body $body | Out-Null
+                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices/$($mgdDevice.id)/wipe" -Method POST -Body ($body | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop | Out-Null
+                    $wipesSent++
                 }
                 catch {
-                    "## Error Message: $($_.Exception.Message)"
-                    "## Please see 'All logs' for more details."
-                    "## Execution stopped."
-                    "## Warning Message: Wiping DeviceID $DeviceID (Intune ID: $($mgdDevice.id)) failed!"
+                    Write-OutphaseFailure -Message "Wiping DeviceID $DeviceID (Intune ID: $($mgdDevice.id)) failed!" -ErrorRecord $_
+                    $deviceFailed = $true
                 }
             }
-            elseif ($removeIntuneDevice) {
+            else {
                 "## Deleting DeviceId $DeviceID (Intune ID: $($mgdDevice.id)) from Intune"
                 try {
-                    Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/managedDevices/$($mgdDevice.id)" -Method Delete | Out-Null
+                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices/$($mgdDevice.id)" -Method DELETE -ErrorAction Stop | Out-Null
                 }
                 catch {
-                    "## Error Message: $($_.Exception.Message)"
-                    "## Please see 'All logs' for more details."
-                    "## Execution stopped."
-                    "## Warning Message: Deleting Intune ID: $($mgdDevice.id) from Intune failed!"
+                    Write-OutphaseFailure -Message "Deleting Intune ID: $($mgdDevice.id) from Intune failed!" -ErrorRecord $_
+                    $deviceFailed = $true
                 }
             }
-            else {
-                "## Skipping Intune operations."
-            }
-        }
-        else {
-            "## Device not found in Intune. Skipping."
         }
 
-        if ($removeAutopilotDevice) {
-            $apDevice = Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/windowsAutopilotDeviceIdentities" -OdFilter "azureActiveDirectoryDeviceId eq '$DeviceId'" -ErrorAction SilentlyContinue
-            if ($apDevice) {
-                "## Deleting DeviceId $DeviceID (Autopilot ID: $($apDevice.id)) from Autopilot"
-                try {
-                    Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/windowsAutopilotDeviceIdentities/$($apDevice.id)" -Method Delete | Out-Null
-                }
-                catch {
-                    "## Error Message: $($_.Exception.Message)"
-                    "## Please see 'All logs' for more details."
-                    "## Execution stopped."
-                    "## Warning Message: Deleting Autopilot ID: $($apDevice.id) from Autopilot failed!"
-                }
+        if (-not $deviceFailed) {
+            if (-not $removeAutopilotDevice) {
+                "## Skipping AutoPilot operations."
             }
-            else {
+            elseif (-not $apDevice) {
                 "## Device not found in AutoPilot database. Skipping."
             }
+            else {
+                "## Deleting DeviceId $DeviceID (Autopilot ID: $($apDevice.id)) from Autopilot"
+                try {
+                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/windowsAutopilotDeviceIdentities/$($apDevice.id)" -Method DELETE -ErrorAction Stop | Out-Null
+                }
+                catch {
+                    Write-OutphaseFailure -Message "Deleting Autopilot ID: $($apDevice.id) from Autopilot failed!" -ErrorRecord $_
+                    $deviceFailed = $true
+                }
+            }
         }
-        else {
-            "## Skipping AutoPilot operations."
+
+        if (-not $deviceFailed) {
+            if ($disableAADDevice) {
+                # Currentls MS Graph only allows to update windows devices when used "as App" (vs "delegated").
+                if ($targetDevice.operatingSystem -eq "Windows") {
+                    "## Disabling $($targetDevice.displayName) (Object ID $($targetDevice.id)) in Entra ID"
+                    try {
+                        $body = @{
+                            "accountEnabled" = $false
+                        }
+                        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/devices/$($targetDevice.id)" -Method PATCH -Body ($body | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop | Out-Null
+                    }
+                    catch {
+                        Write-OutphaseFailure -Message "Disabling Object ID $($targetDevice.id) in Entra ID failed!" -ErrorRecord $_
+                        $deviceFailed = $true
+                    }
+                }
+                else {
+                    "## Disabling non-windows devices in Entra ID is currently not supported. Skipping."
+                }
+            }
+
+            if ($removeAADDevice -and (-not $deviceFailed)) {
+                "## Deleting $($targetDevice.displayName) (Object ID $($targetDevice.id)) from Entra ID"
+                try {
+                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/devices/$($targetDevice.id)" -Method DELETE -ErrorAction Stop | Out-Null
+                }
+                catch {
+                    Write-OutphaseFailure -Message "Deleting Object ID $($targetDevice.id) from Entra ID failed!" -ErrorRecord $_
+                    $deviceFailed = $true
+                }
+            }
+
+            if ((-not $disableAADDevice) -and (-not $removeAADDevice)) {
+                "## Skipping Entra ID object operations."
+            }
         }
 
         ""
-        "## Device $($targetDevice.displayName) with DeviceId $DeviceId successfully removed/outphased."
+        if ($deviceFailed) {
+            "## Device $($targetDevice.displayName) with DeviceId $DeviceId was NOT completely outphased. The steps after the failed one were skipped."
+            $failedEntries.Add("Device $($deviceLabel): a step failed")
+        }
+        else {
+            "## Device $($targetDevice.displayName) with DeviceId $DeviceId successfully removed/outphased."
+            $outphasedDevices.Add("Device $deviceLabel")
+        }
         ""
     }
 }
@@ -378,21 +588,62 @@ if ($removeAutopilotDevice -and $FoundDeviceSerialNotInIntune) {
     foreach ($DeviceSerial in $DeviceSerialNotInIntune) {
         ""
         "## Searching Serialnumber '$DeviceSerial' in AutoPilot database ..."
-        $apDevice = Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/windowsAutopilotDeviceIdentities" -OdFilter "contains(serialNumber,'$($DeviceSerial)')" -ErrorAction SilentlyContinue
-        if ($apDevice) {
-            "## Deleting Serialnumber '$DeviceSerial' (Autopilot ID: $($apDevice.id)) from Autopilot"
+        # contains() is a substring search: only a device whose serial number matches exactly (ignoring case) is deleted
+        $serialFilter = [uri]::EscapeDataString("contains(serialNumber,'$($DeviceSerial -replace "'", "''")')")
+        try {
+            $apDevices = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/deviceManagement/windowsAutopilotDeviceIdentities?`$filter=$serialFilter" | Where-Object { $_.serialNumber -ieq $DeviceSerial })
+        }
+        catch {
+            Write-OutphaseFailure -Message "Searching Serialnumber '$DeviceSerial' in AutoPilot database failed!" -ErrorRecord $_
+            $failedEntries.Add("Serialnumber '$DeviceSerial': Autopilot lookup failed")
+            continue
+        }
+        if ($apDevices.Count -eq 1) {
+            $apDevice = $apDevices[0]
+            "## Deleting Serialnumber '$($apDevice.serialNumber)' (Autopilot ID: $($apDevice.id)) from Autopilot"
             try {
-                Invoke-RjRbRestMethodGraph -Resource "/deviceManagement/windowsAutopilotDeviceIdentities/$($apDevice.id)" -Method Delete | Out-Null
+                Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/deviceManagement/windowsAutopilotDeviceIdentities/$($apDevice.id)" -Method DELETE -ErrorAction Stop | Out-Null
+                $autopilotDeletedBySerial.Add("Serialnumber '$($apDevice.serialNumber)'")
             }
             catch {
-                "## Error Message: $($_.Exception.Message)"
-                "## Please see 'All logs' for more details."
-                "## Execution stopped."
-                "## Warning Message: Deleting Autopilot ID: $($apDevice.id) from Autopilot failed!"
+                Write-OutphaseFailure -Message "Deleting Autopilot ID: $($apDevice.id) from Autopilot failed!" -ErrorRecord $_
+                $failedEntries.Add("Serialnumber '$DeviceSerial': Autopilot deletion failed")
             }
+        }
+        elseif ($apDevices.Count -gt 1) {
+            Write-OutphaseFailure -Message "Serialnumber '$DeviceSerial' matches $($apDevices.Count) devices in AutoPilot database. None of them is deleted:"
+            foreach ($candidate in $apDevices) {
+                "##   - Autopilot ID: $($candidate.id), Serialnumber '$($candidate.serialNumber)'"
+            }
+            $failedEntries.Add("Serialnumber '$DeviceSerial': several Autopilot devices")
         }
         else {
             "## Serialnumber '$DeviceSerial' not found in AutoPilot database. Skipping."
+            $notFoundEntries.Add("Serialnumber '$DeviceSerial'")
         }
     }
+}
+
+Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
+
+""
+"## Summary"
+"## Devices outphased: $($outphasedDevices.Count)"
+if ($DeviceListChoice -eq 1 -and $removeAutopilotDevice) {
+    "## Autopilot registrations deleted for serial numbers not in Intune: $($autopilotDeletedBySerial.Count)"
+}
+"## Not found: $($notFoundEntries.Count)"
+"## Failed or skipped: $($failedEntries.Count)"
+foreach ($failedEntry in $failedEntries) {
+    "##   - $failedEntry"
+}
+if ($wipesSent -gt 0) {
+    # Intune only queues the wipes; whether they work is known after the devices ran them
+    "## Wipes sent: $wipesSent. Each device runs its wipe at its next contact with Intune; Intune shows the result in the device's action status (pending, done or failed)."
+    if ($removeAADDevice -or $disableAADDevice) {
+        "## The Entra ID devices were changed in this run, before the wipes ran, so a wipe that fails on a device is only shown in Intune."
+    }
+}
+if ($failedEntries.Count -gt 0) {
+    throw "Outphasing failed or was skipped for $($failedEntries.Count) device(s) or serial number(s): $($failedEntries -join '; ')"
 }

@@ -1,27 +1,27 @@
 <#
-    .SYNOPSIS
-    List the settings of a SharePoint site collection
+	.SYNOPSIS
+	List the settings of a SharePoint site collection
 
-    .DESCRIPTION
-    Lists all settings of a SharePoint site collection or OneDrive, given by its URL, as returned by Get-PnPTenantSite. The settings are grouped into categories such as general, sharing, access and security, storage and versioning. Nothing is changed.
+	.DESCRIPTION
+	Lists all settings of a SharePoint site collection or OneDrive, given by its URL, as returned by Get-PnPTenantSite. The settings are grouped into categories such as general, sharing, access and security, storage and versioning. Nothing is changed.
 
-    .PARAMETER SiteUrl
-    Full URL of the site collection or OneDrive, e.g. https://contoso.sharepoint.com/sites/project.
+	.PARAMETER SiteUrl
+	Full URL of the site collection or OneDrive, e.g. https://contoso.sharepoint.com/sites/project.
 
-    .PARAMETER CallerName
-    Name of the user who started the runbook. Set by the portal and recorded for auditing.
+	.PARAMETER CallerName
+	Name of the user who started the runbook. Set by the portal and recorded for auditing.
 
-    .INPUTS
-    RunbookCustomization: {
-        "Parameters": {
-            "SiteUrl": {
-                "DisplayName": "Site URL"
-            },
-            "CallerName": {
-                "Hide": true
-            }
-        }
-    }
+	.INPUTS
+	RunbookCustomization: {
+		"Parameters": {
+			"SiteUrl": {
+				"DisplayName": "Site URL"
+			},
+			"CallerName": {
+				"Hide": true
+			}
+		}
+	}
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
@@ -35,6 +35,35 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$CallerName
 )
+
+########################################################
+#region     RJ Log Part
+########################################################
+
+Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
+
+$Version = "1.0.0"
+Write-RjRbLog -Message "Version: $Version" -Verbose
+
+Write-RjRbLog -Message "SiteUrl: $SiteUrl" -Verbose
+
+#endregion RJ Log Part
+
+########################################################
+#region     Parameter Validation
+########################################################
+
+$SiteUrl = $SiteUrl.Trim().TrimEnd('/')
+if ($SiteUrl -notmatch '^https://[a-zA-Z0-9-]+(-my)?\.sharepoint\.com(/.*)?$') {
+    Write-Error "'$SiteUrl' is not a valid SharePoint URL. Expected the full URL of a site collection, e.g. https://contoso.sharepoint.com/sites/project." -ErrorAction Continue
+    throw "Invalid SiteUrl"
+}
+if ($SiteUrl -match '-admin\.sharepoint\.com') {
+    Write-Error "'$SiteUrl' is the SharePoint admin center. Provide the URL of the site collection that should be listed." -ErrorAction Continue
+    throw "Invalid SiteUrl"
+}
+
+#endregion Parameter Validation
 
 ########################################################
 #region     Function Definitions
@@ -57,36 +86,7 @@ function Format-SiteSettingValue {
     return $text
 }
 
-#endregion
-
-########################################################
-#region     RJ Log Part
-########################################################
-
-Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
-
-$Version = "1.0.0"
-Write-RjRbLog -Message "Version: $Version" -Verbose
-
-Write-RjRbLog -Message "SiteUrl: $SiteUrl" -Verbose
-
-#endregion
-
-########################################################
-#region     Parameter Validation
-########################################################
-
-$SiteUrl = $SiteUrl.Trim().TrimEnd('/')
-if ($SiteUrl -notmatch '^https://[a-zA-Z0-9-]+(-my)?\.sharepoint\.com(/.*)?$') {
-    Write-Error "'$SiteUrl' is not a valid SharePoint URL. Expected the full URL of a site collection, e.g. https://contoso.sharepoint.com/sites/project." -ErrorAction Continue
-    throw "Invalid SiteUrl"
-}
-if ($SiteUrl -match '-admin\.sharepoint\.com') {
-    Write-Error "'$SiteUrl' is the SharePoint admin center. Provide the URL of the site collection that should be listed." -ErrorAction Continue
-    throw "Invalid SiteUrl"
-}
-
-#endregion
+#endregion Function Definitions
 
 ########################################################
 #region     Connect Part
@@ -113,10 +113,10 @@ catch {
     throw "Could not connect to SharePoint Online"
 }
 
-#endregion
+#endregion Connect Part
 
 ########################################################
-#region     Main Part
+#region     Data Collection
 ########################################################
 
 Write-Output ""
@@ -216,7 +216,7 @@ foreach ($categoryName in $categoryOrder) {
 
 Write-Output "Storage values are in MB. Setting names match the parameters of Get-PnPTenantSite and Set-PnPTenantSite."
 
-#endregion
+#endregion Data Collection
 
 ########################################################
 #region     Structured Output (Output Data)
@@ -227,7 +227,7 @@ Write-Output ""
 Write-Output ([PSCustomObject]@{ RjTableTitle = "Site collection settings" })
 Write-Output $rows
 
-#endregion
+#endregion Structured Output (Output Data)
 
 ########################################################
 #region     Cleanup
@@ -241,6 +241,6 @@ catch {
 }
 
 Write-Output ""
-Write-Output "Done."
+Write-Output "Done!"
 
-#endregion
+#endregion Cleanup

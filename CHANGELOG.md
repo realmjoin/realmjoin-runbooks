@@ -1,5 +1,171 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-21
+
+- Update **Monitor Service Health (Scheduled)** Runbook in Org/General (v1.6.0)
+  - Opens the issue with a button that links to the Microsoft 365 admin center at admin.cloud.microsoft.
+  - Shows every update of the issue in full, newest first, instead of only the beginning of the latest update.
+- Update **Add Or Remove Owner** Runbook in Group/General (v1.0.4)
+  - Makes a new owner also a member only in Microsoft 365 groups; in security groups the user becomes an owner without getting the group's access, licenses or policies.
+  - Stops before a change when the user, the group or its owners cannot be read, and reports a failed owner or member change with the Graph error.
+  - Stops with a clear message instead of a failed request when the user is the last owner, which Entra ID does not allow to remove.
+- Update **Delete Application Registration** Runbook in Org/Applications (v1.1.0)
+  - Keeps the groups assigned to the application by default and lists them in the Output Data table "Assigned groups".
+  - New option "Delete assigned groups?" deletes only the groups that are assigned to no other application, assign no licenses and cannot hold Entra ID roles.
+  - Ends as failed when an assigned group cannot be deleted; with the option on it stops before any change when the assignments cannot be read.
+- Update **Offboard User Temporarily** Runbook in User/General (v1.3.0)
+  - Stops before any change when the planned license or group changes would leave the user's mailbox without an Exchange Online license, which would delete the mailbox after 30 days.
+  - Checks the license of "Group to add or keep" with the optional permission Organization.Read.All when the user does not hold that license yet.
+  - Skips role-assignable groups as described and lists them.
+  - Ends as failed and names the steps when removing a group or the licenses fails.
+
+## 2026-12-16
+
+- Update **Add Application Registration** Runbook in Org/Applications (v1.0.3)
+  - Switching the sign-in type clears the redirect URI and SAML fields of the other types, so only the values of the chosen type are applied.
+  - The SAML fields show their labels such as "SAML reply URL"; SAML sign-in follows the "Sign-in type" choice without a separate switch.
+  - Checks for an existing application also when its name contains an apostrophe and stops with the Graph error when the check fails.
+  - Calls Microsoft Graph with `Connect-MgGraph` and `Invoke-MgGraphRequest` and requires Microsoft.Graph.Authentication 2.41.2.
+  - Assigns a newly created access group to the application also when Entra ID needs a moment to know the group.
+- Update **Update Application Registration** Runbook in Org/Applications (v1.1.2)
+  - Writes the entered web redirect URIs for the sign-in type "Web".
+  - Waits 20 seconds after switching the service principal to SAML sign-in, so the following changes find it ready.
+  - Switching the sign-in type clears the redirect URI and SAML fields of the other types, so only the values of the chosen type are applied.
+  - Stops with the Graph error when the application, its service principal or its user assignments cannot be read.
+  - Calls Microsoft Graph with `Connect-MgGraph` and `Invoke-MgGraphRequest` and requires Microsoft.Graph.Authentication 2.41.2.
+- Update **Create Temporary Access Pass** Runbook in User/Security (v2.0.0)
+  - Refuses users with an active or eligible Entra ID role or in a role-assignable group, lists the reasons and names the privileged runbook.
+  - Needs RoleManagement.Read.Directory, GroupMember.Read.All and PrivilegedEligibilitySchedule.Read.AzureADGroup and stops when one is missing.
+  - Shows a failed notification email as a warning in the runbook output.
+  - Calls Microsoft Graph with `Connect-MgGraph` and `Invoke-MgGraphRequest` and requires Microsoft.Graph.Authentication 2.41.2.
+- Add **Create Temporary Access Pass** Runbook in User/Privileged (v1.0.0)
+  - Creates a Temporary Access Pass also for admin accounts, for members of the group in the tenant setting `RJPrivileged.OperatorGroupId` only.
+
+## 2026-12-15
+
+- Update **Export Non Compliant Devices** Runbook in Org/General (v1.1.1)
+  - The full CSV lists every failing setting of a policy in a row of its own, so each row names its own setting and status.
+  - Reads all pages of the per-device compliance reports, so devices with many policies or users and policies with many failing settings are complete.
+- Update **Enrolled Devices Report (Scheduled)** Runbook in Org/General (v1.1.1)
+  - Grouping by an attribute named like the fixed columns Serial, User or Model, such as the device model, works and adds the column `<attribute> (group)`.
+  - The date column and the sort order follow the chosen criterion: `APAssignmentDate` for the Autopilot profile assignment, `IntuneEnrolledDate` for the Intune enrollment.
+  - With the Autopilot criterion and grouping by user the CSV date column is now `APAssignmentDate`; evaluations that read `IntuneEnrolledDate` need an update.
+  - Lists Autopilot devices that never enrolled as not enrolled, so the report completes instead of counting them as failed device lookups.
+  - Needs only Device.Read.All instead of Device.ReadWrite.All to read the Entra ID devices.
+- Update **List Inactive Devices** Runbook in Org/Security (v1.1.1)
+  - Every device has the owner columns, empty for devices without a primary user or owner, so the CSV always contains them.
+  - Shows the first registered owner for devices with several owners and fills the country column when listing by last sign-in.
+- Update **Wipe Device** Runbook in Device/General (v1.2.0)
+  - Checks the Entra ID, Intune and Autopilot records before the first change and stops with the actual error when a lookup fails.
+  - Wipes or deletes the Intune record first, then removes the Autopilot registration and changes the Entra ID device last.
+  - Stops without changes when a requested wipe or Intune deletion finds no Intune record or several; several records are listed with last sync.
+  - Finds the Autopilot registration of hybrid joined devices by serial number and removes it only on a unique exact match.
+  - Finds compliance exclusion groups with an apostrophe in the name and stops when the group or membership check fails.
+  - Notes after sending a wipe that the device runs it at its next contact and that Intune shows whether it worked.
+- Update **Outphase Device** Runbook in Device/General (v1.1.0)
+  - Checks the Entra ID, Intune and Autopilot records before the first change and stops with the actual error when a lookup fails.
+  - Wipes or deletes the Intune record first, then removes the Autopilot registration and changes the Entra ID device last.
+  - Stops without changes when a requested wipe or Intune deletion finds no Intune record or several; several records are listed with last sync.
+  - Finds the Autopilot registration of hybrid joined devices by serial number and removes it only on a unique exact match.
+  - Stops before any change when the Defender for Endpoint lookup for the exclusion tag fails, and tags the machine seen last.
+  - Notes after sending a wipe that the device runs it at its next contact and that Intune shows whether it worked.
+- Update **Outphase Devices** Runbook in Org/Devices (v1.3.0)
+  - Checks each device in Entra ID, Intune, Autopilot and Defender for Endpoint first, then changes Intune, Autopilot and Entra ID last.
+  - Skips the remaining steps of a device when one step or lookup fails, shows the result per device in a summary and ends the run as failed.
+  - Skips and lists devices and serial numbers with several Intune, Autopilot or Entra ID records.
+  - Removes an Autopilot registration by serial number only on an exact match and tags the Defender for Endpoint machine seen last.
+  - Reports serial numbers whose Intune device has no Entra ID device as failed and ignores empty and duplicate entries in the list.
+  - Notes in the summary how many wipes were sent and that Intune shows whether they worked on the devices.
+- Update **Bulk Delete Devices From Autopilot** Runbook in Org/General (v1.0.2)
+  - Deletes a registration only when its serial number matches exactly; empty entries and duplicates in the list are ignored.
+  - Lists serial numbers that match several registrations and skips them; a failed search or deletion ends the run as failed.
+  - Shows the serial number and ID of each deleted registration and a summary of deleted, not found and failed serial numbers.
+- Update **Bulk Retire Devices From Intune** Runbook in Org/General (v1.0.2)
+  - Requires the permission DeviceManagementManagedDevices.PrivilegedOperations.All, which the retire action needs.
+  - Ignores empty entries and duplicates in the list and skips serial numbers that match several Intune devices, listing them.
+  - Shows a summary of retired, not found and failed serial numbers and ends the run as failed when a search or retire fails.
+- Update **Assign Groups By Template** Runbook in User/General (v1.0.2)
+  - Ignores empty entries and blanks in the group list and accepts only group object IDs when display names are switched off.
+  - Checks every group of the template before the user is added to any of them and shows the actual error when a group cannot be read.
+  - Finds groups whose display name contains an apostrophe.
+  - Continues with the remaining groups when adding to one group fails, names the failed groups and ends the run as failed.
+- Update **Assign Groups By Template (Scheduled)** Runbook in Org/General (v1.0.2)
+  - Ignores empty entries and blanks in the group list and accepts only group object IDs when display names are switched off.
+  - Checks every group of the template before the first user is added and shows the actual error when a group cannot be read.
+  - Finds groups whose display name contains an apostrophe.
+  - Continues with the remaining groups when an update fails, lists the users that were not added and ends the run as failed.
+- Update **Add Devices Of Users To Group (Scheduled)** Runbook in Org/General (v1.1.2)
+  - Reports every device that could not be added with its name and the Graph error, shows a summary and ends the run as failed.
+  - Finds user and device groups whose display name contains an apostrophe and adds a device of several users only once.
+  - Declares Device.Read.All, which the platform filter needs to read the operating system and join type of the users' devices.
+  - The Android option includes Android Enterprise and AOSP devices, which Entra ID reports as AndroidEnterprise and AndroidAOSP.
+- Update **Add Primary Users Of Devices To Group (Scheduled)** Runbook in Org/General (v1.3.0)
+  - The iOS option includes iPadOS devices, so primary users of iPads are added to the target group and stay in it.
+  - The summary shows the actual number of added and removed users, lists every failed change with the Graph error and ends the run as failed.
+  - A report-only run shows the planned changes as "Would add" and "Would remove"; its email lists Mail.Send and Organization.Read.All as optional permissions.
+  - Switching "Filter eligible users by group?" to "No" clears the chosen include and exclude groups, so all primary users are considered.
+- Update **Unenroll Updatable Assets (Scheduled)** Runbook in Group/Devices (v1.2.0)
+  - Unenrolls devices by their Entra ID device ID, which Windows Update for Business uses; the managed identity needs the additional permission Device.Read.All.
+  - Shows "Triggered" only for successful calls and the Graph error for failed ones; devices that are not registered are reported as nothing to unenroll.
+  - Ends with a summary and fails the run when a device could not be unenrolled or the devices of a user could not be read.
+  - Explains a refusal (403) of the Windows Update for Business deployment service with the permission and the tenant prerequisites it needs.
+- Update **Add User** Runbook in Org/General (v1.0.2)
+  - Generates a random 16-character start password with upper and lower case letters, digits and symbols when none is given.
+  - Stops with an error when the tenant details or the availability of the sign-in name cannot be read.
+  - Finds groups whose name contains an apostrophe; a group that is ambiguous or cannot be looked up is skipped with an error naming the cause.
+  - Derives the sign-in name also from names with accented letters, which lose their accent; characters a sign-in name cannot hold are left out.
+  - Stops before creating anything when the sign-in name is already taken.
+  - Reports a failed archive mailbox or distribution list step and lists every step that was not completed above the start password.
+  - Waits for the new mailbox only once; without a mailbox the archive and distribution list steps are listed as open.
+- Update **Reset Password** Runbook in User/Security (v1.1.1)
+  - Generates a random 16-character password with upper and lower case letters, digits and symbols for every reset.
+- Update **Reset MFA** Runbook in User/Security (v1.4.0)
+  - Retries every remaining phone, Authenticator, software OATH and FIDO2 method in each of the up to four passes.
+  - Reports success and emails the user only when none of these methods is left; otherwise the run fails without notifying the user.
+  - Sends the notification email in German to users with usage location DE when no language is preset.
+  - The notification email names the removed method types, and the output lists other sign-in methods that stay registered.
+- Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.0)
+  - Turns a mailbox back into a regular mailbox only when it is a shared mailbox; for a user, room or equipment mailbox the run stops before anything changes.
+  - Keeps the groups that assign the mailbox's licenses when it needs a license and no license group for Exchange Online Plan 2 is assigned.
+- Update **Add Or Remove Teams Mailcontact** Runbook in Org/Mail (v1.0.3)
+  - Updates the email addresses of the mail contact also when its name matches the alias or display name of another recipient.
+  - Names a new mail contact after its friendly address, such as "info@contoso.com" with the alias "info.contoso.com", which no other recipient uses; the address book name stays the part before the @. Addresses longer than 64 characters use that part, numbered when taken.
+  - Stops with the Exchange Online error when looking up, creating or updating the mail contact fails.
+- Update **Hide Mailboxes (Scheduled)** Runbook in Org/Mail (v1.0.4)
+  - Hides or shows all Bookings calendars, also in organizations with more than 1000 of them.
+  - Continues with the next calendar when one cannot be updated, shows how many were updated and failed, and ends the run as failed when one failed.
+- Update **Sync Device Serialnumbers To Entraid (Scheduled)** Runbook in Org/Devices (v1.1.0)
+  - Matches each Intune device to its Entra ID device by device ID, so devices with the same display name each get their own serial number.
+  - Skips and counts Intune devices without an Entra ID device ID, without a matching Entra ID device or with an ambiguous device ID.
+  - Handles large tenants faster by looking up the Entra ID devices by device ID instead of searching the full list for every device.
+  - Ends as failed after the summary and the report when the serial number could not be written for a device, and names the devices.
+- Update **Sync MFA Secure Users To Group (Scheduled)** Runbook in Org/Security (v1.7.0)
+  - Stops before any change when no user qualifies but the group has user members, for example after a typo in the secure methods override; a dry run still shows the removals.
+  - Stops before any change when an admin role holder, a role-assignable group or an excluded user cannot be looked up.
+- Update **Notify Users About Stale Devices (Scheduled)** Runbook in Org/Devices (v1.8.0)
+  - The user filter includes members of nested groups in the include and exclude groups.
+  - An include group without users means that no user is notified, and a group that cannot be read stops the run before any email is sent.
+  - With the user filter on, a user who cannot be looked up is not notified.
+  - The iOS option also covers devices that report iPadOS.
+- Update **Cleanup Autopilot Devices (Scheduled)** Runbook in Org/Devices (v1.4.1)
+  - A device whose Intune contact history cannot be read is never deleted; it is listed as "Not evaluated" and the run ends as failed after the report.
+  - The run also ends as failed after the report when Autopilot or Entra ID deletions fail, and names their serial numbers.
+- Update **Delete Stale Devices (Scheduled)** Runbook in Org/Devices (v2.4.0)
+  - The iOS option also covers devices that report iPadOS: stale iPads are now listed and, with deletion switched on, deleted.
+  - Summary, email and Output Data count iOS and iPadOS devices together as "iOS/iPadOS devices".
+  - A device that never checked in counts from its enrollment date, so one enrolled less than the set number of days ago is kept and counted as skipped.
+- Update **Dedup Device Names (Scheduled)** Runbook in Org/Devices (v1.1.0)
+  - Leaves a duplicate name unchanged when all its records have the same serial number (stale records of one re-enrolled device) and lists it.
+  - Empty and placeholder serial numbers such as "Default string" do not count as the same serial number; such duplicates are renamed as usual.
+  - Writes the new name to Intune and Windows Autopilot only when Intune can rename the device, so both keep the same name for skipped devices.
+  - The summary counts duplicates that are personally owned or on another platform and duplicates with a pending rename on their own lines.
+  - New "Action" choice "Only list duplicate devices" shows which devices would be renamed and changes nothing; existing schedules keep renaming.
+  - "Device name prefix" and "Total name length" are needed only for renaming.
+  - Lists every record of a duplicate name with its result in the Output Data table "Duplicate device names".
+  - Does not rename a device again while its last rename waits for a restart (done within the last 14 days), so later runs keep the new name.
+  - Stops before any change when a Windows device would get a name longer than 15 characters, with other characters than letters, digits and hyphens, or with digits only.
+  - Picks one of the free names when the prefix leaves three or fewer random digits, instead of giving up after 100 random attempts.
+
 ## 2026-12-11
 
 - Show runbook categories and names in the generated runbook documentation as in the RealmJoin Portal
@@ -40,10 +206,11 @@
   - The name template and the keep patterns accept `%GROUPTAG:x%` for the first x characters of the group tag, for example `%GROUPTAG:3%-%SERIAL%`.
   - New optional parameter "Keep names matching" (`KeepNamePattern`): devices whose current name matches one of the patterns, for example `%GROUPTAG%LTP*`, keep their name and are not renamed after a template change.
   - Defaults are unchanged; existing schedules behave as before.
-- Update **Auto Approve Driver Updates (scheduled)** Runbook in Org/Devices (v1.6.0)
+- Update **Auto Approve Driver Updates (Scheduled)** Runbook in Org/Devices (v1.6.0)
   - Add optional parameter `MinimumDriverAge` to approve only drivers released at least that many days ago, holding back new drivers for a while.
   - Combine with `MaximumDriverAge` to limit approval to a release-date window; a minimum larger than the maximum stops the run before anything is approved.
   - List the minimum age under "Filters Applied" in the report email.
+  - The "Dry run?" option is a Yes/No toggle like in the other runbooks; existing schedules keep their setting.
 
 
 ## 2026-12-01

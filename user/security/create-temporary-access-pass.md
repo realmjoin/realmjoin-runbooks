@@ -1,3 +1,16 @@
+## Admin accounts
+
+The runbook refuses users who count as admin accounts and lists the reasons in the output. A user counts as an admin account when one of these applies:
+
+- An Entra ID role is assigned to the user, active or eligible through Privileged Identity Management, at any scope.
+- The user is a member or owner of a role-assignable group, directly, through a nested group or as eligible through PIM for Groups.
+
+Every role-assignable group counts, whether or not a role is assigned to it, because only a Privileged Role Administrator or Global Administrator can change its members. To protect users without an admin role as well, for example executives, add them to a role-assignable group created for this purpose.
+
+When the roles or group memberships cannot be read, the runbook stops without creating a pass.
+
+Temporary Access Passes for admin accounts are created with the runbook of the same name in the category Privileged (`rjgit-user_privileged_create-temporary-access-pass`). Only members of a group set in the tenant settings can run it; see its [documentation](https://docs.realmjoin.com/automation/runbooks/runbook-references/user/privileged/create-temporary-access-pass).
+
 ## Activate user notification
 
 This runbook sends an email to the user with the temporary access pass. To enable this, you need to activate user notification in the runbook customization.
@@ -43,7 +56,7 @@ For more information on how to customize runbooks, please refer to the [Runbook 
 
 ## Setup regarding email sending
 
-Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+The notification email is optional and only sent when `NotifyUser` is enabled. The sender address is taken from the `RJReport.EmailSender` tenant setting.
 
 This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
 

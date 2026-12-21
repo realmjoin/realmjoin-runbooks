@@ -1,125 +1,125 @@
 <#
-    .SYNOPSIS
-    Disable and delete guest accounts without recent sign-in
+	.SYNOPSIS
+	Disable and delete guest accounts without recent sign-in
 
-    .DESCRIPTION
-    Evaluates every guest account in Entra ID by its last sign-in. Guests without a sign-in for the configured number of days are disabled; guests that are already disabled and have no sign-in for a longer period are deleted. Guests that never signed in are measured from their creation date. Members of the ignore groups are never touched. A dry run lists all actions without changing anything. All actions are written to a CSV report that can be sent by email or provided as a download link.
+	.DESCRIPTION
+	Evaluates every guest account in Entra ID by its last sign-in. Guests without a sign-in for the configured number of days are disabled; guests that are already disabled and have no sign-in for a longer period are deleted. Guests that never signed in are measured from their creation date. Members of the ignore groups are never touched. A dry run lists all actions without changing anything. All actions are written to a CSV report that can be sent by email or provided as a download link.
 
-    .PARAMETER DisableAfterDays
-    Guests with no sign-in for at least this many days are disabled.
+	.PARAMETER DisableAfterDays
+	Guests with no sign-in for at least this many days are disabled.
 
-    .PARAMETER DeleteAfterDays
-    Disabled guests with no sign-in for at least this many days are deleted. Must be greater than "Disable after (days)".
+	.PARAMETER DeleteAfterDays
+	Disabled guests with no sign-in for at least this many days are deleted. Must be greater than "Disable after (days)".
 
-    .PARAMETER IgnoreGroupIds
-    Guests that are members of one of these groups, directly or through nested groups, are never disabled or deleted.
+	.PARAMETER IgnoreGroupIds
+	Guests that are members of one of these groups, directly or through nested groups, are never disabled or deleted.
 
-    .PARAMETER WhatIfMode
-    Only reports what would be disabled or deleted without changing anything.
+	.PARAMETER WhatIfMode
+	Only reports what would be disabled or deleted without changing anything.
 
-    .PARAMETER EmailTo
-    Send the report to these addresses, separated by commas. Leave empty to send no email.
+	.PARAMETER EmailTo
+	Send the report to these addresses, separated by commas. Leave empty to send no email.
 
-    .PARAMETER EmailFrom
-    Sender address of the report email. Taken from the tenant setting RJReport.EmailSender.
+	.PARAMETER EmailFrom
+	Sender address of the report email. Taken from the tenant setting RJReport.EmailSender.
 
-    .PARAMETER BrandingHeaderImageUrl
-    Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty.
+	.PARAMETER BrandingHeaderImageUrl
+	Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty.
 
-    .PARAMETER BrandingFooterImageUrl
-    Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty.
+	.PARAMETER BrandingFooterImageUrl
+	Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty.
 
-    .PARAMETER BrandingFooterLink
-    Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty.
+	.PARAMETER BrandingFooterLink
+	Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty.
 
-    .PARAMETER BrandingAccentColor
-    Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid.
+	.PARAMETER BrandingAccentColor
+	Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid.
 
-    .PARAMETER BrandingTextColor
-    Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid.
+	.PARAMETER BrandingTextColor
+	Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid.
 
-    .PARAMETER CreateDownloadLink
-    Also upload the CSV report and return a download link that expires after a few days.
+	.PARAMETER CreateDownloadLink
+	Also upload the CSV report and return a download link that expires after a few days.
 
-    .PARAMETER ContainerName
-    Storage container the report files are uploaded to. Set per runbook.
+	.PARAMETER ContainerName
+	Storage container the report files are uploaded to. Set per runbook.
 
-    .PARAMETER ResourceGroupName
-    Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup.
+	.PARAMETER ResourceGroupName
+	Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup.
 
-    .PARAMETER StorageAccountName
-    Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName.
+	.PARAMETER StorageAccountName
+	Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName.
 
-    .PARAMETER LinkExpiryDays
-    Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays.
+	.PARAMETER LinkExpiryDays
+	Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays.
 
-    .PARAMETER CallerName
-    Name of the user who started the runbook. Set by the portal and recorded for auditing.
+	.PARAMETER CallerName
+	Name of the user who started the runbook. Set by the portal and recorded for auditing.
 
-    .INPUTS
-    RunbookCustomization: {
-        "Parameters": {
-            "DisableAfterDays": {
-                "DisplayName": "Disable after (days without sign-in)"
-            },
-            "DeleteAfterDays": {
-                "DisplayName": "Delete after (days without sign-in)"
-            },
-            "IgnoreGroupIds": {
-                "DisplayName": "Ignore groups"
-            },
-            "WhatIfMode": {
-                "DisplayName": "Dry run?"
-            },
-            "EmailTo": {
-                "DisplayName": "Recipient email address(es)"
-            },
-            "EmailFrom": {
-                "Hide": true
-            },
-            "BrandingHeaderImageUrl": {
-                "Hide": true
-            },
-            "BrandingFooterImageUrl": {
-                "Hide": true
-            },
-            "BrandingFooterLink": {
-                "Hide": true
-            },
-            "BrandingAccentColor": {
-                "Hide": true
-            },
-            "BrandingTextColor": {
-                "Hide": true
-            },
-            "CreateDownloadLink": {
-                "DisplayName": "Create a download link?",
-                "SelectSimple": {
-                    "Yes - upload report and return a download link": true,
-                    "No - do not create a download link": false
-                }
-            },
-            "ContainerName": {
-                "Hide": true
-            },
-            "ResourceGroupName": {
-                "Hide": true
-            },
-            "StorageAccountName": {
-                "Hide": true
-            },
-            "LinkExpiryDays": {
-                "Hide": true
-            },
-            "CallerName": {
-                "Hide": true
-            }
-        }
-    }
+	.INPUTS
+	RunbookCustomization: {
+		"Parameters": {
+			"DisableAfterDays": {
+				"DisplayName": "Disable after (days without sign-in)"
+			},
+			"DeleteAfterDays": {
+				"DisplayName": "Delete after (days without sign-in)"
+			},
+			"IgnoreGroupIds": {
+				"DisplayName": "Ignore groups"
+			},
+			"WhatIfMode": {
+				"DisplayName": "Dry run?"
+			},
+			"EmailTo": {
+				"DisplayName": "Recipient email address(es)"
+			},
+			"EmailFrom": {
+				"Hide": true
+			},
+			"BrandingHeaderImageUrl": {
+				"Hide": true
+			},
+			"BrandingFooterImageUrl": {
+				"Hide": true
+			},
+			"BrandingFooterLink": {
+				"Hide": true
+			},
+			"BrandingAccentColor": {
+				"Hide": true
+			},
+			"BrandingTextColor": {
+				"Hide": true
+			},
+			"CreateDownloadLink": {
+				"DisplayName": "Create a download link?",
+				"SelectSimple": {
+					"Yes - upload report and return a download link": true,
+					"No - do not create a download link": false
+				}
+			},
+			"ContainerName": {
+				"Hide": true
+			},
+			"ResourceGroupName": {
+				"Hide": true
+			},
+			"StorageAccountName": {
+				"Hide": true
+			},
+			"LinkExpiryDays": {
+				"Hide": true
+			},
+			"CallerName": {
+				"Hide": true
+			}
+		}
+	}
 #>
 
-#Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.9" }
-#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.39.0" }
+#Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 #Requires -Modules @{ModuleName = "Az.Accounts"; ModuleVersion = "5.5.2" }
 
 param(
@@ -129,7 +129,7 @@ param(
     [ValidateRange(1, 3650)]
     [int]$DeleteAfterDays = 180,
 
-    [ValidateScript({ Use-RjRbInterface -Type Graph -Entity Group -DisplayName "Ignore groups" })]
+    [ValidateScript({ Use-RJInterface -Type Graph -Entity Group -DisplayName "Ignore groups" })]
     [string[]]$IgnoreGroupIds = @(),
 
     [bool]$WhatIfMode = $true,
@@ -238,7 +238,7 @@ function Get-GuestLastActivity {
     }
 }
 
-#endregion
+#endregion Function Definitions
 
 ########################################################
 #region     RJ Log Part
@@ -268,7 +268,7 @@ if ($CreateDownloadLink) {
     Write-RjRbLog -Message "LinkExpiryDays: $LinkExpiryDays" -Verbose
 }
 
-#endregion
+#endregion RJ Log Part
 
 ########################################################
 #region     Parameter Validation
@@ -310,7 +310,7 @@ Write-Output "Disable after: $DisableAfterDays day(s) without sign-in"
 Write-Output "Delete after: $DeleteAfterDays day(s) without sign-in (only already disabled guests)"
 Write-Output "Ignore groups: $(if ($IgnoreGroupIds.Count -gt 0) { $IgnoreGroupIds.Count } else { 'none' })"
 
-#endregion
+#endregion Parameter Validation
 
 ########################################################
 #region     Connect Part
@@ -329,18 +329,21 @@ catch {
     throw
 }
 
+# The report email names the tenant and goes out through this Graph session (Send-RjRbReportEmail -UseNativeGraphRequest)
+$tenantDisplayName = "Unknown Tenant"
 if ($sendEmail) {
-    # Send-RjReportEmail authenticates through the RJ RunbookHelper Graph session.
     try {
-        Connect-RjRbGraph
+        $orgInfo = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
+        if ($orgInfo.value -and $orgInfo.value[0].displayName) {
+            $tenantDisplayName = $orgInfo.value[0].displayName
+        }
     }
     catch {
-        Write-Error "Failed to connect via Connect-RjRbGraph (required for the report email): $($_.Exception.Message)" -ErrorAction Continue
-        throw
+        Write-RjRbLog -Message "Failed to retrieve tenant display name: $($_.Exception.Message)" -Verbose
     }
 }
 
-#endregion
+#endregion Connect Part
 
 ########################################################
 #region     StatusQuo & Preflight-Check Part
@@ -393,7 +396,7 @@ catch {
 Write-Output "Found $($guests.Count) guest account(s)."
 Write-RjRbLog -Message "Retrieved $($guests.Count) guest accounts." -Verbose
 
-#endregion
+#endregion StatusQuo & Preflight-Check Part
 
 ########################################################
 #region     Main Part
@@ -518,22 +521,11 @@ if (($disableFailed + $deleteFailed) -gt 0) {
     Write-Error "$($disableFailed + $deleteFailed) action(s) failed. See the report and the job log for details." -ErrorAction Continue
 }
 
-#endregion
+#endregion Main Part
 
 ########################################################
 #region     Report Part
 ########################################################
-
-$tenantDisplayName = "Unknown Tenant"
-try {
-    $orgInfo = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
-    if ($orgInfo.value -and $orgInfo.value[0].displayName) {
-        $tenantDisplayName = $orgInfo.value[0].displayName
-    }
-}
-catch {
-    Write-RjRbLog -Message "Failed to retrieve tenant display name: $($_.Exception.Message)" -Verbose
-}
 
 $reportRows = @($results | Sort-Object -Property Action, Status, InactiveDays -Descending | Select-Object DisplayName, UserPrincipalName, Mail, ExternalUserState, AccountEnabled, CreatedDateTime, LastActivity, ActivityBasis, InactiveDays, Action, Status, Details, UserId)
 
@@ -603,7 +595,7 @@ The attached CSV file lists every guest with the action and its result.
 "@
     $brandingMailParams = Get-RjRbBrandingMailParams -HeaderImageUrl $BrandingHeaderImageUrl -FooterImageUrl $BrandingFooterImageUrl -FooterLink $BrandingFooterLink -AccentColor $BrandingAccentColor -TextColor $BrandingTextColor
     try {
-        Send-RjReportEmail -EmailFrom $EmailFrom -EmailTo $EmailTo -Subject "Inactive Guest Cleanup - $tenantDisplayName - $(Get-Date -Format 'yyyy-MM-dd')" -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -Attachments $reportFiles @brandingMailParams
+        Send-RjRbReportEmail -UseNativeGraphRequest -EmailFrom $EmailFrom -EmailTo $EmailTo -Subject "Inactive Guest Cleanup - $tenantDisplayName - $(Get-Date -Format 'yyyy-MM-dd')" -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -Attachments $reportFiles @brandingMailParams
         Write-RjRbLog -Message "Report email sent to '$EmailTo'." -Verbose
     }
     catch {
@@ -639,7 +631,7 @@ if ($reportRows.Count -gt 0) {
     Write-Output $reportRows
 }
 
-#endregion
+#endregion Report Part
 
 ########################################################
 #region     Cleanup
@@ -666,4 +658,4 @@ catch {
 Write-Output ""
 Write-Output "Done!"
 
-#endregion
+#endregion Cleanup
