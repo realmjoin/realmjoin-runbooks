@@ -1,0 +1,21 @@
+{
+    "SchemaVersion": 2,
+    "Permissions": [
+        {
+            "Name": "Microsoft Graph",
+            "Id": "00000003-0000-0000-c000-000000000000",
+            "AppRoleAssignments": [
+                {
+                    "Value": "Sites.FullControl.All",
+                    "Reason": "Get-PnPEntraIDAppSitePermission, Grant-PnPEntraIDAppSitePermission, Set-PnPEntraIDAppSitePermission and Revoke-PnPEntraIDAppSitePermission read and change the app permissions of the site collection through the Microsoft Graph site permissions API, which requires Sites.FullControl.All."
+                },
+                {
+                    "Value": "Application.Read.All",
+                    "Reason": "Reads the app's name from Entra ID to use as display name of a new permission when no display name is given. Optional: without it the App ID is used as display name."
+                }
+            ]
+        }
+    ],
+    "Roles": [],
+    "ManualPermissions": []
+}
