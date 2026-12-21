@@ -1,5 +1,13 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-21
+
+- Update **Offboard User Permanently** Runbook in User/General (v1.5.0)
+  - Removes the user only from groups they are a direct member of; groups inherited through a nested group are no longer touched.
+  - The group membership export lists all groups including inherited ones, each marked as `Direct` or `Inherited` in the new field `membershipType`.
+  - Group ownerships: a Microsoft 365 group always keeps a user as owner. The replacement is added before the user is removed, and the removal is retried while Microsoft Graph still reports that the group needs an owner.
+  - A group whose ownership can not be changed no longer stops the run; it is listed for manual follow-up and the runbook continues.
+
 ## 2026-12-11
 
 - Add **Add Or Remove SharePoint SiteCollection App Permission** Runbook in Org/Collab (v1.0.0)

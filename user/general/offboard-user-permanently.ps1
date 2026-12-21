@@ -21,7 +21,7 @@
 	Ends the user's active sessions and invalidates their refresh tokens.
 
 	.PARAMETER exportGroupMemberships
-	Exports the user's group memberships to a file and returns a download link before groups and licenses are changed. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships.
+	Exports the user's group memberships to a file and returns a download link before groups and licenses are changed. Memberships inherited through nested groups are included and marked as such. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships.
 
 	.PARAMETER ContainerName
 	Storage container the export is uploaded to. Set per runbook.
@@ -42,7 +42,7 @@
 	Remove all takes away every directly assigned license; licenses inherited from groups stay.
 
 	.PARAMETER ChangeGroupsSelector
-	Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under "Group to add or keep". Dynamic, role-assignable and on-premises groups are skipped and listed.
+	Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under "Group to add or keep". Only direct memberships are removed; memberships inherited through a nested group stay. Dynamic, role-assignable and on-premises groups are skipped and listed.
 
 	.PARAMETER GroupToAdd
 	Group the user still needs after offboarding, for example a leaver license group. It is added if missing and never removed.
@@ -278,7 +278,7 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.3.0"
+$Version = "1.5.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 # Sanity checks
@@ -380,23 +380,35 @@ if ($RevokeAccess) {
 }
 
 Write-RjRbLog "Getting list of group memberships for user '$UserName'."
-$membershipIds = @()
-$memberGroupsBody = @{ securityEnabledOnly = $false } | ConvertTo-Json
-$memberGroupsUri = "https://graph.microsoft.com/v1.0/users/$($targetUser.id)/getMemberGroups"
-do {
-    $response = Invoke-MgGraphRequest -Method POST -Uri $memberGroupsUri -Body $memberGroupsBody -ContentType "application/json"
-    $membershipIds += $response.value
-    $memberGroupsUri = $response.'@odata.nextLink'
-} while ($memberGroupsUri)
-$memberships = $membershipIds | ForEach-Object {
-    Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/v1.0/groups/$_"
-}
+# Only direct memberships: memberOf (unlike getMemberGroups or transitiveMemberOf) does not list groups the user
+# is in through a nested group. Those can not be removed from the user and must stay untouched.
+$membershipSelect = "id,displayName,groupTypes,mail,mailEnabled,securityEnabled,isAssignableToRoles,onPremisesSyncEnabled"
+$memberships = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/users/$($targetUser.id)/memberOf/microsoft.graph.group?`$select=$membershipSelect&`$top=999")
 if ($exportGroupMemberships) {
     "## Exporting the list of group memberships to the storage account."
     # "#" and "%" are valid in UPNs (e.g. "#EXT#" in guest accounts) but break the blob download URL - replace them in the file name.
     $exportFileName = "$($targetUser.userPrincipalName -replace '[#%]', '_')-groupmemberships.json"
     $exportFilePath = Join-Path -Path $((Get-Location).Path) -ChildPath $exportFileName
-    $memberships | Select-Object -Property "displayName", "id" | ConvertTo-Json | Out-File -FilePath $exportFilePath -Encoding UTF8
+
+    # The export documents all memberships at this point in time, including those inherited through nested groups.
+    # Groups not in the direct memberships read above are marked as inherited.
+    $directIds = @($memberships.id)
+    $allMemberships = $memberships
+    try {
+        $allMemberships = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/users/$($targetUser.id)/transitiveMemberOf/microsoft.graph.group?`$select=id,displayName&`$top=999")
+    }
+    catch {
+        "## Could not read inherited group memberships - the export contains direct memberships only."
+    }
+    $exportEntries = foreach ($group in $allMemberships) {
+        [pscustomobject]@{
+            displayName    = $group.displayName
+            id             = $group.id
+            membershipType = $(if ($directIds -contains $group.id) { "Direct" } else { "Inherited" })
+        }
+    }
+    ConvertTo-Json -InputObject @($exportEntries | Sort-Object -Property membershipType, displayName) -Depth 5 | Out-File -FilePath $exportFilePath -Encoding UTF8
+    "## Exported $(@($exportEntries | Where-Object membershipType -eq 'Direct').Count) direct and $(@($exportEntries | Where-Object membershipType -eq 'Inherited').Count) inherited group memberships."
 
     Write-RjRbLog "Connecting to Azure"
     Connect-RjRbAzAccount
@@ -437,33 +449,103 @@ if ((-not $ReplacementOwner) -and $ReplacementOwnerName) {
 if ($RevokeGroupOwnership) {
     $OwnedGroups = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/users/$($targetUser.id)/ownedObjects/microsoft.graph.group"
     if ($OwnedGroups) {
+        # The replacement can only take over if it is a different account than the one being offboarded.
+        $replacementUsable = $ReplacementOwner -and ($ReplacementOwner.id -ne $targetUser.id)
+
         foreach ($OwnedGroup in $OwnedGroups) {
-            $owners = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups/$($OwnedGroup.id)/owners"
-            if (([array]$owners).Count -eq 1) {
-                "## '$UserName' is the last remaining owner of group '$($OwnedGroup.displayName)'"
-                if ($ReplacementOwner) {
-                    $ReplacementBodyString = "https://graph.microsoft.com/v1.0/users/$($ReplacementOwner.id)"
-                    $ReplacementBody = @{"@odata.id" = $ReplacementBodyString }
-                    Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/groups/$($OwnedGroup.id)/owners/`$ref" -Body ($ReplacementBody | ConvertTo-Json -Depth 5) -ContentType "application/json" | Out-Null
-                    Invoke-MgGraphRequest -Method DELETE -Uri "https://graph.microsoft.com/v1.0/groups/$($OwnedGroup.id)/owners/$($targetUser.id)/`$ref" | Out-Null
-                    "## Changed ownership of group '$($OwnedGroup.displayName)' to '$($ReplacementOwner.userPrincipalName)'"
+            # Never abort the runbook because of a single group - report and continue with the next one.
+            try {
+                $ownersUri = "https://graph.microsoft.com/v1.0/groups/$($OwnedGroup.id)/owners"
+                $removeUri = "https://graph.microsoft.com/v1.0/groups/$($OwnedGroup.id)/owners/$($targetUser.id)/`$ref"
+                $isUnified = @($OwnedGroup.groupTypes) -contains "Unified"
+
+                $owners = @(Get-GraphPagedResult -Uri $ownersUri)
+                $remainingOwners = @($owners | Where-Object { $_.id -ne $targetUser.id })
+                # Microsoft 365 groups need at least one user as owner - service principals do not count.
+                if ($isUnified) {
+                    $remainingOwners = @($remainingOwners | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.user' })
                 }
-                else {
-                    if ($ReplacementOwnerName) {
-                        "## Replacement Owner '$ReplacementOwnerName' not found."
+                $replacementIsOwner = $replacementUsable -and (@($owners.id) -contains $ReplacementOwner.id)
+
+                if ($remainingOwners.Count -eq 0) {
+                    "## '$UserName' is the last remaining owner of group '$($OwnedGroup.displayName)'"
+                    if (-not $replacementUsable) {
+                        if ($ReplacementOwner) {
+                            "## The replacement owner is the offboarded user itself."
+                        }
+                        elseif ($ReplacementOwnerName) {
+                            "## Replacement Owner '$ReplacementOwnerName' not found."
+                        }
+                        else {
+                            "## No Replacement Owner given."
+                        }
+                        "## Skipping ownership change for group '$($OwnedGroup.displayName)'."
+                        "## Please verify owners of group '$($OwnedGroup.displayName)' manually!"
+                        continue
+                    }
+                }
+
+                # Add the replacement first, so the group is never left without an owner.
+                $replacementAdded = $false
+                if (($remainingOwners.Count -eq 0) -and -not $replacementIsOwner) {
+                    $ReplacementBody = @{"@odata.id" = "https://graph.microsoft.com/v1.0/users/$($ReplacementOwner.id)" }
+                    Invoke-MgGraphRequest -Method POST -Uri "$ownersUri/`$ref" -Body ($ReplacementBody | ConvertTo-Json -Depth 5) -ContentType "application/json" -ErrorAction Stop | Out-Null
+                    $replacementAdded = $true
+                }
+
+                # Remove the user. Graph refuses this while the group would have no owner left - which also
+                # happens shortly after adding the replacement, until the change has replicated. Then add the
+                # replacement if not yet done and retry a few times before giving up on this group.
+                $removed = $false
+                $lastError = $null
+                for ($attempt = 1; $attempt -le 5 -and -not $removed; $attempt++) {
+                    try {
+                        Invoke-MgGraphRequest -Method DELETE -Uri $removeUri -ErrorAction Stop | Out-Null
+                        $removed = $true
+                    }
+                    catch {
+                        $lastError = $_
+                        if ("$($_.Exception.Message) $($_.ErrorDetails.Message)" -notmatch "at least one owner") { break }
+                        if (-not $replacementUsable) { break }
+                        if (-not $replacementAdded -and -not $replacementIsOwner) {
+                            "## Group '$($OwnedGroup.displayName)' needs at least one owner - adding '$($ReplacementOwner.userPrincipalName)' as owner."
+                            $ReplacementBody = @{"@odata.id" = "https://graph.microsoft.com/v1.0/users/$($ReplacementOwner.id)" }
+                            try {
+                                Invoke-MgGraphRequest -Method POST -Uri "$ownersUri/`$ref" -Body ($ReplacementBody | ConvertTo-Json -Depth 5) -ContentType "application/json" -ErrorAction Stop | Out-Null
+                            }
+                            catch {
+                                # Already an owner is fine - anything else is logged and the retry decides.
+                                Write-RjRbLog "Adding replacement owner to group '$($OwnedGroup.displayName)' failed: $($_.Exception.Message)"
+                            }
+                            $replacementAdded = $true
+                        }
+                        Start-Sleep -Seconds (5 * $attempt)
+                    }
+                }
+
+                if ($removed) {
+                    if ($replacementAdded) {
+                        "## Changed ownership of group '$($OwnedGroup.displayName)' to '$($ReplacementOwner.userPrincipalName)'"
                     }
                     else {
-                        "## No Replacement Owner given."
+                        "## Revoked Ownership of group '$($OwnedGroup.displayName)'"
                     }
-                    "## Skipping ownership change for group '$($OwnedGroup.displayName)'."
+                }
+                else {
+                    if ($replacementAdded) {
+                        "## Added '$($ReplacementOwner.userPrincipalName)' as owner of group '$($OwnedGroup.displayName)', but could not remove '$UserName' as owner."
+                    }
+                    else {
+                        "## Could not remove '$UserName' as owner of group '$($OwnedGroup.displayName)'."
+                    }
+                    "## Reason: $($lastError.Exception.Message)"
                     "## Please verify owners of group '$($OwnedGroup.displayName)' manually!"
                 }
             }
-            else {
-                Invoke-MgGraphRequest -Method DELETE -Uri "https://graph.microsoft.com/v1.0/groups/$($OwnedGroup.id)/owners/$($targetUser.id)/`$ref" | Out-Null
-                "## Revoked Ownership of group '$($OwnedGroup.displayName)'"
+            catch {
+                "## Could not update the ownership of group '$($OwnedGroup.displayName)': $($_.Exception.Message)"
+                "## Please verify owners of group '$($OwnedGroup.displayName)' manually!"
             }
-
         }
     }
 }
