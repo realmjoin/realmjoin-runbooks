@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+- Update **Monitor Service Health (Scheduled)** Runbook in Org/General (v1.6.0)
+  - Opens the issue with a button that links to the Microsoft 365 admin center at admin.cloud.microsoft.
+  - Shows every update of the issue in full, newest first, instead of only the beginning of the latest update.
 - Update **Add Or Remove Owner** Runbook in Group/General (v1.0.4)
   - Makes a new owner also a member only in Microsoft 365 groups; in security groups the user becomes an owner without getting the group's access, licenses or policies.
   - Stops before a change when the user, the group or its owners cannot be read, and reports a failed owner or member change with the Graph error.
