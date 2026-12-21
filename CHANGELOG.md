@@ -1,5 +1,12 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-22
+
+- Update **Offboard User Permanently** Runbook in User/General (v1.4.1)
+  - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
+- Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.1)
+  - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
+
 ## 2026-12-21
 
 - Add **Add Or Remove SharePoint SiteCollection App Permission** Runbook in Org/Collab (v1.0.0)
