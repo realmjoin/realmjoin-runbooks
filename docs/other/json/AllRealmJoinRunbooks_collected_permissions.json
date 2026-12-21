@@ -46,6 +46,7 @@
       "RoleManagement.Read.All",
       "RoleManagement.Read.Directory",
       "ServiceHealth.Read.All",
+      "Sites.FullControl.All",
       "Sites.Read.All",
       "Team.Create",
       "Team.ReadBasic.All",

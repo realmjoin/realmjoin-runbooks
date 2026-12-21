@@ -80,10 +80,12 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Report Expiring Application Credentials (Scheduled)](#organization-applications-report-expiring-application-credentials-scheduled)
     - [Update Application Registration](#organization-applications-update-application-registration)
   - [Collab](#organization-collab)
+    - [Add Or Remove SharePoint SiteCollection App Permission](#organization-collab-add-or-remove-sharepoint-sitecollection-app-permission)
     - [Check OneDrive Status](#organization-collab-check-onedrive-status)
     - [Fix SharePoint User Id Mismatch](#organization-collab-fix-sharepoint-user-id-mismatch)
     - [Get SharePoint SiteCollection Settings](#organization-collab-get-sharepoint-sitecollection-settings)
     - [Get SharePoint Tenant Settings](#organization-collab-get-sharepoint-tenant-settings)
+    - [List SharePoint SiteCollection App Permission](#organization-collab-list-sharepoint-sitecollection-app-permission)
     - [List SharePoint SiteCollection Permission](#organization-collab-list-sharepoint-sitecollection-permission)
     - [List SharePoint SiteCollections](#organization-collab-list-sharepoint-sitecollections)
     - [Remove Inactive Guests From SharePoint (Scheduled)](#organization-collab-remove-inactive-guests-from-sharepoint-scheduled)
@@ -1113,6 +1115,20 @@ Update redirect URIs, SAML and sign-in settings of an app registration
 <a name='organization-collab'></a>
 ## Collab
 
+<a name='organization-collab-add-or-remove-sharepoint-sitecollection-app-permission'></a>
+
+### Add Or Remove SharePoint SiteCollection App Permission
+Grant or remove a Sites.Selected app permission on a site collection
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| SiteUrl | ✓ | String | Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project. |
+| AppId | ✓ | String | Application (client) ID of the Entra ID app registration that has the Sites.Selected permission. |
+| Action |  | String | "Add" grants the permission or changes an existing one to the selected level. "Remove" deletes all permissions of the app on the site. |
+| Permission |  | String | Permission level to grant: Read, Write, Manage or FullControl. Only used with Add. |
+| DisplayName |  | String | Name stored with the permission so it can be recognized later, e.g. "Move-IT Automation - Write". It does not have to match the app name. Leave empty to use the app's name from Entra ID. Only used when a new permission is created. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='organization-collab-check-onedrive-status'></a>
 
 ### Check OneDrive Status
@@ -1165,6 +1181,16 @@ List the SharePoint and OneDrive tenant settings
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-collab-list-sharepoint-sitecollection-app-permission'></a>
+
+### List SharePoint SiteCollection App Permission
+List the apps with Sites.Selected access to a site collection
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| SiteUrl | ✓ | String | Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
 <a name='organization-collab-list-sharepoint-sitecollection-permission'></a>
@@ -3309,14 +3335,14 @@ Permanently offboard this user
 | DeleteUser |  | Boolean | Delete removes the user object. Keep leaves the account in place; what happens to it follows the other switches. |
 | DisableUser |  | Boolean | Blocks the account from signing in. |
 | RevokeAccess |  | Boolean | Ends the user's active sessions and invalidates their refresh tokens. |
-| exportGroupMemberships |  | Boolean | Exports the user's group memberships to a file and returns a download link before groups and licenses are changed. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships. |
+| exportGroupMemberships |  | Boolean | Exports the user's group memberships, including those inherited through nested groups, to a file with a download link before groups and licenses change. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships. |
 | ContainerName |  | String | Storage container the export is uploaded to. Set per runbook. |
 | ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
 | StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
 | SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
 | LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
 | ChangeLicensesSelector |  | Int32 | Remove all takes away every directly assigned license; licenses inherited from groups stay. |
-| ChangeGroupsSelector |  | Int32 | Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under "Group to add or keep". Dynamic, role-assignable and on-premises groups are skipped and listed. |
+| ChangeGroupsSelector |  | Int32 | Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Only direct memberships are removed, inherited ones stay. Dynamic, role-assignable and on-premises groups are skipped and listed. |
 | GroupToAdd |  | String | Group the user still needs after offboarding, for example a leaver license group. It is added if missing and never removed. |
 | GroupsToRemovePrefix |  | String | Groups whose name starts with this text are removed, for example LIC_ for all license groups. Only used with "Remove groups with the prefix". |
 | RevokeGroupOwnership |  | Boolean | Remove or replace takes the user's group ownerships away. Where this user is the last owner, the replacement takes over; without a replacement the group is listed for manual follow-up. Keep leaves the ownerships as they are. |
