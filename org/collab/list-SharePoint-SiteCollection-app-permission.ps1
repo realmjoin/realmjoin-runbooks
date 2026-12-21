@@ -1,27 +1,27 @@
 <#
-    .SYNOPSIS
-    List the Sites.Selected app permissions of a SharePoint site collection
+	.SYNOPSIS
+	List the apps with Sites.Selected access to a site collection
 
-    .DESCRIPTION
-    Lists all Entra ID applications that were granted a permission on one SharePoint site collection, as used by apps with the Sites.Selected permission (application or delegated). Each entry shows the display name stored with the permission, the App ID, the permission level (Read, Write, Manage or FullControl) and the permission ID. Uses Get-PnPEntraIDAppSitePermission. Nothing is changed.
+	.DESCRIPTION
+	Lists every Entra ID app that was granted access to one SharePoint site collection, as used by apps with the Sites.Selected permission. Each entry shows the display name stored with the permission, the App ID, the permission level and the permission ID. Nothing is changed.
 
-    .PARAMETER SiteUrl
-    Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project.
+	.PARAMETER SiteUrl
+	Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project.
 
-    .PARAMETER CallerName
-    Name of the user who started the runbook. Set by the portal and recorded for auditing.
+	.PARAMETER CallerName
+	Name of the user who started the runbook. Set by the portal and recorded for auditing.
 
-    .INPUTS
-    RunbookCustomization: {
-        "Parameters": {
-            "SiteUrl": {
-                "DisplayName": "Site collection URL"
-            },
-            "CallerName": {
-                "Hide": true
-            }
-        }
-    }
+	.INPUTS
+	RunbookCustomization: {
+		"Parameters": {
+			"SiteUrl": {
+				"DisplayName": "Site collection URL"
+			},
+			"CallerName": {
+				"Hide": true
+			}
+		}
+	}
 
 #>
 
@@ -94,7 +94,7 @@ catch {
 #endregion Connect Part
 
 ########################################################
-#region     Main Part
+#region     Data Collection
 ########################################################
 Write-Output ""
 Write-Output "App permissions on the site collection"
@@ -143,12 +143,19 @@ foreach ($permissionEntry in $allPermissions) {
         }
     }
 }
+#endregion Data Collection
 
+########################################################
+#region     Data Processing
+########################################################
+$permissionRows = @($permissionRows | Sort-Object DisplayName)
 if ($permissionRows.Count -eq 0) {
     Write-Output "No app has a permission on this site collection."
 }
 else {
-    $permissionRows | Sort-Object DisplayName | Format-Table -AutoSize -Wrap | Out-String -Width 4096 | Write-Output
+    foreach ($row in $permissionRows) {
+        Write-Output "$($row.DisplayName) ($($row.AppId)): $($row.Permission)"
+    }
 }
 
 Write-Output ""
@@ -156,7 +163,17 @@ Write-Output "Summary"
 Write-Output "---------------------"
 Write-Output "Site collection: $SiteUrl"
 Write-Output "App permissions: $($permissionRows.Count)"
-#endregion Main Part
+#endregion Data Processing
+
+########################################################
+#region     Structured Output (Output Data)
+########################################################
+# Emitted last so the table is not interleaved with the console output; a marker is only written when rows follow it.
+if ($permissionRows.Count -gt 0) {
+    Write-Output ([PSCustomObject]@{ RjTableTitle = "App permissions" })
+    Write-Output $permissionRows
+}
+#endregion Structured Output (Output Data)
 
 ########################################################
 #region     Cleanup

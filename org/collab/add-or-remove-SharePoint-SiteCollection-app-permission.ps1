@@ -1,61 +1,61 @@
 <#
-    .SYNOPSIS
-    Grant or remove a Sites.Selected app permission on a SharePoint site collection
+	.SYNOPSIS
+	Grant or remove a Sites.Selected app permission on a site collection
 
-    .DESCRIPTION
-    Grants an Entra ID application a permission (Read, Write, Manage or FullControl) on one SharePoint site collection, or removes it again. This is how apps with the Microsoft Graph or SharePoint permission Sites.Selected get access to a site, both as an application permission (no signed-in user) and as a delegated permission (on behalf of a user). Uses Grant-PnPEntraIDAppSitePermission, Set-PnPEntraIDAppSitePermission and Revoke-PnPEntraIDAppSitePermission. If the app already has a permission on the site, Add changes it to the selected level instead of creating a second one. Remove deletes every permission the app has on the site. The permissions of the app on the site are shown before and after the change.
+	.DESCRIPTION
+	Grants an Entra ID app Read, Write, Manage or FullControl access to one SharePoint site collection, or removes it again. Apps with the Sites.Selected permission reach only the sites granted this way, with application and delegated access. An existing permission of the app is changed to the selected level, not added a second time. Removing deletes all permissions of the app on the site. The permissions are shown before and after the change.
 
-    .PARAMETER SiteUrl
-    Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project.
+	.PARAMETER SiteUrl
+	Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project.
 
-    .PARAMETER AppId
-    Application (client) ID of the Entra ID app registration that has the Sites.Selected permission.
+	.PARAMETER AppId
+	Application (client) ID of the Entra ID app registration that has the Sites.Selected permission.
 
-    .PARAMETER Action
-    "Add" grants the permission or changes an existing one to the selected level. "Remove" deletes all permissions of the app on the site.
+	.PARAMETER Action
+	"Add" grants the permission or changes an existing one to the selected level. "Remove" deletes all permissions of the app on the site.
 
-    .PARAMETER Permission
-    Permission level to grant: Read, Write, Manage or FullControl. Only used with Add.
+	.PARAMETER Permission
+	Permission level to grant: Read, Write, Manage or FullControl. Only used with Add.
 
-    .PARAMETER DisplayName
-    Name stored with the permission so it can be recognized later, e.g. "Move-IT Automation - Write". It does not have to match the app name. Leave empty to use the app's name from Entra ID. Only used when a new permission is created.
+	.PARAMETER DisplayName
+	Name stored with the permission so it can be recognized later, e.g. "Move-IT Automation - Write". It does not have to match the app name. Leave empty to use the app's name from Entra ID. Only used when a new permission is created.
 
-    .PARAMETER CallerName
-    Name of the user who started the runbook. Set by the portal and recorded for auditing.
+	.PARAMETER CallerName
+	Name of the user who started the runbook. Set by the portal and recorded for auditing.
 
-    .INPUTS
-    RunbookCustomization: {
-        "Parameters": {
-            "SiteUrl": {
-                "DisplayName": "Site collection URL"
-            },
-            "AppId": {
-                "DisplayName": "Application (client) ID"
-            },
-            "Action": {
-                "DisplayName": "Add or remove permission",
-                "SelectSimple": {
-                    "Add or change permission": "Add",
-                    "Remove permission": "Remove"
-                }
-            },
-            "Permission": {
-                "DisplayName": "Permission level (only for Add)",
-                "SelectSimple": {
-                    "Read": "Read",
-                    "Write": "Write",
-                    "Manage": "Manage",
-                    "Full control": "FullControl"
-                }
-            },
-            "DisplayName": {
-                "DisplayName": "Display name for the permission (optional)"
-            },
-            "CallerName": {
-                "Hide": true
-            }
-        }
-    }
+	.INPUTS
+	RunbookCustomization: {
+		"Parameters": {
+			"SiteUrl": {
+				"DisplayName": "Site collection URL"
+			},
+			"AppId": {
+				"DisplayName": "Application (client) ID"
+			},
+			"Action": {
+				"DisplayName": "Add or remove permission",
+				"SelectSimple": {
+					"Add or change permission": "Add",
+					"Remove permission": "Remove"
+				}
+			},
+			"Permission": {
+				"DisplayName": "Permission level (only for Add)",
+				"SelectSimple": {
+					"Read": "Read",
+					"Write": "Write",
+					"Manage": "Manage",
+					"Full control": "FullControl"
+				}
+			},
+			"DisplayName": {
+				"DisplayName": "Display name for the permission (optional)"
+			},
+			"CallerName": {
+				"Hide": true
+			}
+		}
+	}
 
 #>
 

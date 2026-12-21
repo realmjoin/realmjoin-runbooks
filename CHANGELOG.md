@@ -8,12 +8,12 @@
   - Uses the app's name from Entra ID as display name of a new permission when none is given.
   - Shows the permissions of the app on the site before and after the change.
 - Add **List SharePoint SiteCollection App Permission** Runbook in Org/Collab (v1.0.0)
-  - Lists all apps with a Sites.Selected permission on a site collection with display name, App ID, permission level and permission ID.
-- Update **Offboard User Permanently** Runbook in User/General (v1.5.0)
+  - Lists all apps with a Sites.Selected permission on a site collection with display name, App ID, permission level and permission ID, also as a table in Output Data.
+- Update **Offboard User Permanently** Runbook in User/General (v1.4.0)
   - Removes the user only from groups they are a direct member of; groups inherited through a nested group are no longer touched.
   - The group membership export lists all groups including inherited ones, each marked as `Direct` or `Inherited` in the new field `membershipType`.
   - Group ownerships: a Microsoft 365 group always keeps a user as owner. The replacement is added before the user is removed, and the removal is retried while Microsoft Graph still reports that the group needs an owner.
-  - A group whose ownership can not be changed no longer stops the run; it is listed for manual follow-up and the runbook continues.
+  - A group whose ownership cannot be changed no longer stops the run; it is listed for manual follow-up and the runbook continues.
 - Update **Monitor Service Health (Scheduled)** Runbook in Org/General (v1.6.0)
   - Opens the issue with a button that links to the Microsoft 365 admin center at admin.cloud.microsoft.
   - Shows every update of the issue in full, newest first, instead of only the beginning of the latest update.

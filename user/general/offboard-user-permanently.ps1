@@ -21,7 +21,7 @@
 	Ends the user's active sessions and invalidates their refresh tokens.
 
 	.PARAMETER exportGroupMemberships
-	Exports the user's group memberships to a file and returns a download link before groups and licenses are changed. Memberships inherited through nested groups are included and marked as such. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships.
+	Exports the user's group memberships, including those inherited through nested groups, to a file with a download link before groups and licenses change. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships.
 
 	.PARAMETER ContainerName
 	Storage container the export is uploaded to. Set per runbook.
@@ -42,7 +42,7 @@
 	Remove all takes away every directly assigned license; licenses inherited from groups stay.
 
 	.PARAMETER ChangeGroupsSelector
-	Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under "Group to add or keep". Only direct memberships are removed; memberships inherited through a nested group stay. Dynamic, role-assignable and on-premises groups are skipped and listed.
+	Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Only direct memberships are removed, inherited ones stay. Dynamic, role-assignable and on-premises groups are skipped and listed.
 
 	.PARAMETER GroupToAdd
 	Group the user still needs after offboarding, for example a leaver license group. It is added if missing and never removed.
@@ -278,7 +278,7 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.5.0"
+$Version = "1.4.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 # Sanity checks

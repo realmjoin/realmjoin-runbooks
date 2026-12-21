@@ -11,7 +11,8 @@
                 },
                 {
                     "Value": "Application.Read.All",
-                    "Reason": "Reads the app's name from Entra ID to use as display name of a new permission when no display name is given. Optional: without it the App ID is used as display name."
+                    "Reason": "Reads the app's name from Entra ID to use as display name of a new permission when no display name is given. Without it the App ID is used as display name.",
+                    "Optional": true
                 }
             ]
         }
