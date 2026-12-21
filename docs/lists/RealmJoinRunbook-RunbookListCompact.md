@@ -65,9 +65,9 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Get SharePoint Tenant Settings | List the SharePoint and OneDrive tenant settings |
 |  |  | List SharePoint SiteCollection Permission | List the administrators and members of a SharePoint site |
 |  |  | List SharePoint SiteCollections | List all SharePoint site collections of the tenant |
-|  |  | Remove Inactive Guests From SharePoint (Scheduled) | Remove disabled inactive guests from all SharePoint sites and OneDrives |
+|  |  | Remove Inactive Guests From SharePoint (Scheduled) | Remove disabled inactive guests from SharePoint sites and OneDrives |
 |  |  | Report Shared Channel Members (Scheduled) | List shared channels of all teams with direct and indirect members |
-|  |  | Report SharePoint Retention Storage (Scheduled) | Report how much storage retention uses in SharePoint sites and OneDrives |
+|  |  | Report SharePoint Retention Storage (Scheduled) | Report retention storage of SharePoint sites and OneDrives |
 |  |  | Report SharePoint Tenant Storage (Scheduled) | Monitor SharePoint storage and alert when limits are exceeded |
 |  |  | Report Teams Channels (Scheduled) | List private and shared channels of all teams with their owners |
 |  |  | Set SharePoint SiteCollection Settings | Change settings of a SharePoint site collection |
@@ -77,7 +77,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Cleanup Autopilot Devices (Scheduled) | Remove orphaned and never-enrolled Autopilot registrations |
 |  |  | Cleanup Duplicate Intune Devices (Scheduled) | Remove duplicate Intune devices, keeping the most recently synced |
 |  |  | Create Endpoint Analytics Baseline | Create an Endpoint Analytics baseline with a naming schema |
-|  |  | Dedup Device Names (Scheduled) | Rename Intune devices that share a display name |
+|  |  | Dedup Device Names (Scheduled) | List or rename Intune devices that share a display name |
 |  |  | Delete Stale Devices (Scheduled) | Delete Intune devices that have been inactive for too long |
 |  |  | Get Bitlocker Recovery Key | Look up a BitLocker recovery key by its key ID |
 |  |  | List Mobile Devices | List managed mobile devices with inventory and network details |
@@ -197,6 +197,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Grant Teams User Policies | Assign Teams voice and meeting policies to this user |
 |  |  | Set Teams Permanent Call Forwarding | Forward this user's calls immediately or turn forwarding off |
 |  |  | Set Teams Phone | Assign a phone number and voice policies to this user |
+|  | Privileged | Create Temporary Access Pass | Create a Temporary Access Pass for this user, also for admin accounts |
 |  | Security | Confirm Or Dismiss Risky User | Confirm this user as compromised or dismiss the risk |
 |  |  | Create Temporary Access Pass | Create a Temporary Access Pass for this user |
 |  |  | Enable Or Disable Password Expiration | Turn password expiration on or off for this user |

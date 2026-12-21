@@ -15,9 +15,11 @@ The report starts from the Windows Autopilot device identities in Intune, so it 
 - **Date of Autopilot profile assignment** counts a device from the day its Autopilot profile was assigned.
 - **Date of Intune enrollment** counts a device from the day it enrolled in Intune. An Autopilot device without an Intune object is not listed.
 
+The date column follows the chosen criterion: `APAssignmentDate` for the date of Autopilot profile assignment, `IntuneEnrolledDate` for the date of Intune enrollment. Within each group the devices are sorted by this date.
+
 ## Attribute to group by
 
-The attribute is a property of the object chosen under **Group by data from**, for example `country` or `department` of the Entra ID user, `manufacturer` of the Intune device or `groupTag` of the Autopilot device. It must not be empty, and `apDevice`, `intuneDevice`, `APAssignmentDate` and `IntuneEnrolledDate` are names the report uses itself. With one of these values the run stops with an error before it reads any data.
+The attribute is a property of the object chosen under **Group by data from**, for example `country` or `department` of the Entra ID user, `manufacturer` of the Intune device or `groupTag` of the Autopilot device. It must not be empty, and `apDevice`, `intuneDevice`, `APAssignmentDate` and `IntuneEnrolledDate` are names the report uses itself. With one of these values the run stops with an error before it reads any data. An attribute named like one of the fixed columns `Serial`, `User` or `Model`, for example `model` of the Entra ID or Intune device, is shown in a column of its own named `<attribute> (group)`, so the report keeps both values.
 
 ## Failed lookups
 
@@ -52,7 +54,7 @@ For more information on how to customize runbooks, please refer to the [Runbook 
 ## Permissions
 ### Application permissions
 - **Type**: Microsoft Graph
-  - Device.ReadWrite.All
+  - Device.Read.All
   - DeviceManagementManagedDevices.Read.All
   - DeviceManagementServiceConfig.Read.All
   - User.Read.All

@@ -28,6 +28,10 @@ Org \ Devices \ Cleanup Autopilot Devices_Scheduled
 - `GroupTagFilter`, `ManufacturerFilter` and `ModelFilter` are optional; leave a filter empty to evaluate all values for that dimension. When more than one filter is set, they are combined with AND, so a device must match every populated filter to remain in scope. `GroupTagFilter` matches the group tag exactly (case-insensitive); `ManufacturerFilter` and `ModelFilter` match as case-insensitive substrings, so "Dell" matches "Dell Inc." and "Surface" matches "Surface Laptop 3".
 - `ExcludeSerialNumbers` is applied after the AND filters as an exclusion: a device whose serial number is in the list (exact, case-insensitive) is removed from scope regardless of the other filters. Leave it empty to exclude nothing.
 
+## Devices that could not be evaluated
+
+Whether a non-enrolled device ever contacted Intune is read with a separate lookup per device. When that lookup fails, for example because Microsoft Graph throttles the requests or returns an error, the device is not classified and never deleted. It is listed as not evaluated with its serial number and the error, in the output and in the Output Data table "Not evaluated", and the other devices are processed as usual. The job then ends as failed after the report has been delivered; run the runbook again later.
+
 ## Setup regarding email sending
 
 Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting.

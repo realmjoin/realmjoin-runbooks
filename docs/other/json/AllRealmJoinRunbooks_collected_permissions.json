@@ -39,6 +39,7 @@
       "Place.Read.All",
       "Policy.Read.All",
       "Policy.Read.DeviceConfiguration",
+      "PrivilegedEligibilitySchedule.Read.AzureADGroup",
       "ReportSettings.ReadWrite.All",
       "Reports.Read.All",
       "RoleAssignmentSchedule.Read.Directory",

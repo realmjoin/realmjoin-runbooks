@@ -64,7 +64,7 @@ Enables or disables file-level archiving for the site. This setting only takes e
 | Type | String |
 
 ### AnonymousLinkExpirationInDays
-Specifies all anonymous/anyone links that have been created (or will be created) will expire after the set number of days. Only applies if OverrideTenantAnonymousLinkExpirationPolicy is set to true, which the runbook does automatically. To remove the expiration requirement, set the value to zero (0). Leave at -1 to not change it.
+Anyone links of this site, existing and new ones, expire after this many days; the tenant policy is overridden for the site. 0 removes the expiration. Leave at -1 to not change it.
 
 | Property | Value |
 |----------|-------|
@@ -73,7 +73,7 @@ Specifies all anonymous/anyone links that have been created (or will be created)
 | Type | Int32 |
 
 ### ClearGroupId
-This parameter allows you to remove the assigned Microsoft 365 group ID on a site, when the group is permanently deleted.
+Removes the Microsoft 365 group ID from the site after the group has been permanently deleted.
 
 | Property | Value |
 |----------|-------|
@@ -127,7 +127,7 @@ Sets the lockState of a site. Possible values: Unlock, NoAccess, ReadOnly. Leave
 | Type | String |
 
 ### MediaTranscription
-When the feature is enabled, videos can have transcripts generated on demand or generated automatically in certain scenarios. This is the default because the policy is default on. If a video owner decides they don't want the transcript, they can always hide or delete it from that video. Leave on "Keep current value" to not change it.
+Allows transcripts for the videos of this site, generated on demand or automatically. Video owners can still hide or delete a transcript. Leave on "Keep current value" to not change it.
 
 | Property | Value |
 |----------|-------|
@@ -136,7 +136,7 @@ When the feature is enabled, videos can have transcripts generated on demand or 
 | Type | String |
 
 ### Owners
-Specifies owner(s) to add as site collection administrators. They will be added as additional site collection administrators. Existing administrators will stay. Can be both users and groups. Separate multiple owners by commas. Leave empty to not add owners.
+Users or groups to add as additional site collection administrators; existing administrators stay. Separate several with commas. Leave empty to add none.
 
 | Property | Value |
 |----------|-------|

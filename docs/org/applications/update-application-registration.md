@@ -29,7 +29,7 @@ Client ID (appId) of the application registration to update.
 | Type | String |
 
 ### RedirectURI
-Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose.
+Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose, and the fields of the other types are cleared.
 
 | Property | Value |
 |----------|-------|
@@ -65,7 +65,7 @@ Redirect URI of a single-page application, for example https://myapp.com. Separa
 | Type | String |
 
 ### EnableSAML
-Whether SAML sign-in is configured. Set by the "Redirect URI" choice.
+Whether SAML sign-in is configured. Set by the "Sign-in type" choice.
 
 | Property | Value |
 |----------|-------|

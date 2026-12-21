@@ -3,7 +3,7 @@
 Find and remove SharePoint site user ID mismatches for selected users
 
 ## Detailed description
-A site user ID mismatch occurs when a user account is deleted and recreated with the same user principal name. The new account gets a new ID (PUID), but the user information list of every site the old account visited still holds the old ID, which blocks access for the new account. For each selected user the current ID is read from the SharePoint user profile, and every site collection and/or OneDrive in scope is checked for an entry with the same login name but a different ID. Without dry run the stale entries are removed (including the site collection administrator role), so SharePoint adds the user again with the correct ID on the next access. Permissions and SharePoint group memberships are not restored; the groups are listed in the report so they can be granted again. A stale entry on the old OneDrive owned by the user is only reported. Archived, redirect and inaccessible sites are skipped.
+Finds stale entries of the selected users in the user information lists of SharePoint sites and OneDrives. Such entries remain when an account is deleted and recreated with the same user principal name, and they block access for the new account. Without dry run they are removed, so SharePoint adds the user again with the correct ID on the next access. Permissions and SharePoint group memberships are not restored; the report lists the groups. The report can be sent by email or provided as a download link.
 
 ## Where to find
 Org \ Collab \ Fix SharePoint User Id Mismatch
@@ -51,15 +51,15 @@ Sending an email report is optional and only happens when a recipient (`EmailTo`
 ### Application permissions
 - **Type**: Microsoft Graph
   - Sites.Read.All
-  - Organization.Read.All
   - Mail.Send *(optional: Email report)*
+  - Organization.Read.All *(optional: Email report)*
 - **Type**: Office 365 SharePoint Online
   - Sites.FullControl.All
   - User.Read.All
 
 ### Permission notes
 SharePoint Online: grant the 'Sites.FullControl.All' and 'User.Read.All' application permissions on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. These SharePoint app-only grants cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant.
-Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)
+Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when a download link is created)
 
 
 ## Parameters

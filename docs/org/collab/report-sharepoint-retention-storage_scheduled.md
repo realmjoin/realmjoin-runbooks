@@ -1,9 +1,9 @@
 # Report SharePoint Retention Storage (Scheduled)
 
-Report how much storage retention uses in SharePoint sites and OneDrives
+Report retention storage of SharePoint sites and OneDrives
 
 ## Detailed description
-Measures the hidden Preservation Hold library of SharePoint site collections and OneDrives. When a retention policy, retention label or hold applies to a site, SharePoint keeps deleted content and the original version of edited content in this library, so it grows over time. For every site the size of the library is compared with the total storage the site uses. The run output lists the total retention storage of all scanned sites, a breakdown by site type and the sites with the most retention storage; the complete data set is offered as a CSV download link and can also be sent by email. Give a site URL for an ad hoc analysis of one site collection, or leave it empty and choose all sites, SharePoint sites only or OneDrives only for a scheduled analysis of the whole tenant. Nothing is changed.
+Measures the hidden Preservation Hold library of SharePoint site collections and OneDrives and compares it with the total storage of each site. Retention policies, retention labels and holds keep deleted and edited content in this library, so it grows over time. One site can be analyzed ad hoc, or all sites, only SharePoint sites or only OneDrives on a schedule. Nothing is changed. The report can be sent by email or provided as a download link.
 
 ## Where to find
 Org \ Collab \ Report SharePoint Retention Storage_Scheduled
@@ -25,12 +25,12 @@ When a Microsoft Purview retention policy, a retention label or an eDiscovery ho
 
 ## Output
 
-- **Retention storage** – the totals of all sites in scope: retention storage, total site storage, the share of retention in percent, the number of retained files and how many sites have a Preservation Hold library. With `Scope` set to all sites this is the retention storage of the whole tenant.
-- **Retention storage by site type** – the same totals for SharePoint sites and OneDrives.
-- **Top sites by retention storage** – the sites with the most retention storage (10 by default, see `TopSiteCount`), each compared with the total storage of the site.
-- **Sites that could not be read** and **Skipped sites** – listed whenever they occur; their retention storage is missing from the totals.
-- **Download link** – the complete data set with one row per site in scope as CSV (enabled by default). The link expires after the number of days configured in `RJReport.StorageAccount.LinkExpiryDays`.
-- **Email** – optional; sent with the CSV attached when `EmailTo` is set.
+- **Summary** - the totals of all sites in scope (the title names the scope, for example "Summary - Tenant"): retention storage, total site storage, the share of retention in percent, the number of retained files and how many sites have a Preservation Hold library. With `Scope` set to all sites this is the retention storage of the whole tenant.
+- **Retention storage by site type** - the same totals for SharePoint sites and OneDrives.
+- **Top sites by retention storage** - the sites with the most retention storage (10 by default, see `TopSiteCount`), each compared with the total storage of the site.
+- **Sites that could not be read** and **Skipped sites** - listed whenever they occur; their retention storage is missing from the totals.
+- **Download link** - the complete data set with one row per site in scope as CSV (enabled by default). The link expires after the number of days configured in `RJReport.StorageAccount.LinkExpiryDays`.
+- **Email** - optional; sent with the CSV attached when `EmailTo` is set.
 
 ## How the values are measured
 
@@ -61,8 +61,8 @@ See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/aut
 ## Permissions
 ### Application permissions
 - **Type**: Microsoft Graph
-  - Sites.Read.All
   - Organization.Read.All
+  - Sites.Read.All
   - Mail.Send *(optional: Email report)*
 - **Type**: Office 365 SharePoint Online
   - Sites.FullControl.All

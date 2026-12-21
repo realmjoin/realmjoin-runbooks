@@ -1,0 +1,17 @@
+{
+    "SchemaVersion": 2,
+    "Permissions": [
+        {
+            "Name": "Microsoft Graph",
+            "Id": "00000003-0000-0000-c000-000000000000",
+            "AppRoleAssignments": [
+                {
+                    "Value": "Sites.FullControl.All",
+                    "Reason": "Get-PnPEntraIDAppSitePermission reads the app permissions of the site collection through the Microsoft Graph site permissions API, which requires Sites.FullControl.All. A read-only permission is not accepted for this API."
+                }
+            ]
+        }
+    ],
+    "Roles": [],
+    "ManualPermissions": []
+}

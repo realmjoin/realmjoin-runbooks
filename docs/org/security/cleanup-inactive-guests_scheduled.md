@@ -51,14 +51,14 @@ Sending an email report is optional and only happens when a recipient (`EmailTo`
 ## Permissions
 ### Application permissions
 - **Type**: Microsoft Graph
-  - User.ReadWrite.All
   - AuditLog.Read.All
   - GroupMember.Read.All
-  - Organization.Read.All
+  - User.ReadWrite.All
   - Mail.Send *(optional: Email report)*
+  - Organization.Read.All *(optional: Email report)*
 
 ### Permission notes
-Azure Storage Account: 'Storage Account Contributor' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when CreateDownloadLink is used)
+Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required when a download link is created)
 
 
 ## Parameters
