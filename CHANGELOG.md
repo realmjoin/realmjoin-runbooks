@@ -5,6 +5,7 @@
 - Update **Add Or Remove Owner** Runbook in Group/General (v1.0.4)
   - Makes a new owner also a member only in Microsoft 365 groups; in security groups the user becomes an owner without getting the group's access, licenses or policies.
   - Stops before a change when the user, the group or its owners cannot be read, and reports a failed owner or member change with the Graph error.
+  - Stops with a clear message instead of a failed request when the user is the last owner, which Entra ID does not allow to remove.
 - Update **Delete Application Registration** Runbook in Org/Applications (v1.1.0)
   - Keeps the groups assigned to the application by default and lists them in the Output Data table "Assigned groups".
   - New option "Delete assigned groups?" deletes only the groups that are assigned to no other application, assign no licenses and cannot hold Entra ID roles.

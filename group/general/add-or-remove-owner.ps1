@@ -67,6 +67,22 @@ catch {
     throw
 }
 
+# Graph explains a refusal in the response body; the exception itself only names the status code
+function Get-GraphErrorText {
+    param($ErrorRecord)
+    $text = $ErrorRecord.Exception.Message
+    if ($ErrorRecord.ErrorDetails -and $ErrorRecord.ErrorDetails.Message -match '(?s)\{.*\}') {
+        try {
+            $graphError = ($Matches[0] | ConvertFrom-Json -ErrorAction Stop).error
+            if ($graphError.message) { $text = "$($graphError.message) ($text)" }
+        }
+        catch {
+            Write-RjRbLog -Message "Graph error details are not JSON: $($ErrorRecord.ErrorDetails.Message)" -Verbose
+        }
+    }
+    return $text
+}
+
 # Returns $true when Graph answers 404 for the request, so a missing object can be told apart from a failed lookup
 function Test-GraphNotFound {
     param($ErrorRecord)
@@ -84,7 +100,7 @@ function Get-GraphObjectOrNull {
         if (Test-GraphNotFound -ErrorRecord $_) {
             return $null
         }
-        Write-Error "Could not look up $($What): $($_.Exception.Message)" -ErrorAction Continue
+        Write-Error "Could not look up $($What): $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
         throw
     }
 }
@@ -108,11 +124,24 @@ if (($targetGroup.groupTypes -contains "Unified") -or (-not $targetGroup.mailEna
     $isOwner = [bool](Get-GraphObjectOrNull -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/owners/$($targetUser.id)?`$select=id" -What "the owners of '$($targetGroup.displayName)'")
     if ($isOwner) {
         if ($Remove) {
+            # Entra ID does not remove the last owner of a group, so the run stops with the reason before trying
+            $ownerIds = @()
+            try {
+                $ownerIds = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/owners?`$select=id" -Method GET -OutputType PSObject -ErrorAction Stop).value | ForEach-Object { $_.id })
+            }
+            catch {
+                Write-Error "Could not read the owners of '$($targetGroup.displayName)': $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
+                throw
+            }
+            if ($ownerIds.Count -le 1) {
+                Write-Error "'$($targetUser.userPrincipalName)' is the only owner of '$($targetGroup.displayName)'. Entra ID keeps at least one owner, so add another owner first. Nothing was changed." -ErrorAction Continue
+                throw "'$($targetUser.userPrincipalName)' is the last owner of '$($targetGroup.displayName)' and cannot be removed."
+            }
             try {
                 Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/owners/$($targetUser.id)/`$ref" -Method DELETE -ErrorAction Stop | Out-Null
             }
             catch {
-                Write-Error "Could not remove '$($targetUser.userPrincipalName)' from the owners of '$($targetGroup.displayName)': $($_.Exception.Message)" -ErrorAction Continue
+                Write-Error "Could not remove '$($targetUser.userPrincipalName)' from the owners of '$($targetGroup.displayName)': $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
                 throw
             }
             "## '$($targetUser.userPrincipalName)' is removed from '$($targetGroup.displayName)' owners"
@@ -130,7 +159,7 @@ if (($targetGroup.groupTypes -contains "Unified") -or (-not $targetGroup.mailEna
                 Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/owners/`$ref" -Method POST -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
             }
             catch {
-                Write-Error "Could not add '$($targetUser.userPrincipalName)' to the owners of '$($targetGroup.displayName)': $($_.Exception.Message)" -ErrorAction Continue
+                Write-Error "Could not add '$($targetUser.userPrincipalName)' to the owners of '$($targetGroup.displayName)': $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
                 throw
             }
             "## '$($targetUser.userPrincipalName)' is added to '$($targetGroup.displayName)' owners."
@@ -144,7 +173,7 @@ if (($targetGroup.groupTypes -contains "Unified") -or (-not $targetGroup.mailEna
                         Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/members/`$ref" -Method POST -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
                     }
                     catch {
-                        Write-Error "'$($targetUser.userPrincipalName)' is an owner now, but could not be added to the members of '$($targetGroup.displayName)': $($_.Exception.Message)" -ErrorAction Continue
+                        Write-Error "'$($targetUser.userPrincipalName)' is an owner now, but could not be added to the members of '$($targetGroup.displayName)': $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
                         throw
                     }
                     "## '$($targetUser.userPrincipalName)' is added to '$($targetGroup.displayName)' members."
