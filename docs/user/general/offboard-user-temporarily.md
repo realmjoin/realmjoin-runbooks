@@ -3,7 +3,7 @@
 Temporarily offboard this user
 
 ## Detailed description
-Offboards this user for a while, for example for parental leave or a sabbatical. Sign-in is blocked, licenses and groups are adjusted, and the group memberships can be exported before they are changed. Group ownerships, direct reports and sponsorships of guests can be handed over to a replacement. The account itself stays.
+Offboards this user for a while, for example for parental leave or a sabbatical. Sign-in is blocked, licenses and groups are adjusted, and the group memberships can be exported before they are changed. Group ownerships, direct reports and sponsorships of guests can be handed over to a replacement. The mailbox of this user keeps an Exchange Online license, so it is not deleted during the absence. The account itself stays.
 
 ## Where to find
 User \ General \ Offboard User Temporarily
@@ -64,6 +64,18 @@ Meaning of the settings:
 
 For more information on how to customize runbooks, please refer to the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
 
+## Exchange Online license check
+
+Exchange Online deletes a user mailbox 30 days after its last Exchange Online license is removed. Removing the directly assigned licenses or removing license groups therefore loses the mail of anyone who is away for longer.
+
+Before it changes anything, the runbook checks which licenses the user keeps after the planned changes: the directly assigned licenses, the licenses of the groups that stay and the licenses of "Group to add or keep". When the user has a mailbox and none of these licenses includes an Exchange Online mailbox plan, the run stops without a change and names the licenses that would be removed.
+
+- Set "Group to add or keep" to a group that assigns an Exchange Online license, for example Exchange Online Plan 1, to keep the mailbox during the absence.
+- When the user does not hold the license of that group yet, the runbook reads the tenant's subscriptions to check it. Without the optional permission for this check (see Permissions) the run stops in that case.
+- Shared mailboxes and users without a mailbox are not checked.
+
+When removing a group or the licenses fails, the runbook carries on with the other steps and then ends as failed, listing the steps that need a manual check.
+
 
 ## Permissions
 ### Application permissions
@@ -71,6 +83,7 @@ For more information on how to customize runbooks, please refer to the [Runbook 
   - User.ReadWrite.All
   - Group.ReadWrite.All
   - GroupMember.ReadWrite.All
+  - Organization.Read.All *(optional: Exchange license check)*
 - **Type**: Office 365 Exchange Online
   - Exchange.ManageAsApp
 
@@ -174,7 +187,7 @@ Number of days a download link stays valid. Taken from the tenant setting RJRepo
 | Type | Int32 |
 
 ### ChangeLicensesSelector
-Remove all takes away every directly assigned license; licenses inherited from groups stay.
+Remove all takes away every directly assigned license; licenses inherited from groups stay. The run stops before any change when a user mailbox would be left without an Exchange Online license.
 
 | Property | Value |
 |----------|-------|

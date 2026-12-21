@@ -265,6 +265,9 @@ Apart from the following runbook descriptions, further content such as runbook o
     - [Grant Teams User Policies](docs/user/phone/grant-teams-user-policies.md)
     - [Set Teams Permanent Call Forwarding](docs/user/phone/set-teams-permanent-call-forwarding.md)
     - [Set Teams Phone](docs/user/phone/set-teams-phone.md)
+  - [Privileged](docs/user/README.md#user-privileged)
+
+    - [Create Temporary Access Pass](docs/user/privileged/create-temporary-access-pass.md)
   - [Security](docs/user/README.md#user-security)
 
     - [Confirm Or Dismiss Risky User](docs/user/security/confirm-or-dismiss-risky-user.md)

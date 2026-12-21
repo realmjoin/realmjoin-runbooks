@@ -148,7 +148,7 @@ Only shows which drivers would be approved and sends the report; nothing is appr
 |----------|-------|
 | Default Value | False |
 | Required | false |
-| Type | SwitchParameter |
+| Type | Boolean |
 
 ### ReportFileFormat
 Deliver the report as CSV, as an Excel workbook, or both.

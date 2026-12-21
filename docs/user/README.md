@@ -43,6 +43,9 @@
   - [Grant Teams User Policies](phone/grant-teams-user-policies.md)
   - [Set Teams Permanent Call Forwarding](phone/set-teams-permanent-call-forwarding.md)
   - [Set Teams Phone](phone/set-teams-phone.md)
+<a name='user-privileged'></a>
+## Privileged
+  - [Create Temporary Access Pass](privileged/create-temporary-access-pass.md)
 <a name='user-security'></a>
 ## Security
   - [Confirm Or Dismiss Risky User](security/confirm-or-dismiss-risky-user.md)

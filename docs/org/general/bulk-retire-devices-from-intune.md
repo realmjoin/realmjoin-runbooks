@@ -11,6 +11,7 @@ Org \ General \ Bulk Retire Devices From Intune
 ## Permissions
 ### Application permissions
 - **Type**: Microsoft Graph
+  - DeviceManagementManagedDevices.PrivilegedOperations.All
   - DeviceManagementManagedDevices.ReadWrite.All
 
 
