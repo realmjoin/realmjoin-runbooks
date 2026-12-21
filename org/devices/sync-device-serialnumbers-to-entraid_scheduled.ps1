@@ -472,4 +472,14 @@ if (-not [string]::IsNullOrEmpty($sendReportTo)) {
 
 Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
 
+# Fail the job only now, after the summary and the report, so a scheduled run shows that devices need a look
+if ($errorCount -gt 0) {
+    $failedDeviceNames = @($errorDevices | Select-Object -First 10 | ForEach-Object { "$($_.DeviceName) ($($_.SerialNumber))" }) -join ', '
+    if ($errorCount -gt 10) {
+        $failedDeviceNames += " and $($errorCount - 10) more"
+    }
+    Write-Error "The serial number could not be written for $errorCount device(s): $failedDeviceNames. The errors are listed above; 403 Forbidden means the managed identity lacks the Graph permission Device.ReadWrite.All." -ErrorAction Continue
+    throw "Writing the serial number failed for $errorCount device(s)."
+}
+
 Write-Output "## Operation completed."

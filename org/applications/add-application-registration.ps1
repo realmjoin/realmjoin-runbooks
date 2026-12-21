@@ -801,19 +801,30 @@ if ($UserAssignmentRequired) {
         throw
     }
 
-    # Add the group to the application
-    try {
-        $groupAppRoleBody = @{
-            "appRoleId"   = "00000000-0000-0000-0000-000000000000"
-            "principalId" = $resultGroup.id
-            "resourceId"  = $resultSvcPrincipal.id
-        }
-        $resultGroupAppRole = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)/appRoleAssignedTo" -Method POST -Body ($groupAppRoleBody | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
-        "## Group '$($resultGroup.displayName)' added to application '$ApplicationFullName'"
+    # Add the group to the application. A group created a moment ago is not known everywhere yet, and Graph then
+    # answers "Not a valid reference update" or "not found", so the assignment is tried again for about a minute.
+    $groupAppRoleBody = @{
+        "appRoleId"   = "00000000-0000-0000-0000-000000000000"
+        "principalId" = $resultGroup.id
+        "resourceId"  = $resultSvcPrincipal.id
     }
-    catch {
-        Write-Error "Failed to assign group '$($resultGroup.displayName)' to application: $_"
-        throw
+    $groupAssigned = $false
+    for ($attempt = 1; -not $groupAssigned; $attempt++) {
+        try {
+            $resultGroupAppRole = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$($resultSvcPrincipal.id)/appRoleAssignedTo" -Method POST -Body ($groupAppRoleBody | ConvertTo-Json -Depth 20) -ContentType "application/json" -ErrorAction Stop | Out-Null
+            $groupAssigned = $true
+            "## Group '$($resultGroup.displayName)' added to application '$ApplicationFullName'"
+        }
+        catch {
+            $assignmentError = "$($_.ErrorDetails.Message) $($_.Exception.Message)"
+            if (($assignmentError -match 'Not a valid reference update|does not exist|ResourceNotFound') -and ($attempt -lt 6)) {
+                Write-RjRbLog -Message "Group '$($resultGroup.displayName)' is not ready for the assignment yet (attempt $attempt): $assignmentError" -Verbose
+                Start-Sleep -Seconds 10
+                continue
+            }
+            Write-Error "Failed to assign group '$($resultGroup.displayName)' to application: $_" -ErrorAction Continue
+            throw
+        }
     }
 }
 

@@ -26,6 +26,7 @@
   - The SAML fields show their labels such as "SAML reply URL"; SAML sign-in follows the "Sign-in type" choice without a separate switch.
   - Checks for an existing application also when its name contains an apostrophe and stops with the Graph error when the check fails.
   - Calls Microsoft Graph with `Connect-MgGraph` and `Invoke-MgGraphRequest` and requires Microsoft.Graph.Authentication 2.41.2.
+  - Assigns a newly created access group to the application also when Entra ID needs a moment to know the group.
 - Update **Update Application Registration** Runbook in Org/Applications (v1.1.2)
   - Writes the entered web redirect URIs for the sign-in type "Web".
   - Waits 20 seconds after switching the service principal to SAML sign-in, so the following changes find it ready.
@@ -50,6 +51,7 @@
   - The date column and the sort order follow the chosen criterion: `APAssignmentDate` for the Autopilot profile assignment, `IntuneEnrolledDate` for the Intune enrollment.
   - With the Autopilot criterion and grouping by user the CSV date column is now `APAssignmentDate`; evaluations that read `IntuneEnrolledDate` need an update.
   - Lists Autopilot devices that never enrolled as not enrolled, so the report completes instead of counting them as failed device lookups.
+  - Needs only Device.Read.All instead of Device.ReadWrite.All to read the Entra ID devices.
 - Update **List Inactive Devices** Runbook in Org/Security (v1.1.1)
   - Every device has the owner columns, empty for devices without a primary user or owner, so the CSV always contains them.
   - Shows the first registered owner for devices with several owners and fills the country column when listing by last sign-in.
@@ -136,6 +138,7 @@
   - Matches each Intune device to its Entra ID device by device ID, so devices with the same display name each get their own serial number.
   - Skips and counts Intune devices without an Entra ID device ID, without a matching Entra ID device or with an ambiguous device ID.
   - Handles large tenants faster by looking up the Entra ID devices by device ID instead of searching the full list for every device.
+  - Ends as failed after the summary and the report when the serial number could not be written for a device, and names the devices.
 - Update **Sync MFA Secure Users To Group (Scheduled)** Runbook in Org/Security (v1.7.0)
   - Stops before any change when no user qualifies but the group has user members, for example after a typo in the secure methods override; a dry run still shows the removals.
   - Stops before any change when an admin role holder, a role-assignable group or an excluded user cannot be looked up.

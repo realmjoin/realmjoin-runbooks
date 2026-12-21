@@ -6,7 +6,7 @@
             "Id": "00000003-0000-0000-c000-000000000000",
             "AppRoleAssignments": [
                 {
-                    "Value": "Device.ReadWrite.All",
+                    "Value": "Device.Read.All",
                     "Reason": "Reads Entra device objects for device-property grouping"
                 },
                 {
