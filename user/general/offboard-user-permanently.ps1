@@ -278,7 +278,7 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.4.0"
+$Version = "1.4.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 # Sanity checks
@@ -382,7 +382,7 @@ if ($RevokeAccess) {
 Write-RjRbLog "Getting list of group memberships for user '$UserName'."
 # Only direct memberships: memberOf (unlike getMemberGroups or transitiveMemberOf) does not list groups the user
 # is in through a nested group. Those can not be removed from the user and must stay untouched.
-$membershipSelect = "id,displayName,groupTypes,mail,mailEnabled,securityEnabled,isAssignableToRoles,onPremisesSyncEnabled"
+$membershipSelect = "id,displayName,groupTypes,mail,mailEnabled,securityEnabled,isAssignableToRole,onPremisesSyncEnabled"
 $memberships = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/users/$($targetUser.id)/memberOf/microsoft.graph.group?`$select=$membershipSelect&`$top=999")
 if ($exportGroupMemberships) {
     "## Exporting the list of group memberships to the storage account."
@@ -674,7 +674,7 @@ if ($ChangeGroupsSelector -ne 0) {
             if ($_.groupTypes -contains "DynamicMembership") {
                 "## Group '$($_.DisplayName)' is a dynamic group - skipping."
             }
-            elseif ($_.isAssignableToRoles) {
+            elseif ($_.isAssignableToRole) {
                 # this would require RoleManagement.ReadWrite.Directory permission and "Privileged Role Administrator" Role for RJ
                 "## Skipping role group '$($_.displayName)'"
                 "## - Role assignable groups can not be managed via RJ - Privileged Role Management permission required"
