@@ -81,10 +81,12 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Report Expiring Application Credentials (Scheduled)](#report-expiring-application-credentials-(scheduled))
       - [Update Application Registration](#update-application-registration)
   - [Collab](#org-collab)
+      - [Add Or Remove SharePoint SiteCollection App Permission](#add-or-remove-sharepoint-sitecollection-app-permission)
       - [Check OneDrive Status](#check-onedrive-status)
       - [Fix SharePoint User Id Mismatch](#fix-sharepoint-user-id-mismatch)
       - [Get SharePoint SiteCollection Settings](#get-sharepoint-sitecollection-settings)
       - [Get SharePoint Tenant Settings](#get-sharepoint-tenant-settings)
+      - [List SharePoint SiteCollection App Permission](#list-sharepoint-sitecollection-app-permission)
       - [List SharePoint SiteCollection Permission](#list-sharepoint-sitecollection-permission)
       - [List SharePoint SiteCollections](#list-sharepoint-sitecollections)
       - [Remove Inactive Guests From SharePoint (Scheduled)](#remove-inactive-guests-from-sharepoint-(scheduled))
@@ -2373,6 +2375,38 @@ Org \ Applications \ Update Application Registration
 <a name='org-collab'></a>
 
 ## Collab
+<a name='org-collab-add-or-remove-sharepoint-sitecollection-app-permission'></a>
+
+### Add Or Remove SharePoint SiteCollection App Permission
+#### Grant or remove a Sites.Selected app permission on a site collection
+
+#### Description
+
+Grants an Entra ID app Read, Write, Manage or FullControl access to one SharePoint site collection, or removes it again. Apps with the Sites.Selected permission reach only the sites granted this way, with application and delegated access. An existing permission of the app is changed to the selected level, not added a second time. Removing deletes all permissions of the app on the site. The permissions are shown before and after the change.
+
+#### Where to find
+
+Org \ Collab \ Add Or Remove SharePoint SiteCollection App Permission
+
+## Parameter behaviour
+
+- Use this runbook for apps that have the permission `Sites.Selected` (Microsoft Graph or SharePoint). Such an app has no access to any site until it is granted a permission on a site collection with this runbook.
+- The same grant is used for both kinds of `Sites.Selected`:
+  - Application permission (no signed-in user): the app gets exactly the granted level on the site.
+  - Delegated permission (on behalf of a user): the granted level and the signed-in user's own permissions on the site are intersected. The app never gets more than the user has, and the user never gets more than the granted level through the app.
+- `SiteUrl` must point at a site collection root (for example `https://contoso.sharepoint.com/sites/project`), not at a sub-site.
+- `Action` = Add: if the app has no permission on the site, a new one with the selected level is created. If it already has one, it is changed to the selected level (also a downgrade, e.g. from FullControl to Read). If it already has exactly this level, nothing is changed.
+- `Action` = Remove: every permission of the app on the site is removed. `Permission` and `DisplayName` are ignored.
+- `DisplayName` is only stored when a new permission is created. If it is empty, the app's name from Entra ID is used, or the App ID if the name cannot be read.
+- Permission levels: Read and Write give access to the content, Manage also allows managing lists and libraries, FullControl gives full control of the site collection.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org-collab-check-onedrive-status'></a>
 
 ### Check OneDrive Status
@@ -2538,6 +2572,32 @@ The settings are listed grouped by category: General, Sharing, Access and securi
 - Storage quota values (`StorageQuota`, `OneDriveStorageQuota`, `BonusStorageQuotaMB`, `ArchivedFileStorageUsageMB`) are in MB.
 
 The Output Data tab contains all listed settings as one table with the columns Category, Setting and Value.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-list-sharepoint-sitecollection-app-permission'></a>
+
+### List SharePoint SiteCollection App Permission
+#### List the apps with Sites.Selected access to a site collection
+
+#### Description
+
+Lists every Entra ID app that was granted access to one SharePoint site collection, as used by apps with the Sites.Selected permission. Each entry shows the display name stored with the permission, the App ID, the permission level and the permission ID. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ List SharePoint SiteCollection App Permission
+
+## Parameter behaviour
+
+- `SiteUrl` must point at a site collection root (for example `https://contoso.sharepoint.com/sites/project`), not at a sub-site.
+- Lists the permissions that were granted to apps with the permission `Sites.Selected` (application or delegated), for example with the runbook Add Or Remove SharePoint SiteCollection App Permission. Apps with tenant-wide permissions such as `Sites.Read.All` are not listed, because they have no entry on the site.
+- The display name is the name stored with the permission when it was granted. It can differ from the app's name in Entra ID.
 
 
 

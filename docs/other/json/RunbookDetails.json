@@ -7997,6 +7997,138 @@
     }
   },
   {
+    "RunbookDisplayName": "Add Or Remove SharePoint SiteCollection App Permission",
+    "RunbookDisplayPath": "Org \\ Collab \\ Add Or Remove SharePoint SiteCollection App Permission",
+    "RelativeRunbookPath": "org/collab/add-or-remove-SharePoint-SiteCollection-app-permission.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "Grant or remove a Sites.Selected app permission on a site collection",
+    "Description": "Grants an Entra ID app Read, Write, Manage or FullControl access to one SharePoint site collection, or removes it again. Apps with the Sites.Selected permission reach only the sites granted this way, with application and delegated access. An existing permission of the app is changed to the selected level, not added a second time. Removing deletes all permissions of the app on the site. The permissions are shown before and after the change.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "Add",
+        "description": [
+          {
+            "Text": "\"Add\" grants the permission or changes an existing one to the selected level. \"Remove\" deletes all permissions of the app on the site."
+          }
+        ],
+        "globbing": "false",
+        "name": "Action",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Application (client) ID of the Entra ID app registration that has the Sites.Selected permission."
+          }
+        ],
+        "globbing": "false",
+        "name": "AppId",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name stored with the permission so it can be recognized later, e.g. \"Move-IT Automation - Write\". It does not have to match the app name. Leave empty to use the app's name from Entra ID. Only used when a new permission is created."
+          }
+        ],
+        "globbing": "false",
+        "name": "DisplayName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "Read",
+        "description": [
+          {
+            "Text": "Permission level to grant: Read, Write, Manage or FullControl. Only used with Add."
+          }
+        ],
+        "globbing": "false",
+        "name": "Permission",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project."
+          }
+        ],
+        "globbing": "false",
+        "name": "SiteUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      }
+    ],
+    "DocsContent": "## Parameter behaviour\n\n- Use this runbook for apps that have the permission `Sites.Selected` (Microsoft Graph or SharePoint). Such an app has no access to any site until it is granted a permission on a site collection with this runbook.\n- The same grant is used for both kinds of `Sites.Selected`:\n  - Application permission (no signed-in user): the app gets exactly the granted level on the site.\n  - Delegated permission (on behalf of a user): the granted level and the signed-in user's own permissions on the site are intersected. The app never gets more than the user has, and the user never gets more than the granted level through the app.\n- `SiteUrl` must point at a site collection root (for example `https://contoso.sharepoint.com/sites/project`), not at a sub-site.\n- `Action` = Add: if the app has no permission on the site, a new one with the selected level is created. If it already has one, it is changed to the selected level (also a downgrade, e.g. from FullControl to Read). If it already has exactly this level, nothing is changed.\n- `Action` = Remove: every permission of the app on the site is removed. `Permission` and `DisplayName` are ignored.\n- `DisplayName` is only stored when a new permission is created. If it is empty, the app's name from Entra ID is used, or the App ID if the name cannot be read.\n- Permission levels: Read and Write give access to the content, Manage also allows managing lists and libraries, FullControl gives full control of the site collection.\n",
+    "DocsContentEncoded": "IyMgUGFyYW1ldGVyIGJlaGF2aW91cgoKLSBVc2UgdGhpcyBydW5ib29rIGZvciBhcHBzIHRoYXQgaGF2ZSB0aGUgcGVybWlzc2lvbiBgU2l0ZXMuU2VsZWN0ZWRgIChNaWNyb3NvZnQgR3JhcGggb3IgU2hhcmVQb2ludCkuIFN1Y2ggYW4gYXBwIGhhcyBubyBhY2Nlc3MgdG8gYW55IHNpdGUgdW50aWwgaXQgaXMgZ3JhbnRlZCBhIHBlcm1pc3Npb24gb24gYSBzaXRlIGNvbGxlY3Rpb24gd2l0aCB0aGlzIHJ1bmJvb2suCi0gVGhlIHNhbWUgZ3JhbnQgaXMgdXNlZCBmb3IgYm90aCBraW5kcyBvZiBgU2l0ZXMuU2VsZWN0ZWRgOgogIC0gQXBwbGljYXRpb24gcGVybWlzc2lvbiAobm8gc2lnbmVkLWluIHVzZXIpOiB0aGUgYXBwIGdldHMgZXhhY3RseSB0aGUgZ3JhbnRlZCBsZXZlbCBvbiB0aGUgc2l0ZS4KICAtIERlbGVnYXRlZCBwZXJtaXNzaW9uIChvbiBiZWhhbGYgb2YgYSB1c2VyKTogdGhlIGdyYW50ZWQgbGV2ZWwgYW5kIHRoZSBzaWduZWQtaW4gdXNlcidzIG93biBwZXJtaXNzaW9ucyBvbiB0aGUgc2l0ZSBhcmUgaW50ZXJzZWN0ZWQuIFRoZSBhcHAgbmV2ZXIgZ2V0cyBtb3JlIHRoYW4gdGhlIHVzZXIgaGFzLCBhbmQgdGhlIHVzZXIgbmV2ZXIgZ2V0cyBtb3JlIHRoYW4gdGhlIGdyYW50ZWQgbGV2ZWwgdGhyb3VnaCB0aGUgYXBwLgotIGBTaXRlVXJsYCBtdXN0IHBvaW50IGF0IGEgc2l0ZSBjb2xsZWN0aW9uIHJvb3QgKGZvciBleGFtcGxlIGBodHRwczovL2NvbnRvc28uc2hhcmVwb2ludC5jb20vc2l0ZXMvcHJvamVjdGApLCBub3QgYXQgYSBzdWItc2l0ZS4KLSBgQWN0aW9uYCA9IEFkZDogaWYgdGhlIGFwcCBoYXMgbm8gcGVybWlzc2lvbiBvbiB0aGUgc2l0ZSwgYSBuZXcgb25lIHdpdGggdGhlIHNlbGVjdGVkIGxldmVsIGlzIGNyZWF0ZWQuIElmIGl0IGFscmVhZHkgaGFzIG9uZSwgaXQgaXMgY2hhbmdlZCB0byB0aGUgc2VsZWN0ZWQgbGV2ZWwgKGFsc28gYSBkb3duZ3JhZGUsIGUuZy4gZnJvbSBGdWxsQ29udHJvbCB0byBSZWFkKS4gSWYgaXQgYWxyZWFkeSBoYXMgZXhhY3RseSB0aGlzIGxldmVsLCBub3RoaW5nIGlzIGNoYW5nZWQuCi0gYEFjdGlvbmAgPSBSZW1vdmU6IGV2ZXJ5IHBlcm1pc3Npb24gb2YgdGhlIGFwcCBvbiB0aGUgc2l0ZSBpcyByZW1vdmVkLiBgUGVybWlzc2lvbmAgYW5kIGBEaXNwbGF5TmFtZWAgYXJlIGlnbm9yZWQuCi0gYERpc3BsYXlOYW1lYCBpcyBvbmx5IHN0b3JlZCB3aGVuIGEgbmV3IHBlcm1pc3Npb24gaXMgY3JlYXRlZC4gSWYgaXQgaXMgZW1wdHksIHRoZSBhcHAncyBuYW1lIGZyb20gRW50cmEgSUQgaXMgdXNlZCwgb3IgdGhlIEFwcCBJRCBpZiB0aGUgbmFtZSBjYW5ub3QgYmUgcmVhZC4KLSBQZXJtaXNzaW9uIGxldmVsczogUmVhZCBhbmQgV3JpdGUgZ2l2ZSBhY2Nlc3MgdG8gdGhlIGNvbnRlbnQsIE1hbmFnZSBhbHNvIGFsbG93cyBtYW5hZ2luZyBsaXN0cyBhbmQgbGlicmFyaWVzLCBGdWxsQ29udHJvbCBnaXZlcyBmdWxsIGNvbnRyb2wgb2YgdGhlIHNpdGUgY29sbGVjdGlvbi4K",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Get-PnPEntraIDAppSitePermission, Grant-PnPEntraIDAppSitePermission, Set-PnPEntraIDAppSitePermission and Revoke-PnPEntraIDAppSitePermission read and change the app permissions of the site collection through the Microsoft Graph site permissions API, which requires Sites.FullControl.All.\"\n                },\n                {\n                    \"Value\": \"Application.Read.All\",\n                    \"Reason\": \"Reads the app's name from Entra ID to use as display name of a new permission when no display name is given. Without it the App ID is used as display name.\",\n                    \"Optional\": true\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": []\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "Application.Read.All",
+            "Sites.FullControl.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": []
+    }
+  },
+  {
     "RunbookDisplayName": "Check OneDrive Status",
     "RunbookDisplayPath": "Org \\ Collab \\ Check OneDrive Status",
     "RelativeRunbookPath": "org/collab/check-OneDrive-status.ps1",
@@ -8508,6 +8640,69 @@
       "ManualPermissions": [
         "SharePoint Online: grant the 'Sites.FullControl.All' application permission on the Office 365 SharePoint Online API (AppId 00000003-0000-0ff1-ce00-000000000000) to the Automation account's system-assigned managed identity. This SharePoint app-only grant cannot be made through the standard Entra app-role-assignment automation used for Microsoft Graph and must be assigned manually per tenant."
       ]
+    }
+  },
+  {
+    "RunbookDisplayName": "List SharePoint SiteCollection App Permission",
+    "RunbookDisplayPath": "Org \\ Collab \\ List SharePoint SiteCollection App Permission",
+    "RelativeRunbookPath": "org/collab/list-SharePoint-SiteCollection-app-permission.ps1",
+    "RelativeRunbookPath_PathOnly": "org/collab",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Collab",
+    "Synopsis": "List the apps with Sites.Selected access to a site collection",
+    "Description": "Lists every Entra ID app that was granted access to one SharePoint site collection, as used by apps with the Sites.Selected permission. Each entry shows the display name stored with the permission, the App ID, the permission level and the permission ID. Nothing is changed.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project."
+          }
+        ],
+        "globbing": "false",
+        "name": "SiteUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      }
+    ],
+    "DocsContent": "## Parameter behaviour\n\n- `SiteUrl` must point at a site collection root (for example `https://contoso.sharepoint.com/sites/project`), not at a sub-site.\n- Lists the permissions that were granted to apps with the permission `Sites.Selected` (application or delegated), for example with the runbook Add Or Remove SharePoint SiteCollection App Permission. Apps with tenant-wide permissions such as `Sites.Read.All` are not listed, because they have no entry on the site.\n- The display name is the name stored with the permission when it was granted. It can differ from the app's name in Entra ID.\n",
+    "DocsContentEncoded": "IyMgUGFyYW1ldGVyIGJlaGF2aW91cgoKLSBgU2l0ZVVybGAgbXVzdCBwb2ludCBhdCBhIHNpdGUgY29sbGVjdGlvbiByb290IChmb3IgZXhhbXBsZSBgaHR0cHM6Ly9jb250b3NvLnNoYXJlcG9pbnQuY29tL3NpdGVzL3Byb2plY3RgKSwgbm90IGF0IGEgc3ViLXNpdGUuCi0gTGlzdHMgdGhlIHBlcm1pc3Npb25zIHRoYXQgd2VyZSBncmFudGVkIHRvIGFwcHMgd2l0aCB0aGUgcGVybWlzc2lvbiBgU2l0ZXMuU2VsZWN0ZWRgIChhcHBsaWNhdGlvbiBvciBkZWxlZ2F0ZWQpLCBmb3IgZXhhbXBsZSB3aXRoIHRoZSBydW5ib29rIEFkZCBPciBSZW1vdmUgU2hhcmVQb2ludCBTaXRlQ29sbGVjdGlvbiBBcHAgUGVybWlzc2lvbi4gQXBwcyB3aXRoIHRlbmFudC13aWRlIHBlcm1pc3Npb25zIHN1Y2ggYXMgYFNpdGVzLlJlYWQuQWxsYCBhcmUgbm90IGxpc3RlZCwgYmVjYXVzZSB0aGV5IGhhdmUgbm8gZW50cnkgb24gdGhlIHNpdGUuCi0gVGhlIGRpc3BsYXkgbmFtZSBpcyB0aGUgbmFtZSBzdG9yZWQgd2l0aCB0aGUgcGVybWlzc2lvbiB3aGVuIGl0IHdhcyBncmFudGVkLiBJdCBjYW4gZGlmZmVyIGZyb20gdGhlIGFwcCdzIG5hbWUgaW4gRW50cmEgSUQuCg==",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Sites.FullControl.All\",\n                    \"Reason\": \"Get-PnPEntraIDAppSitePermission reads the app permissions of the site collection through the Microsoft Graph site permissions API, which requires Sites.FullControl.All. A read-only permission is not accepted for this API.\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": []\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "Sites.FullControl.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": []
     }
   },
   {
@@ -32650,7 +32845,7 @@
         "defaultValue": "0",
         "description": [
           {
-            "Text": "Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under \"Group to add or keep\". Dynamic, role-assignable and on-premises groups are skipped and listed."
+            "Text": "Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Only direct memberships are removed, inherited ones stay. Dynamic, role-assignable and on-premises groups are skipped and listed."
           }
         ],
         "globbing": "false",
@@ -32735,7 +32930,7 @@
         "defaultValue": "False",
         "description": [
           {
-            "Text": "Exports the user's group memberships to a file and returns a download link before groups and licenses are changed. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships."
+            "Text": "Exports the user's group memberships, including those inherited through nested groups, to a file with a download link before groups and licenses change. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships."
           }
         ],
         "globbing": "false",

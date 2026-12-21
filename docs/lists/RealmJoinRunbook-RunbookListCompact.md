@@ -59,10 +59,12 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Report Application Registration | Report all application registrations, including deleted ones |
 |  |  | Report Expiring Application Credentials (Scheduled) | Report expiring client secrets and certificates of app registrations |
 |  |  | Update Application Registration | Update redirect URIs, SAML and sign-in settings of an app registration |
-|  | Collab | Check OneDrive Status | Check whether a user's OneDrive is active, locked or deleted |
+|  | Collab | Add Or Remove SharePoint SiteCollection App Permission | Grant or remove a Sites.Selected app permission on a site collection |
+|  |  | Check OneDrive Status | Check whether a user's OneDrive is active, locked or deleted |
 |  |  | Fix SharePoint User Id Mismatch | Find and remove SharePoint site user ID mismatches for selected users |
 |  |  | Get SharePoint SiteCollection Settings | List the settings of a SharePoint site collection |
 |  |  | Get SharePoint Tenant Settings | List the SharePoint and OneDrive tenant settings |
+|  |  | List SharePoint SiteCollection App Permission | List the apps with Sites.Selected access to a site collection |
 |  |  | List SharePoint SiteCollection Permission | List the administrators and members of a SharePoint site |
 |  |  | List SharePoint SiteCollections | List all SharePoint site collections of the tenant |
 |  |  | Remove Inactive Guests From SharePoint (Scheduled) | Remove disabled inactive guests from SharePoint sites and OneDrives |

@@ -24,10 +24,12 @@
   - [Update Application Registration](applications/update-application-registration.md)
 <a name='org-collab'></a>
 ## Collab
+  - [Add Or Remove SharePoint SiteCollection App Permission](collab/add-or-remove-sharepoint-sitecollection-app-permission.md)
   - [Check OneDrive Status](collab/check-onedrive-status.md)
   - [Fix SharePoint User Id Mismatch](collab/fix-sharepoint-user-id-mismatch.md)
   - [Get SharePoint SiteCollection Settings](collab/get-sharepoint-sitecollection-settings.md)
   - [Get SharePoint Tenant Settings](collab/get-sharepoint-tenant-settings.md)
+  - [List SharePoint SiteCollection App Permission](collab/list-sharepoint-sitecollection-app-permission.md)
   - [List SharePoint SiteCollection Permission](collab/list-sharepoint-sitecollection-permission.md)
   - [List SharePoint SiteCollections](collab/list-sharepoint-sitecollections.md)
   - [Remove Inactive Guests From SharePoint (Scheduled)](collab/remove-inactive-guests-from-sharepoint_scheduled.md)

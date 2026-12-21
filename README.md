@@ -106,10 +106,12 @@ Apart from the following runbook descriptions, further content such as runbook o
     - [Update Application Registration](docs/org/applications/update-application-registration.md)
   - [Collab](docs/org/README.md#org-collab)
 
+    - [Add Or Remove SharePoint SiteCollection App Permission](docs/org/collab/add-or-remove-sharepoint-sitecollection-app-permission.md)
     - [Check OneDrive Status](docs/org/collab/check-onedrive-status.md)
     - [Fix SharePoint User Id Mismatch](docs/org/collab/fix-sharepoint-user-id-mismatch.md)
     - [Get SharePoint SiteCollection Settings](docs/org/collab/get-sharepoint-sitecollection-settings.md)
     - [Get SharePoint Tenant Settings](docs/org/collab/get-sharepoint-tenant-settings.md)
+    - [List SharePoint SiteCollection App Permission](docs/org/collab/list-sharepoint-sitecollection-app-permission.md)
     - [List SharePoint SiteCollection Permission](docs/org/collab/list-sharepoint-sitecollection-permission.md)
     - [List SharePoint SiteCollections](docs/org/collab/list-sharepoint-sitecollections.md)
     - [Remove Inactive Guests From SharePoint (Scheduled)](docs/org/collab/remove-inactive-guests-from-sharepoint_scheduled.md)
