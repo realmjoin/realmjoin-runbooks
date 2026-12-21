@@ -99,19 +99,32 @@ try {
         if (-not $DisplayName) {
             $DisplayName = $Nickname
         }
-        # The Name of a recipient must be unique; a common local part such as "info" is often taken, then a number is added
-        $contactName = $Nickname
-        $nameSuffix = 1
-        while (@(Get-EXORecipient -Filter "Name -eq '$($contactName -replace "'", "''")'" -ResultSize 1 -ErrorAction Stop).Count -gt 0) {
-            $nameSuffix++
-            if ($nameSuffix -gt 9) {
-                throw "The names '$Nickname' to '$Nickname-9' are already used by other recipients, so no mail contact was created for '$DesiredAddress'. Nothing was changed."
+        # The Name of a recipient must be unique and has at most 64 characters. The friendly address is unique by itself and
+        # tells admins what the contact is for; only a longer address falls back to its local part, numbered when taken.
+        $nameCandidates = @()
+        if ($DesiredAddress.Length -le 64) {
+            $nameCandidates += $DesiredAddress
+        }
+        $nameCandidates += $Nickname
+        $nameCandidates += @(2..9 | ForEach-Object { "$Nickname-$_" })
+        # The alias is derived from the name; an @ is not allowed there, so it becomes a period (info.contoso.com)
+        $contactName = $null
+        $contactAlias = $null
+        foreach ($nameCandidate in $nameCandidates) {
+            $aliasCandidate = $nameCandidate -replace '@', '.'
+            $nameFilter = "Name -eq '$($nameCandidate -replace "'", "''")' -or Alias -eq '$($aliasCandidate -replace "'", "''")'"
+            if (@(Get-EXORecipient -Filter $nameFilter -ResultSize 1 -ErrorAction Stop).Count -eq 0) {
+                $contactName = $nameCandidate
+                $contactAlias = $aliasCandidate
+                break
             }
-            $contactName = "$Nickname-$nameSuffix"
+        }
+        if (-not $contactName) {
+            throw "The names '$($nameCandidates[0])' to '$Nickname-9' are already used by other recipients, so no mail contact was created for '$DesiredAddress'. Nothing was changed."
         }
         # Create the contact
         try {
-            $contact = New-MailContact -DisplayName $DisplayName -ExternalEmailAddress $RealAddress -name $contactName -ErrorAction Stop
+            $contact = New-MailContact -DisplayName $DisplayName -ExternalEmailAddress $RealAddress -Name $contactName -Alias $contactAlias -ErrorAction Stop
         }
         catch {
             Write-Error "Could not create the mail contact '$contactName' for '$RealAddress': $($_.Exception.Message)" -ErrorAction Continue

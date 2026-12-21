@@ -241,6 +241,10 @@ function Remove-RjRbUpdatableAssetEnrollment {
             Write-Output "- Error: $errorMessage"
             Write-RjRbLog -Message "- Error: $errorMessage" -Verbose
             $failedDevices.Add("$DeviceName ($DeviceId)")
+            # The deployment service answers 403 without details when the permission or the tenant prerequisites are missing
+            if ($null -ne $statusCode -and [int]$statusCode -eq 403) {
+                $script:deploymentServiceDenied = $true
+            }
         }
     }
 }
@@ -274,6 +278,8 @@ $processedDeviceIds = [System.Collections.Generic.HashSet[string]]::new([System.
 
 # Results for the summary, filled by Remove-RjRbUpdatableAssetEnrollment and the loops below
 $unenrolledDevices = [System.Collections.Generic.List[string]]::new()
+$deploymentServiceDenied = $false
+$deploymentServiceHint = "The Windows Update for Business deployment service refused the request (403). The managed identity needs the Graph permission WindowsUpdates.ReadWrite.All, and the tenant needs Windows Enterprise E3/E5 licenses (or equivalent) with the Windows license verification and the features that require Windows diagnostic data turned on in Intune (Tenant administration > Connectors and tokens > Windows data)."
 $notRegisteredDevices = [System.Collections.Generic.List[string]]::new()
 $failedDevices = [System.Collections.Generic.List[string]]::new()
 $failedUsers = [System.Collections.Generic.List[string]]::new()
@@ -349,6 +355,10 @@ Write-Output "Failed or skipped:      $($failedDevices.Count)"
 foreach ($failedDevice in $failedDevices) {
     Write-Output "- $failedDevice"
 }
+if ($deploymentServiceDenied) {
+    Write-Output ""
+    Write-Output $deploymentServiceHint
+}
 if ($IncludeUserOwnedDevices) {
     Write-Output "Users not readable:     $($failedUsers.Count)"
 }
@@ -364,6 +374,9 @@ Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
 if (($failedDevices.Count -gt 0) -or ($failedUsers.Count -gt 0)) {
     if (@($failedDevices | Where-Object { $_ -like '*no Entra device ID*' }).Count -gt 0) {
         Write-Error "Graph returned devices without their Entra device ID. The managed identity needs the Device.Read.All application permission." -ErrorAction Continue
+    }
+    if ($deploymentServiceDenied) {
+        Write-Error $deploymentServiceHint -ErrorAction Continue
     }
     throw "Unenrolling failed for $($failedDevices.Count) device(s) and the owned devices of $($failedUsers.Count) user(s) could not be read."
 }

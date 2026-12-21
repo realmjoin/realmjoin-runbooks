@@ -455,6 +455,16 @@ if ($groupTagList.Count -gt 0 -and ($manufacturerList.Count -gt 0 -or $modelList
 #region     Function Definitions
 ########################################################
 
+# First ten serial numbers of a list, for the final error message
+function Format-SerialList {
+    param([string[]]$Serials)
+    $text = @($Serials | Select-Object -First 10) -join ', '
+    if ($Serials.Count -gt 10) {
+        $text += " and $($Serials.Count - 10) more"
+    }
+    return $text
+}
+
 #endregion
 
 ########################################################
@@ -742,6 +752,7 @@ $wouldDeleteCount = 0
 $entraDeletedCount = 0
 $entraFailedCount = 0
 $deleteFailedSerials = [System.Collections.Generic.List[string]]::new()
+$entraFailedSerials = [System.Collections.Generic.List[string]]::new()
 
 if ($cleanupResults.Count -gt 0) {
     if ($whatIfMode) {
@@ -809,6 +820,7 @@ if ($cleanupResults.Count -gt 0) {
                     else {
                         $candidate.EntraDeviceAction = "DeleteFailed"
                         $entraFailedCount++
+                        $entraFailedSerials.Add($candidate.SerialNumber)
                         Write-RjRbLog -Message "WARNING: Failed to delete Entra device for deviceId $($candidate.AzureAdDeviceId) (serial '$($candidate.SerialNumber)'). Error: $emessage" -NoDebugOnly
                     }
                 }
@@ -1053,13 +1065,19 @@ catch {
     # Already disconnected - nothing to do.
 }
 
-# Fail the job only now, after the report delivery and the cleanup
+# Fail the job only now, after the report delivery and the cleanup, so a scheduled run shows that something needs a look
+$failureMessages = [System.Collections.Generic.List[string]]::new()
 if ($notEvaluatedDevices.Count -gt 0) {
-    $notEvaluatedSerials = @($notEvaluatedDevices | Select-Object -First 10 | ForEach-Object { $_.SerialNumber }) -join ', '
-    if ($notEvaluatedDevices.Count -gt 10) {
-        $notEvaluatedSerials += " and $($notEvaluatedDevices.Count - 10) more"
-    }
-    throw "$($notEvaluatedDevices.Count) Autopilot device(s) could not be evaluated because their detail lookup failed and were not deleted. Run the runbook again later. Serial numbers: $notEvaluatedSerials"
+    $failureMessages.Add("$($notEvaluatedDevices.Count) Autopilot device(s) could not be evaluated because their detail lookup failed and were not deleted. Run the runbook again later. Serial numbers: $(Format-SerialList -Serials @($notEvaluatedDevices | ForEach-Object { $_.SerialNumber }))")
+}
+if ($failedCount -gt 0) {
+    $failureMessages.Add("$failedCount Autopilot device(s) could not be deleted and need a manual check. Serial numbers: $(Format-SerialList -Serials $deleteFailedSerials)")
+}
+if ($entraFailedCount -gt 0) {
+    $failureMessages.Add("The Entra ID device object of $entraFailedCount Autopilot device(s) could not be deleted and needs a manual check. Serial numbers: $(Format-SerialList -Serials $entraFailedSerials)")
+}
+if ($failureMessages.Count -gt 0) {
+    throw ($failureMessages -join ' ')
 }
 
 Write-Output "Done!"

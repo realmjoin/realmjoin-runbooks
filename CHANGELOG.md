@@ -1,5 +1,20 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-21
+
+- Update **Add Or Remove Owner** Runbook in Group/General (v1.0.4)
+  - Makes a new owner also a member only in Microsoft 365 groups; in security groups the user becomes an owner without getting the group's access, licenses or policies.
+  - Stops before a change when the user, the group or its owners cannot be read, and reports a failed owner or member change with the Graph error.
+- Update **Delete Application Registration** Runbook in Org/Applications (v1.1.0)
+  - Keeps the groups assigned to the application by default and lists them in the Output Data table "Assigned groups".
+  - New option "Delete assigned groups?" deletes only the groups that are assigned to no other application, assign no licenses and cannot hold Entra ID roles.
+  - Ends as failed when an assigned group cannot be deleted; with the option on it stops before any change when the assignments cannot be read.
+- Update **Offboard User Temporarily** Runbook in User/General (v1.3.0)
+  - Stops before any change when the planned license or group changes would leave the user's mailbox without an Exchange Online license, which would delete the mailbox after 30 days.
+  - Checks the license of "Group to add or keep" with the optional permission Organization.Read.All when the user does not hold that license yet.
+  - Skips role-assignable groups as described and lists them.
+  - Ends as failed and names the steps when removing a group or the licenses fails.
+
 ## 2026-12-16
 
 - Update **Add Application Registration** Runbook in Org/Applications (v1.0.3)
@@ -29,6 +44,7 @@
 - Update **Enrolled Devices Report (Scheduled)** Runbook in Org/General (v1.1.1)
   - Grouping by an attribute named like the fixed columns Serial, User or Model, such as the device model, works and adds the column `<attribute> (group)`.
   - The date column and the sort order follow the chosen criterion: `APAssignmentDate` for the Autopilot profile assignment, `IntuneEnrolledDate` for the Intune enrollment.
+  - With the Autopilot criterion and grouping by user the CSV date column is now `APAssignmentDate`; evaluations that read `IntuneEnrolledDate` need an update.
   - Lists Autopilot devices that never enrolled as not enrolled, so the report completes instead of counting them as failed device lookups.
 - Update **List Inactive Devices** Runbook in Org/Security (v1.1.1)
   - Every device has the owner columns, empty for devices without a primary user or owner, so the CSV always contains them.
@@ -83,6 +99,7 @@
   - Unenrolls devices by their Entra ID device ID, which Windows Update for Business uses; the managed identity needs the additional permission Device.Read.All.
   - Shows "Triggered" only for successful calls and the Graph error for failed ones; devices that are not registered are reported as nothing to unenroll.
   - Ends with a summary and fails the run when a device could not be unenrolled or the devices of a user could not be read.
+  - Explains a refusal (403) of the Windows Update for Business deployment service with the permission and the tenant prerequisites it needs.
 - Update **Add User** Runbook in Org/General (v1.0.2)
   - Generates a random 16-character start password with upper and lower case letters, digits and symbols when none is given.
   - Stops with an error when the tenant details or the availability of the sign-in name cannot be read.
@@ -103,7 +120,7 @@
   - Keeps the groups that assign the mailbox's licenses when it needs a license and no license group for Exchange Online Plan 2 is assigned.
 - Update **Add Or Remove Teams Mailcontact** Runbook in Org/Mail (v1.0.3)
   - Updates the email addresses of the mail contact also when its name matches the alias or display name of another recipient.
-  - Creates the mail contact with a number added to its name, such as "info-2", when another recipient already uses the name; the address book name stays the same.
+  - Names a new mail contact after its friendly address, such as "info@contoso.com" with the alias "info.contoso.com", which no other recipient uses; the address book name stays the part before the @. Addresses longer than 64 characters use that part, numbered when taken.
   - Stops with the Exchange Online error when looking up, creating or updating the mail contact fails.
 - Update **Hide Mailboxes (Scheduled)** Runbook in Org/Mail (v1.0.4)
   - Hides or shows all Bookings calendars, also in organizations with more than 1000 of them.
@@ -122,6 +139,7 @@
   - The iOS option also covers devices that report iPadOS.
 - Update **Cleanup Autopilot Devices (Scheduled)** Runbook in Org/Devices (v1.4.1)
   - A device whose Intune contact history cannot be read is never deleted; it is listed as "Not evaluated" and the run ends as failed after the report.
+  - The run also ends as failed after the report when Autopilot or Entra ID deletions fail, and names their serial numbers.
 - Update **Delete Stale Devices (Scheduled)** Runbook in Org/Devices (v2.4.0)
   - The iOS option also covers devices that report iPadOS: stale iPads are now listed and, with deletion switched on, deleted.
   - Summary, email and Output Data count iOS and iPadOS devices together as "iOS/iPadOS devices".
