@@ -131,6 +131,12 @@
   - Empty and placeholder serial numbers such as "Default string" do not count as the same serial number; such duplicates are renamed as usual.
   - Writes the new name to Intune and Windows Autopilot only when Intune can rename the device, so both keep the same name for skipped devices.
   - The summary counts duplicates that are personally owned or on another platform and duplicates with a pending rename on their own lines.
+  - New "Action" choice "Only list duplicate devices" shows which devices would be renamed and changes nothing; existing schedules keep renaming.
+  - "Device name prefix" and "Total name length" are needed only for renaming.
+  - Lists every record of a duplicate name with its result in the Output Data table "Duplicate device names".
+  - Does not rename a device again while its last rename waits for a restart (done within the last 14 days), so later runs keep the new name.
+  - Stops before any change when a Windows device would get a name longer than 15 characters, with other characters than letters, digits and hyphens, or with digits only.
+  - Picks one of the free names when the prefix leaves three or fewer random digits, instead of giving up after 100 random attempts.
 
 ## 2026-12-11
 

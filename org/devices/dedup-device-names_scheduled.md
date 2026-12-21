@@ -1,7 +1,8 @@
 ## Common use cases
 
-- Schedule the runbook weekly to resolve duplicate device names automatically, for example when cloning workflows give different devices the same name.
-- The Autopilot sync path is idempotent, so unique devices are normalized in Autopilot as well, also on the first run.
+- Run it once with "Only list duplicate devices" to see which devices share a name and which ones a rename would change. This mode changes nothing in Intune or Windows Autopilot and lists every record of a duplicate name with its result in the Output Data table "Duplicate device names".
+- Schedule the runbook weekly with "Rename duplicate devices" to resolve duplicate device names automatically, for example when cloning workflows give different devices the same name.
+- The Autopilot sync path is idempotent, so unique devices are normalized in Autopilot as well, also on the first run. The list mode only counts the Autopilot names that differ.
 
 ## Re-enrolled devices
 
@@ -11,12 +12,18 @@ Empty and placeholder serial numbers, such as "Default string", "To be filled by
 
 ## Devices that are not renamed
 
-Intune renames only corporate-owned Windows and macOS devices. When the newest record of a duplicate name is personally owned or runs another platform, or when a rename queued by an earlier run is still pending, the runbook changes nothing: neither the Intune device nor its Windows Autopilot record gets a new name, so both keep the same name. The summary counts these names separately. A personally owned device or one of another platform keeps its duplicate name and is counted again in the next run; a pending rename takes effect at the next check-in of the device, and its Autopilot record already got the same name in the run that queued it.
+Intune renames only corporate-owned Windows and macOS devices. When the newest record of a duplicate name is personally owned or runs another platform, or when an earlier run already sent a rename, the runbook changes nothing: neither the Intune device nor its Windows Autopilot record gets a new name, so both keep the same name. The summary counts these names separately. A personally owned device or one of another platform keeps its duplicate name and is counted again in the next run.
+
+### Renames wait for a restart
+
+Intune reports a rename as done as soon as the device has accepted it, usually within minutes. Windows applies the new name only at the next restart, and until then the device keeps reporting the duplicate name to Intune. The runbook therefore does not rename a device again while Intune reports a rename as pending or in progress, or as done within the last 14 days, and lists it as waiting for a restart instead. Its Autopilot record already got the new name in the run that sent the rename. A device that has not restarted 14 days after the rename gets a new name in the next run.
 
 ## Parameter interactions
 
-- `NameLength` must be strictly greater than the number of characters in `NamePrefix`. The difference determines how many random digits are appended; for example, `NamePrefix` "CORP" with `NameLength` 8 produces names like "CORP4271".
-- The runbook validates this constraint at startup and fails fast when it is violated.
+- "Device name prefix" and "Total name length" are needed only for "Rename duplicate devices"; the portal hides them for "Only list duplicate devices". Schedules created before the "Action" choice existed keep renaming.
+- "Total name length" must be greater than the length of the prefix. The difference determines how many random digits are appended; for example, the prefix "CORP" with a total length of 8 produces names like "CORP4271". At most 18 random digits are supported.
+- With three or fewer random digits the runbook picks one of the names that are still free, and stops with an error only when every name of the prefix is in use.
+- Windows device names have at most 15 characters, contain only letters, digits and hyphens, and must not consist of digits only. When a Windows device would be renamed and the prefix or the length breaks one of these rules, the runbook stops before it changes anything. For macOS devices with longer names, set the operating system filter to macOS only.
 
 ## Behaviour
 
