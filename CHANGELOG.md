@@ -9,13 +9,16 @@
   - Shows the permissions of the app on the site before and after the change.
 - Add **List SharePoint SiteCollection App Permission** Runbook in Org/Collab (v1.0.0)
   - Lists all apps with a Sites.Selected permission on a site collection with display name, App ID, permission level and permission ID.
+- Show runbook categories and names in the generated runbook documentation as in the RealmJoin Portal
+  - Categories of several words appear with spaces, for example "Agent Identity".
+  - Product names keep their spelling in runbook names, for example "Check OneDrive Status" and "List SharePoint SiteCollections".
 
 ## 2026-12-10
 
 - Add **Notify Users About Expiring Passwords (Scheduled)** Runbook in Org/Security (v1.0.0)
   - Emails enabled member users on fixed days before their Entra ID password expires (default 14, 7, 3 and 1 days), based on the domain's expiry policy.
   - Skips users synced from on-premises Active Directory by default; users with an Entra ID enforced expiry can be included.
-  - Skips federated domains, passwords that never expire and domains without an expiry value, and names the reason in the summary.
+  - Skips external users, federated domains, passwords that never expire and domains without an expiry value, and names the reason in the summary.
   - Built-in email in English or German; a custom subject and text with placeholders can be set in the runbook customization.
   - Optional include and exclude groups, a dry run that only lists who would get an email, and a test recipient that receives every email.
   - Lists expiring and expired passwords, the policy per domain and a summary as Output Data tables.

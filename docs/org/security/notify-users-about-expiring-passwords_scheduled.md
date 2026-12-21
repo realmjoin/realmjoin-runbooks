@@ -3,7 +3,7 @@
 Email users before their Entra ID password expires
 
 ## Detailed description
-Emails enabled member users on the chosen days before their password expires, calculated from the last password change and the expiry policy of their domain. Users synced from an on-premises Active Directory are skipped by default, because their password usually expires by the on-premises policy, which Entra ID does not know. If they are included, only the Entra ID policy counts and an earlier on-premises expiry is missed. Users of federated domains and passwords that never expire are skipped as well.
+Emails enabled member users on the chosen days before their password expires, calculated from the last password change and the expiry policy of their domain. Users synced from an on-premises Active Directory are skipped by default, because their password usually expires by the on-premises policy, which Entra ID does not know. If they are included, only the Entra ID policy counts and an earlier on-premises expiry is missed. External users, users of federated domains and passwords that never expire are skipped as well.
 
 ## Where to find
 Org \ Security \ Notify Users About Expiring Passwords_Scheduled
@@ -20,12 +20,13 @@ Passwords that have already expired are listed in the Output Data tab but not em
 
 | Situation | Reason |
 | --- | --- |
+| External user (user principal name contains `#EXT#`, also with the user type Member) | The password belongs to the home tenant |
 | User synced from on-premises Active Directory | Skipped by default, see below |
 | Domain is federated | The identity provider enforces the password policy |
 | User password set to never expire (`DisablePasswordExpiration`) | No expiry date |
 | Domain password set to never expire | No expiry date |
 | Domain without a password expiry value | Unclear whether passwords expire, see below |
-| User has no email address | Listed with "No email address" when a notification is due |
+| User has no email address | Listed with "No email address" when a notification is due, also when all emails are redirected |
 
 ### Hybrid identities
 
@@ -41,7 +42,7 @@ According to the Microsoft Graph documentation, a domain without a password vali
 
 Run the runbook once with **Dry run?** enabled. It calculates everything and lists in the **Expiring passwords** table who would get an email and at which address, but sends nothing. Check that table and the **Domain policies** and **Summary** tables in the Output Data tab.
 
-To see the actual emails, run it again with **Redirect all emails to** set to your own address. All emails then go to that address, with the affected user in the subject and in the text. Schedule the runbook for all users only after both checks.
+To see the actual emails, run it again with **Redirect all emails to** set to your own address. All emails then go to that address, with the affected user in the subject and in the text. Users without an email address are skipped here as well, so the redirected run sends exactly the emails a live run would send. A value that is not a valid address stops the run before any email is sent; separate several addresses with commas. Schedule the runbook for all users only after both checks.
 
 ## Email language and text
 

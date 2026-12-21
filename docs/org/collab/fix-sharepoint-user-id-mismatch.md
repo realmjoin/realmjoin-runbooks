@@ -1,4 +1,4 @@
-# Fix Sharepoint User Id Mismatch
+# Fix SharePoint User Id Mismatch
 
 Find and remove SharePoint site user ID mismatches for selected users
 
@@ -6,7 +6,7 @@ Find and remove SharePoint site user ID mismatches for selected users
 A site user ID mismatch occurs when a user account is deleted and recreated with the same user principal name. The new account gets a new ID (PUID), but the user information list of every site the old account visited still holds the old ID, which blocks access for the new account. For each selected user the current ID is read from the SharePoint user profile, and every site collection and/or OneDrive in scope is checked for an entry with the same login name but a different ID. Without dry run the stale entries are removed (including the site collection administrator role), so SharePoint adds the user again with the correct ID on the next access. Permissions and SharePoint group memberships are not restored; the groups are listed in the report so they can be granted again. A stale entry on the old OneDrive owned by the user is only reported. Archived, redirect and inaccessible sites are skipped.
 
 ## Where to find
-Org \ Collab \ Fix Sharepoint User Id Mismatch
+Org \ Collab \ Fix SharePoint User Id Mismatch
 
 ## Why this runbook exists
 

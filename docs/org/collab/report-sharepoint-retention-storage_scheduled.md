@@ -1,4 +1,4 @@
-# Report Sharepoint Retention Storage (Scheduled)
+# Report SharePoint Retention Storage (Scheduled)
 
 Report how much storage retention uses in SharePoint sites and OneDrives
 
@@ -6,7 +6,7 @@ Report how much storage retention uses in SharePoint sites and OneDrives
 Measures the hidden Preservation Hold library of SharePoint site collections and OneDrives. When a retention policy, retention label or hold applies to a site, SharePoint keeps deleted content and the original version of edited content in this library, so it grows over time. For every site the size of the library is compared with the total storage the site uses. The run output lists the total retention storage of all scanned sites, a breakdown by site type and the sites with the most retention storage; the complete data set is offered as a CSV download link and can also be sent by email. Give a site URL for an ad hoc analysis of one site collection, or leave it empty and choose all sites, SharePoint sites only or OneDrives only for a scheduled analysis of the whole tenant. Nothing is changed.
 
 ## Where to find
-Org \ Collab \ Report Sharepoint Retention Storage_Scheduled
+Org \ Collab \ Report SharePoint Retention Storage_Scheduled
 
 ## Why this runbook exists
 

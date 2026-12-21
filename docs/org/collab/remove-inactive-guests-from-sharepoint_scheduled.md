@@ -1,4 +1,4 @@
-# Remove Inactive Guests From Sharepoint (Scheduled)
+# Remove Inactive Guests From SharePoint (Scheduled)
 
 Remove disabled inactive guests from all SharePoint sites and OneDrives
 
@@ -6,7 +6,7 @@ Remove disabled inactive guests from all SharePoint sites and OneDrives
 Finds disabled guest accounts without a sign-in for the configured number of days and removes them from the user information list of every SharePoint site collection and OneDrive (equivalent to Remove-SPOUser). This prevents the site user ID mismatch that occurs when a deleted guest is invited again later. All guests are determined first; the expensive pass over all site collections only starts when at least one guest needs to be removed, and every site is visited only once for all guests together. Locked, archived and redirect sites are skipped. The scan can be limited to SharePoint sites or OneDrives, so large tenants can split the work into two scheduled runs. Members of the ignore groups are never touched. Nothing is written to the guest account itself. A dry run lists all removals without changing anything.
 
 ## Where to find
-Org \ Collab \ Remove Inactive Guests From Sharepoint_Scheduled
+Org \ Collab \ Remove Inactive Guests From SharePoint_Scheduled
 
 ## Why this runbook exists
 

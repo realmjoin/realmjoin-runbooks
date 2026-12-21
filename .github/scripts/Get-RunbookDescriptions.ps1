@@ -81,6 +81,16 @@ param(
 ######################################
 #region Functions
 ######################################
+function ConvertTo-PortalDisplayCase {
+    # Capital first letter for every word, the rest as written, the way the RealmJoin Portal shows categories and
+    # runbook names (ToTitleCase would turn "OneDrive" into "Onedrive")
+    param(
+        [string]$Text
+    )
+
+    return [regex]::Replace($Text, '(?<![A-Za-z0-9])[a-z]', { param($match) $match.Value.ToUpperInvariant() })
+}
+
 function Get-RunbookBasics {
     param(
         [string]$runbookPath,
@@ -100,11 +110,10 @@ function Get-RunbookBasics {
         $global:MissingRunbookHelp += $runbookPath
     }
 
-    $TextInfo = (Get-Culture).TextInfo
     $runbookBaseName = Split-Path -LeafBase $runbookPath
 
     # Keep original file name for file creation (with _scheduled)
-    $runbookFileName = ($runbookBaseName | ForEach-Object { $TextInfo.ToTitleCase($_) }) -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
+    $runbookFileName = ($runbookBaseName | ForEach-Object { ConvertTo-PortalDisplayCase $_ }) -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
 
     # Check if the runbook ends with _scheduled
     $isScheduled = $runbookBaseName -match '_scheduled$'
@@ -113,7 +122,7 @@ function Get-RunbookBasics {
         $runbookBaseName = $runbookBaseName -replace '_scheduled$', ''
     }
 
-    $runbookDisplayName = ($runbookBaseName | ForEach-Object { $TextInfo.ToTitleCase($_) }) -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
+    $runbookDisplayName = ($runbookBaseName | ForEach-Object { ConvertTo-PortalDisplayCase $_ }) -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
 
     # Ensure acronyms are uppercase
     $runbookDisplayName = $runbookDisplayName -replace '\bAvd\b', 'AVD' -replace '\bMdm\b', 'MDM'
@@ -123,7 +132,7 @@ function Get-RunbookBasics {
         $runbookDisplayName = $runbookDisplayName + " (Scheduled)"
     }
 
-    $runbookDisplayPath = ($relativeRunbookPath -replace "\.ps1$", "") -replace "[\\/]", ' \ ' | ForEach-Object { $TextInfo.ToTitleCase($_) }
+    $runbookDisplayPath = ($relativeRunbookPath -replace "\.ps1$", "") -replace "[\\/]", ' \ ' | ForEach-Object { ConvertTo-PortalDisplayCase $_ }
     $runbookDisplayPath = $runbookDisplayPath -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
     # Ensure acronyms are uppercase in path too
     $runbookDisplayPath = $runbookDisplayPath -replace '\bAvd\b', 'AVD' -replace '\bMdm\b', 'MDM'
@@ -239,7 +248,8 @@ Get-ChildItem -Path $rootFolder -Recurse -Include "*.ps1" -Exclude $MyInvocation
     $relativeRunbookPath = $CurrentObject.FullName -replace "^$rootFolder[\\/]*", ""
     $RelativeRunbookPath_PathOnly = Split-Path -Path $relativeRunbookPath
     $primaryFolder = ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -First 1).Substring(0, 1).ToUpper() + ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -First 1).Substring(1)
-    $subFolder = ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -Skip 1 | Select-Object -First 1).Substring(0, 1).ToUpper() + ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -Skip 1 | Select-Object -First 1).Substring(1)
+    # Category as the RealmJoin Portal shows it: the words between dashes, each with a capital first letter
+    $subFolder = (ConvertTo-PortalDisplayCase ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -Skip 1 | Select-Object -First 1)) -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
 
     # Get comment-based help content from the current runbook
     $CurrentRunbookBasics = Get-RunbookBasics -runbookPath $CurrentObject.FullName -relativeRunbookPath $relativeRunbookPath

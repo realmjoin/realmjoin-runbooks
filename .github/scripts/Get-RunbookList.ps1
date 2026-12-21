@@ -79,6 +79,16 @@ param(
 ######################################
 #region Functions
 ######################################
+function ConvertTo-PortalDisplayCase {
+    # Capital first letter for every word, the rest as written, the way the RealmJoin Portal shows categories and
+    # runbook names (ToTitleCase would turn "OneDrive" into "Onedrive")
+    param(
+        [string]$Text
+    )
+
+    return [regex]::Replace($Text, '(?<![A-Za-z0-9])[a-z]', { param($match) $match.Value.ToUpperInvariant() })
+}
+
 function Get-RunbookBasics {
     param(
         [string]$runbookPath,
@@ -97,9 +107,8 @@ function Get-RunbookBasics {
         }
     }
 
-    $TextInfo = (Get-Culture).TextInfo
-    $runbookDisplayName = (Split-Path -LeafBase $runbookPath | ForEach-Object { $TextInfo.ToTitleCase($_) }) -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
-    $runbookDisplayPath = ($relativeRunbookPath -replace "\.ps1$", "") -replace "[\\/]", ' \ ' | ForEach-Object { $TextInfo.ToTitleCase($_) }
+    $runbookDisplayName = (Split-Path -LeafBase $runbookPath | ForEach-Object { ConvertTo-PortalDisplayCase $_ }) -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
+    $runbookDisplayPath = ($relativeRunbookPath -replace "\.ps1$", "") -replace "[\\/]", ' \ ' | ForEach-Object { ConvertTo-PortalDisplayCase $_ }
     $runbookDisplayPath = $runbookDisplayPath -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
 
     # Fix common acronyms to be uppercase
@@ -310,7 +319,8 @@ Get-ChildItem -Path $rootFolder -Recurse -Include "*.ps1" -Exclude $MyInvocation
     $relativeRunbookPath = $CurrentObject.FullName -replace "^$rootFolder[\\/]*", ""
     $RelativeRunbookPath_PathOnly = Split-Path -Path $relativeRunbookPath
     $primaryFolder = ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -First 1).Substring(0, 1).ToUpper() + ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -First 1).Substring(1)
-    $subFolder = ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -Skip 1 | Select-Object -First 1).Substring(0, 1).ToUpper() + ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -Skip 1 | Select-Object -First 1).Substring(1)
+    # Category as the RealmJoin Portal shows it: the words between dashes, each with a capital first letter
+    $subFolder = (ConvertTo-PortalDisplayCase ($RelativeRunbookPath_PathOnly -split "[\\/]" | Select-Object -Skip 1 | Select-Object -First 1)) -replace "([a-zA-Z0-9])-([a-zA-Z0-9])", '$1 $2'
 
     # Replace "Org" with "Organization"
     if ($primaryFolder -eq "Org") {

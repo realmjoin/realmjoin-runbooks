@@ -3,7 +3,7 @@
 	Email users before their Entra ID password expires
 
 	.DESCRIPTION
-	Emails enabled member users on the chosen days before their password expires, calculated from the last password change and the expiry policy of their domain. Users synced from an on-premises Active Directory are skipped by default, because their password usually expires by the on-premises policy, which Entra ID does not know. If they are included, only the Entra ID policy counts and an earlier on-premises expiry is missed. Users of federated domains and passwords that never expire are skipped as well.
+	Emails enabled member users on the chosen days before their password expires, calculated from the last password change and the expiry policy of their domain. Users synced from an on-premises Active Directory are skipped by default, because their password usually expires by the on-premises policy, which Entra ID does not know. If they are included, only the Entra ID policy counts and an earlier on-premises expiry is missed. External users, users of federated domains and passwords that never expire are skipped as well.
 
 	.PARAMETER NotificationDays
 	Users get an email when their password expires in exactly this many days. Separate several values with commas, for example 14,7,3,1. Schedule the runbook daily so that no notification day is missed.
@@ -247,7 +247,18 @@ if ($IncludeUserGroup -and $ExcludeUserGroup -and ($IncludeUserGroup -eq $Exclud
     throw "Include and exclude group are identical"
 }
 
-$overrideActive = -not [string]::IsNullOrWhiteSpace($OverrideEmailRecipient)
+# A redirect value that holds no valid address must stop the run: treating it as empty would email the users
+$overrideActive = $false
+if ($OverrideEmailRecipient) {
+    $overrideAddresses = @($OverrideEmailRecipient -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $invalidOverrideAddresses = @($overrideAddresses | Where-Object { $_ -notmatch '^[^@\s;]+@[^@\s;]+\.[^@\s;]+$' })
+    if ($overrideAddresses.Count -eq 0 -or $invalidOverrideAddresses.Count -gt 0) {
+        Write-Error "'Redirect all emails to' does not hold valid email addresses: '$OverrideEmailRecipient'. Separate several addresses with commas, or leave the field empty to email the users." -ErrorAction Continue
+        throw "Invalid redirect address"
+    }
+    $OverrideEmailRecipient = $overrideAddresses -join ', '
+    $overrideActive = $true
+}
 $useCustomSubject = -not [string]::IsNullOrWhiteSpace($CustomMailSubject)
 $useCustomBody = -not [string]::IsNullOrWhiteSpace($CustomMailBody)
 
@@ -607,6 +618,7 @@ $counters = [ordered]@{
     UsersInScope       = 0
     NotInIncludeGroup  = 0
     InExcludeGroup     = 0
+    ExternalUser       = 0
     UnknownDomain      = 0
     FederatedDomain    = 0
     Synced             = 0
@@ -627,6 +639,12 @@ foreach ($user in $users) {
         continue
     }
     $counters.UsersInScope++
+
+    # External users (B2B, also with the user type Member) sign in with the password of their home tenant
+    if ($user.userPrincipalName -match '#EXT#') {
+        $counters.ExternalUser++
+        continue
+    }
 
     $upnDomain = ($user.userPrincipalName -split '@')[-1].ToLowerInvariant()
     $policy = $domainPolicies[$upnDomain]
@@ -746,13 +764,14 @@ if ($usersToNotify.Count -gt 0) {
     }
 
     foreach ($entry in $usersToNotify) {
-        $recipient = if ($overrideActive) { $OverrideEmailRecipient } else { $entry.Mail }
-        if ([string]::IsNullOrWhiteSpace($recipient)) {
+        # Checked before the redirect, so a redirected test run sends exactly the emails a live run would send
+        if ([string]::IsNullOrWhiteSpace($entry.Mail)) {
             $entry.Result = "No email address"
             $noAddress++
             Write-Output "Skipping '$($entry.UserPrincipalName)' - the user has no email address."
             continue
         }
+        $recipient = if ($overrideActive) { $OverrideEmailRecipient } else { $entry.Mail }
 
         $daysLeftText = switch ($entry.DaysLeft) {
             0 { $mailTemplate.Today }
@@ -841,6 +860,7 @@ $summaryRows = @(
     [PSCustomObject]@{ Metric = "Expiring, not a notification day"; Value = @($expiringUsers | Where-Object { -not $_.NotifyToday }).Count }
     [PSCustomObject]@{ Metric = "Expiring later"; Value = $counters.NotDueYet }
     [PSCustomObject]@{ Metric = "Already expired"; Value = $expiredUsers.Count }
+    [PSCustomObject]@{ Metric = "Skipped: external user"; Value = $counters.ExternalUser }
     [PSCustomObject]@{ Metric = "Skipped: synced from on-premises AD"; Value = $counters.Synced }
     [PSCustomObject]@{ Metric = "Skipped: federated domain"; Value = $counters.FederatedDomain }
     [PSCustomObject]@{ Metric = "Skipped: user password never expires"; Value = $counters.UserNeverExpires }

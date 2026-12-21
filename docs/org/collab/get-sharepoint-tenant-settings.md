@@ -1,4 +1,4 @@
-# Get Sharepoint Tenant Settings
+# Get SharePoint Tenant Settings
 
 List the SharePoint and OneDrive tenant settings
 
@@ -6,7 +6,7 @@ List the SharePoint and OneDrive tenant settings
 Lists all SharePoint Online and OneDrive tenant settings as returned by Get-PnPTenant. The settings are grouped into categories such as general, sharing, access and security, information protection, storage and versioning, OneDrive and sync, Copilot and AI, and features and display. Nothing is changed.
 
 ## Where to find
-Org \ Collab \ Get Sharepoint Tenant Settings
+Org \ Collab \ Get SharePoint Tenant Settings
 
 ## Common use cases
 

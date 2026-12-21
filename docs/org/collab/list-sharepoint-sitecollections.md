@@ -1,4 +1,4 @@
-# List Sharepoint Sitecollections
+# List SharePoint SiteCollections
 
 List all SharePoint site collections of the tenant
 
@@ -6,7 +6,7 @@ List all SharePoint site collections of the tenant
 Lists all SharePoint site collections of the tenant, as returned by Get-PnPTenantSite. Choose all sites, SharePoint sites only or OneDrives only. The run output shows the most important properties of every site, grouped into general, sharing, access and security, and storage. All properties of every site are offered as a CSV download link. Storage values are converted to GB. Owner email, sensitivity label and subsite count are only read when every site is read individually, which is optional because it takes much longer. Nothing is changed.
 
 ## Where to find
-Org \ Collab \ List Sharepoint Sitecollections
+Org \ Collab \ List SharePoint SiteCollections
 
 ## Common use cases
 
