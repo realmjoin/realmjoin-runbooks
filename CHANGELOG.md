@@ -18,18 +18,25 @@
   - Exports every policy when several policies have the same name; the file name of each further one ends with the policy ID.
   - Also exports policies that use a preview feature, in the format of the Graph beta endpoint.
   - Shows the number of exported policies.
-- Update **Check Intune Enrollment Readiness** Runbook in User/General (v1.0.2)
+- Evaluate Conditional Access policies more precisely when checking the Intune enrollment readiness
   - Evaluates the device platforms of a Conditional Access policy, so policies for other platforms no longer count as blockers.
   - Includes Conditional Access policies that use a preview feature.
   - Shows policies that only apply at an elevated insider risk as information, and recognizes guests by their user type.
-- Update **Report Intune Enrollment Readiness** Runbook in Org/General (v1.2.4)
-  - Evaluates the device platforms of a Conditional Access policy, so policies for other platforms no longer count as blockers.
-  - Includes Conditional Access policies that use a preview feature.
-  - Shows policies that only apply at an elevated insider risk as information, and recognizes guests by their user type.
-- Update **Offboard User Permanently** Runbook in User/General (v1.4.1)
-  - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
-- Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.1)
-  - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
+  - Affected runbooks:
+    - **Check Intune Enrollment Readiness** - User/General (v1.0.2)
+    - **Report Intune Enrollment Readiness** - Org/General (v1.2.4)
+- Skip role-assignable groups when removing group memberships
+  - Lists the skipped groups, because RealmJoin cannot change their members.
+  - Affected runbooks:
+    - **Offboard User Permanently** - User/General (v1.4.1)
+    - **Convert To Shared Mailbox** - User/Mail (v1.1.1)
+- Support the tenant setting for the storage subscription and report the reason of errors in three more runbooks
+  - Uploads the report to the subscription in the optional tenant setting `RJReport.StorageAccount.SubscriptionId`; without the setting nothing changes.
+  - Writes the reason of every error that ends the job to the error stream, so a RealmJoin API caller sees it in the job streams.
+  - Affected runbooks:
+    - **Cleanup Inactive Guests (Scheduled)** - Org/Security (v1.1.0)
+    - **Fix SharePoint User ID Mismatch** - Org/Collab (v1.1.0)
+    - **Remove Inactive Guests From SharePoint (Scheduled)** - Org/Collab (v1.2.0)
 
 ## 2026-12-21
 
