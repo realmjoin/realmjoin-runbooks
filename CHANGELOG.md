@@ -17,6 +17,14 @@
   - Exports every policy when several policies have the same name; the file name of each further one ends with the policy ID.
   - Also exports policies that use a preview feature, in the format of the Graph beta endpoint.
   - Shows the number of exported policies.
+- Update **Check Intune Enrollment Readiness** Runbook in User/General (v1.0.2)
+  - Evaluates the device platforms of a Conditional Access policy, so policies for other platforms no longer count as blockers.
+  - Includes Conditional Access policies that use a preview feature.
+  - Shows policies that only apply at an elevated insider risk as information, and recognizes guests by their user type.
+- Update **Report Intune Enrollment Readiness** Runbook in Org/General (v1.2.4)
+  - Evaluates the device platforms of a Conditional Access policy, so policies for other platforms no longer count as blockers.
+  - Includes Conditional Access policies that use a preview feature.
+  - Shows policies that only apply at an elevated insider risk as information, and recognizes guests by their user type.
 - Update **Offboard User Permanently** Runbook in User/General (v1.4.1)
   - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
 - Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.1)
