@@ -13,6 +13,10 @@
 - Update **Report Expiring Application Credentials (Scheduled)** Runbook in Org/Applications (v1.7.0)
   - Also lists the active SAML signing certificates of enabled enterprise applications; existing schedules include them without a change.
   - New credential type "SAML signing certificates only".
+- Update **Backup Conditional Access Policies** Runbook in Org/Security (v1.1.1)
+  - Exports every policy when several policies have the same name; the file name of each further one ends with the policy ID.
+  - Also exports policies that use a preview feature, in the format of the Graph beta endpoint.
+  - Shows the number of exported policies.
 - Update **Offboard User Permanently** Runbook in User/General (v1.4.1)
   - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
 - Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.1)
