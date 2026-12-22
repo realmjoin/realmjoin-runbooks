@@ -295,7 +295,7 @@ trap {
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.7.0"
+$Version = "1.7.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 Write-RjRbLog -Message "List Only Expiring: $listOnlyExpiring" -Verbose
 Write-RjRbLog -Message "Days before expiry: $Days" -Verbose
@@ -519,11 +519,15 @@ if ($processCertificates -or $processClientSecrets) {
 }
 
 # SAML signing certificates belong to the enterprise application (service principal), not to the app registration.
-# Sign-in to a disabled application is blocked anyway, so its certificate needs no renewal.
+# Sign-in to a disabled application is blocked anyway, so its certificate needs no renewal. The application "P2P Server"
+# holds a certificate that Entra ID uses for Remote Desktop between joined devices, not for single sign-on.
 $samlApps = @()
 if ($processSamlCertificates) {
-    $servicePrincipals = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/servicePrincipals?`$select=id,appId,displayName,accountEnabled,preferredTokenSigningKeyThumbprint,keyCredentials&`$top=999")
-    $samlApps = @($servicePrincipals | Where-Object { $_.accountEnabled -and @($_.keyCredentials | Where-Object { $_.usage -eq 'Sign' }).Count -gt 0 })
+    $servicePrincipals = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/servicePrincipals?`$select=id,appId,displayName,accountEnabled,servicePrincipalNames,preferredTokenSigningKeyThumbprint,keyCredentials&`$top=999")
+    $samlApps = @($servicePrincipals | Where-Object {
+            $_.accountEnabled -and ($_.servicePrincipalNames -notcontains 'urn:p2p_cert') -and
+            @($_.keyCredentials | Where-Object { $_.usage -eq 'Sign' }).Count -gt 0
+        })
     Write-Output "Found $($samlApps.Count) enabled enterprise applications with a SAML signing certificate"
 }
 
@@ -683,6 +687,46 @@ else {
     Write-Output ""
     Write-Output "## Sending the email report to '$EmailTo'..."
 
+    $credentialTypeText = switch ($CredentialType) {
+        "ClientSecrets" { "Client secrets only" }
+        "Certificates" { "Certificates only" }
+        "SamlCertificates" { "SAML signing certificates only" }
+        default { "Client secrets and certificates" }
+    }
+
+    # Without a matching credential there is no report file to describe
+    $noFilesText = "No file is attached, because no credential matches the filters."
+    $expiringFilesText = if ($reportFiles.Count -eq 0) { $noFilesText } else {
+        @"
+The attached report file(s) contain complete information for all $($totalCreds) credential(s) requiring attention:
+- Application details (Name, ID, Object ID)
+- Credential type and name
+- Exact expiration dates and days remaining
+- Current status classification
+
+**Use the report file(s) to prioritize your renewal tasks and track progress.**
+"@
+    }
+    $inventoryFilesText = if ($reportFiles.Count -eq 0) { $noFilesText } else {
+        @"
+The attached report file(s) contain the complete inventory of all $($totalCreds) credential(s):
+
+- **Credential Type Filter:** $($credentialTypeText)
+- Application Display Name and ID
+- Credential Type (Client Secret, Certificate or SAML signing certificate)
+- Credential Name and ID
+- Start and End DateTime
+- Days remaining until expiry
+- Current status classification (Expired, Critical, Warning, Valid)
+
+**Use this data for:**
+- Credential lifecycle management
+- Compliance reporting
+- Renewal planning and tracking
+- Security audits
+"@
+    }
+
     # Create markdown content for email - different content based on mode
     if ($listOnlyExpiring) {
         # EXPIRING MODE: Focus on urgency and action items (NO EXPIRED CREDENTIALS)
@@ -697,7 +741,7 @@ else {
 |--------|-------|---------------|
 | **Critical (≤7 days)** | $($criticalCreds) | **URGENT** - Renew within 7 days |
 | **Warning (≤$($Days) days)** | $($warningCreds) | **SOON** - Schedule renewal |
-| **Total Requiring Attention** | **$($totalCreds)** | Review attached report file |
+| **Total Requiring Attention** | **$($totalCreds)** | $(if ($reportFiles.Count -gt 0) { "Review attached report file" } else { "None" }) |
 
 $(if ($criticalCreds -gt 0) {
 @"
@@ -746,7 +790,7 @@ $(if ($warningCreds -gt 15) { "*... and $($warningCreds - 15) more (see attached
 
 ### Important Information
 
-- **Credential Type Filter:** $($CredentialType)
+- **Credential Type Filter:** $($credentialTypeText)
 - **Credential Types in Report:** $($secrets) Client Secrets, $($certs) Certificates, $($samlCerts) SAML Signing Certificates
 - **Filter Applied:** Showing only credentials expiring within $($Days) days (excluding already expired)
 $(if ($ApplicationIdArray -and ($ApplicationIdArray.Count -gt 0)) { "- **Application Filter:** Limited to $($ApplicationIdArray.Count) specific application(s)" })
@@ -754,13 +798,7 @@ $(if ($ApplicationIdArray -and ($ApplicationIdArray.Count -gt 0)) { "- **Applica
 
 ### Report File Details
 
-The attached report file(s) contain complete information for all $($totalCreds) credentials requiring attention:
-- Application details (Name, ID, Object ID)
-- Credential type and name
-- Exact expiration dates and days remaining
-- Current status classification
-
-**Use the report file(s) to prioritize your renewal tasks and track progress.**
+$($expiringFilesText)
 
 ---
 
@@ -888,21 +926,7 @@ $(if ($warningCreds -gt 0) {
 
 ## Data Export Information
 
-The attached report file(s) contain the complete inventory of all $($totalCreds) credentials:
-
-- **Credential Type Filter:** $($CredentialType)
-- Application Display Name and ID
-- Credential Type (Client Secret, Certificate or SAML signing certificate)
-- Credential Name and ID
-- Start and End DateTime
-- Days remaining until expiry
-- Current status classification (Expired, Critical, Warning, Valid)
-
-**Use this data for:**
-- Credential lifecycle management
-- Compliance reporting
-- Renewal planning and tracking
-- Security audits
+$($inventoryFilesText)
 
 ---
 

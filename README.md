@@ -65,6 +65,7 @@ Apart from the following runbook descriptions, further content such as runbook o
     - [Unenroll Updatable Assets (Scheduled)](docs/group/devices/unenroll-updatable-assets_scheduled.md)
   - [General](docs/group/README.md#group-general)
 
+    - [Add Or Remove Multiple Users](docs/group/general/add-or-remove-multiple-users.md)
     - [Add Or Remove Nested Group](docs/group/general/add-or-remove-nested-group.md)
     - [Add Or Remove Owner](docs/group/general/add-or-remove-owner.md)
     - [Add Or Remove User](docs/group/general/add-or-remove-user.md)
@@ -221,6 +222,7 @@ Apart from the following runbook descriptions, further content such as runbook o
     - [Notify Changed CA Policies](docs/org/security/notify-changed-ca-policies.md)
     - [Notify Users About Expiring Passwords (Scheduled)](docs/org/security/notify-users-about-expiring-passwords_scheduled.md)
     - [Report Access Package Assignments (Scheduled)](docs/org/security/report-access-package-assignments_scheduled.md)
+    - [Report CA Excluded Users (Scheduled)](docs/org/security/report-ca-excluded-users_scheduled.md)
     - [Report EPM Elevation Requests (Scheduled)](docs/org/security/report-epm-elevation-requests_scheduled.md)
     - [Sync MFA Secure Users To Group (Scheduled)](docs/org/security/sync-mfa-secure-users-to-group_scheduled.md)
 - [User](docs/user/README.md)
