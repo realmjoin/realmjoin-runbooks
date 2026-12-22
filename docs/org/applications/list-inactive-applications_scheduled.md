@@ -15,7 +15,7 @@ The runbook evaluates the service principals (enterprise applications) of the te
 Every application gets an origin:
 
 - **Own** - registered in this tenant
-- **Microsoft** - registered in one of Microsoft's own tenants
+- **Microsoft** - registered in one of Microsoft's own tenants, or `P2P Server`, which Entra ID creates in every tenant for the device registration and manages itself
 - **Third-party** - registered in any other organization
 
 The filters are applied in the order of the dialog and combined, so an application is only listed when it passes all of them:
