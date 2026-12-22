@@ -110,13 +110,31 @@ param(
     [string] $CallerName
 )
 
+# The RealmJoin API returns the job streams to its caller, not the job exception. PowerShell runs this block for every
+# terminating error that no try/catch handles: it writes the reason to the error stream as well, unless the runbook
+# wrote the same text with Write-Error right before, and 'break' then ends the job with the original error as before.
+trap {
+    $trapError = $_
+    $trapReason = $trapError.Exception.Message
+    # $Error[0] is the error that fired the trap; only the errors before it count as already written
+    $alreadyWritten = @($Error | Select-Object -Skip 1 -First 5 | Where-Object {
+            (-not [object]::ReferenceEquals($_, $trapError)) -and
+            ($_.Exception -is [Microsoft.PowerShell.Commands.WriteErrorException]) -and ($_.Exception.Message -eq $trapReason)
+        }).Count -gt 0
+    if (-not $alreadyWritten) {
+        if ($trapError.ErrorDetails -and $trapError.ErrorDetails.Message) { $trapReason = "$trapReason $($trapError.ErrorDetails.Message)" }
+        Write-Error -Message $trapReason -ErrorAction Continue
+    }
+    break
+}
+
 ########################################################
 #region     RJ Log Part
 ########################################################
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.1.0"
+$Version = "1.1.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "ContainerName: $ContainerName" -Verbose
@@ -192,25 +210,27 @@ if ((-not $ResourceGroupName) -or (-not $StorageAccountName)) {
 #region     Function Definitions
 ########################################################
 
-# Write a JSON file from a Policy / group description object
+# Writes one JSON file per policy into the current folder and returns the number of files
 function Export-PolicyObject {
     param (
         [Parameter(Mandatory = $true)]
         [array]$policies
     )
 
-    $policies | ForEach-Object {
-        $name = $_.displayName -replace "[$([RegEx]::Escape([string][IO.Path]::GetInvalidFileNameChars()))]+", "_"
+    # Policy names are not unique in Entra ID. The oldest policy keeps the plain file name, every further policy with the
+    # same name gets its ID appended, so no policy is missing in the archive and the file names stay the same in every backup.
+    $usedNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($policy in @($policies | Sort-Object -Property createdDateTime, id)) {
+        $name = $policy.displayName -replace "[$([RegEx]::Escape([string][IO.Path]::GetInvalidFileNameChars()))]+", "_"
+        if (-not $usedNames.Add($name)) {
+            $name = "$($name)_$($policy.id)"
+            [void]$usedNames.Add($name)
+        }
         # LiteralPath, as policy names like "[CA001] Require MFA" are wildcard patterns for -Path and the > redirect
-        if (-not (Test-Path -LiteralPath ($name + ".json"))) {
-            $_ | ConvertTo-Json -Depth 6 | Out-File -LiteralPath ($name + ".json")
-        }
-        else {
-            "## Will not overwrite " + ($name + ".json") + ". Skipping."
-        }
-
+        $policy | ConvertTo-Json -Depth 6 | Out-File -LiteralPath ($name + ".json")
     }
 
+    return $usedNames.Count
 }
 
 function Get-GraphPagedResult {
@@ -276,7 +296,7 @@ try {
     Connect-MgGraph -Identity -NoWelcome
 }
 catch {
-    Write-Error "Failed to connect to Microsoft Graph: $_"
+    Write-Error "Failed to connect to Microsoft Graph: $_" -ErrorAction Continue
     throw
 }
 
@@ -288,7 +308,11 @@ catch {
 
 # Fetch the policies as PSCustomObjects, so the JSON files keep the property order of the Graph response as in earlier versions
 $PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
-$pols = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies"
+$pols = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies")
+# v1.0 leaves out policies that use a preview feature without saying so; only the beta endpoint returns them
+$knownPolicyIds = @($pols | ForEach-Object { $_.id })
+$previewPolicies = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/beta/identity/conditionalAccess/policies" | Where-Object { $_.id -notin $knownPolicyIds })
+$pols += $previewPolicies
 $PSDefaultParameterValues.Remove('Invoke-MgGraphRequest:OutputType')
 
 if (-not $pols) {
@@ -309,8 +333,13 @@ $exportFolder = Join-Path ([System.IO.Path]::GetTempPath()) "conditional-policy-
 $policyFolder = Join-Path $exportFolder "CAPols"
 New-Item -Path $policyFolder -ItemType Directory -Force | Out-Null
 Push-Location -Path $policyFolder
-Export-PolicyObject -policies $pols
+$exportedPolicies = Export-PolicyObject -policies $pols
 Pop-Location
+
+Write-Output "Conditional Access policies exported: $exportedPolicies"
+if ($previewPolicies.Count -gt 0) {
+    Write-Output "Of these with preview features (exported in the format of the beta endpoint): $($previewPolicies.Count)"
+}
 
 # Compressed Archive mode - the archive name becomes the blob name, as in earlier versions
 $reportFile = Join-Path $exportFolder "$ContainerName.zip"
