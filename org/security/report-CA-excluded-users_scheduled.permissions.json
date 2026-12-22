@@ -1,0 +1,45 @@
+{
+    "SchemaVersion": 2,
+    "Permissions": [
+        {
+            "Name": "Microsoft Graph",
+            "Id": "00000003-0000-0000-c000-000000000000",
+            "AppRoleAssignments": [
+                {
+                    "Value": "GroupMember.Read.All",
+                    "Reason": "Reads the names and the members, including nested groups, of the groups excluded from Conditional Access policies"
+                },
+                {
+                    "Value": "Policy.Read.All",
+                    "Reason": "Reads the Conditional Access policies with their excluded users, groups, roles and guest types"
+                },
+                {
+                    "Value": "User.Read.All",
+                    "Reason": "Reads name, user type and account status of the excluded users"
+                },
+                {
+                    "Value": "Mail.Send",
+                    "Optional": true,
+                    "Feature": "Email report",
+                    "Reason": "Sends the report email via Send-RjRbReportEmail when email delivery is selected"
+                },
+                {
+                    "Value": "Organization.Read.All",
+                    "Optional": true,
+                    "Feature": "Email report",
+                    "Reason": "Reads the tenant display name for the email subject, the email body and the report file names"
+                },
+                {
+                    "Value": "RoleManagement.Read.Directory",
+                    "Optional": true,
+                    "Feature": "Role names",
+                    "Reason": "Shows excluded Entra ID roles by name; without it the report shows their role template IDs"
+                }
+            ]
+        }
+    ],
+    "Roles": [],
+    "ManualPermissions": [
+        "Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)"
+    ]
+}

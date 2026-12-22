@@ -2,6 +2,29 @@
 
 ## 2026-12-22
 
+- Add **Add Or Remove Multiple Users** Runbook in Group/General (v1.0.0)
+  - Adds or removes several users in one run, chosen with a user picker, for Entra ID groups and for mail-enabled groups in Exchange Online.
+  - Leaves users as they are who are already in the desired state, continues when a single user fails and lists the result per user in Output Data.
+  - Stops before any change for dynamic, synchronized and role-assignable groups.
+- Add **Report CA Excluded Users (Scheduled)** Runbook in Org/Security (v1.0.0)
+  - Lists every user who is excluded from an active or report-only Conditional Access policy, directly or through a group including nested groups.
+  - Shows the exclusions per policy with groups, roles and guest types, and deleted users and groups that are still listed in a policy.
+  - Can send the report by email or provide it as a download link.
+- Update **Report Expiring Application Credentials (Scheduled)** Runbook in Org/Applications (v1.7.0)
+  - Also lists the active SAML signing certificates of enabled enterprise applications; existing schedules include them without a change.
+  - New credential type "SAML signing certificates only".
+- Update **Backup Conditional Access Policies** Runbook in Org/Security (v1.1.1)
+  - Exports every policy when several policies have the same name; the file name of each further one ends with the policy ID.
+  - Also exports policies that use a preview feature, in the format of the Graph beta endpoint.
+  - Shows the number of exported policies.
+- Update **Check Intune Enrollment Readiness** Runbook in User/General (v1.0.2)
+  - Evaluates the device platforms of a Conditional Access policy, so policies for other platforms no longer count as blockers.
+  - Includes Conditional Access policies that use a preview feature.
+  - Shows policies that only apply at an elevated insider risk as information, and recognizes guests by their user type.
+- Update **Report Intune Enrollment Readiness** Runbook in Org/General (v1.2.4)
+  - Evaluates the device platforms of a Conditional Access policy, so policies for other platforms no longer count as blockers.
+  - Includes Conditional Access policies that use a preview feature.
+  - Shows policies that only apply at an elevated insider risk as information, and recognizes guests by their user type.
 - Update **Offboard User Permanently** Runbook in User/General (v1.4.1)
   - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
 - Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.1)
