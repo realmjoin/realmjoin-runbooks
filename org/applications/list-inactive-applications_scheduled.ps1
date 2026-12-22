@@ -327,6 +327,24 @@ param(
     [string]$CallerName
 )
 
+# The RealmJoin API returns the job streams to its caller, not the job exception. PowerShell runs this block for every
+# terminating error that no try/catch handles: it writes the reason to the error stream as well, unless the runbook
+# wrote the same text with Write-Error right before, and 'break' then ends the job with the original error as before.
+trap {
+    $trapError = $_
+    $trapReason = $trapError.Exception.Message
+    # $Error[0] is the error that fired the trap; only the errors before it count as already written
+    $alreadyWritten = @($Error | Select-Object -Skip 1 -First 5 | Where-Object {
+            (-not [object]::ReferenceEquals($_, $trapError)) -and
+            ($_.Exception -is [Microsoft.PowerShell.Commands.WriteErrorException]) -and ($_.Exception.Message -eq $trapReason)
+        }).Count -gt 0
+    if (-not $alreadyWritten) {
+        if ($trapError.ErrorDetails -and $trapError.ErrorDetails.Message) { $trapReason = "$trapReason $($trapError.ErrorDetails.Message)" }
+        Write-Error -Message $trapReason -ErrorAction Continue
+    }
+    break
+}
+
 ########################################################
 #region     RJ Log Part
 ########################################################
@@ -668,7 +686,7 @@ $microsoftTenantIds = @(
 )
 
 try {
-    $allServicePrincipals = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/servicePrincipals?`$select=id,appId,appDisplayName,displayName,appOwnerOrganizationId,servicePrincipalType&`$top=999")
+    $allServicePrincipals = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/servicePrincipals?`$select=id,appId,appDisplayName,displayName,appOwnerOrganizationId,servicePrincipalType,servicePrincipalNames&`$top=999")
 }
 catch {
     Write-Error "Listing the service principals failed. Ensure the managed identity holds Directory.Read.All. Error: $($_.Exception.Message)" -ErrorAction Continue
@@ -687,7 +705,11 @@ foreach ($servicePrincipal in $allServicePrincipals) {
 
     $ownerOrganizationId = [string]$servicePrincipal.appOwnerOrganizationId
     $origin = 'Third-party'
-    if ($ownerOrganizationId -and $ownerOrganizationId -eq $tenantId) {
+    if ($servicePrincipal.servicePrincipalNames -contains 'urn:p2p_cert') {
+        # Entra ID creates P2P Server (device registration) in every tenant, with another appId each time
+        $origin = 'Microsoft'
+    }
+    elseif ($ownerOrganizationId -and $ownerOrganizationId -eq $tenantId) {
         $origin = 'Own'
     }
     elseif ($ownerOrganizationId -and $microsoftTenantIds -contains $ownerOrganizationId) {
