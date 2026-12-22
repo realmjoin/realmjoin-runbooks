@@ -29,7 +29,8 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Show LAPS Password | Show the local admin password of this device |
 | Group | Devices | Check Updatable Assets | Check Windows Update for Business enrollment of this group's devices |
 |  |  | Unenroll Updatable Assets (Scheduled) | Unenroll this group's devices from Windows Update for Business |
-|  | General | Add Or Remove Nested Group | Add a nested group to this group or remove it |
+|  | General | Add Or Remove Multiple Users | Add several users to this group or remove them in one run |
+|  |  | Add Or Remove Nested Group | Add a nested group to this group or remove it |
 |  |  | Add Or Remove Owner | Add an owner to this group or remove one |
 |  |  | Add Or Remove User | Add a user to this group or remove one |
 |  |  | Change Visibility | Make this group public or private |
@@ -57,7 +58,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | List Inactive Applications (Scheduled) | List unused or ownerless applications, optionally critical ones only |
 |  |  | List Inactive Enterprise Applications | Deprecated - use List Inactive Applications (Scheduled) instead |
 |  |  | Report Application Registration | Report all application registrations, including deleted ones |
-|  |  | Report Expiring Application Credentials (Scheduled) | Report expiring client secrets and certificates of app registrations |
+|  |  | Report Expiring Application Credentials (Scheduled) | Report expiring secrets and certificates of apps, SAML included |
 |  |  | Update Application Registration | Update redirect URIs, SAML and sign-in settings of an app registration |
 |  | Collab | Add Or Remove SharePoint SiteCollection App Permission | Grant or remove a Sites.Selected app permission on a site collection |
 |  |  | Check OneDrive Status | Check whether a user's OneDrive is active, locked or deleted |
@@ -164,6 +165,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Notify Changed CA Policies | Alert by email about Conditional Access policy changes |
 |  |  | Notify Users About Expiring Passwords (Scheduled) | Email users before their Entra ID password expires |
 |  |  | Report Access Package Assignments (Scheduled) | List access packages with their assignments, requests and policies |
+|  |  | Report CA Excluded Users (Scheduled) | List users excluded from Conditional Access and the policies involved |
 |  |  | Report EPM Elevation Requests (Scheduled) | Report EPM elevation requests by status and age |
 |  |  | Sync MFA Secure Users To Group (Scheduled) | Keep a group filled with users who registered a secure MFA method |
 | User | AVD | User Signout | Sign this user out of their AVD sessions |

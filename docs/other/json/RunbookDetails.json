@@ -2636,6 +2636,113 @@
     }
   },
   {
+    "RunbookDisplayName": "Add Or Remove Multiple Users",
+    "RunbookDisplayPath": "Group \\ General \\ Add Or Remove Multiple Users",
+    "RelativeRunbookPath": "group/general/add-or-remove-multiple-users.ps1",
+    "RelativeRunbookPath_PathOnly": "group/general",
+    "PrimaryFolder": "Group",
+    "SubFolder": "General",
+    "Synopsis": "Add several users to this group or remove them in one run",
+    "Description": "Adds all selected users as members of this group or removes them. Works for security groups and Microsoft 365 groups in Entra ID as well as for distribution groups and mail-enabled security groups in Exchange Online. Users who are already in the desired state stay as they are. If a single user cannot be changed, the others are still processed and the run ends as failed with the reasons.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Object ID of the group the runbook acts on. Set by the portal from the selected group."
+          }
+        ],
+        "globbing": "false",
+        "name": "GroupID",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Add makes the selected users members. Remove takes their membership away."
+          }
+        ],
+        "globbing": "false",
+        "name": "Remove",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "One or more users who are added to or removed from the group."
+          }
+        ],
+        "globbing": "false",
+        "name": "UserIds",
+        "parameterValue": "String[]",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "true",
+        "type": {
+          "name": "String[]"
+        }
+      }
+    ],
+    "DocsContent": null,
+    "DocsContentEncoded": null,
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"GroupMember.ReadWrite.All\",\n                    \"Reason\": \"Reads the group and its members and adds or removes the users via /groups/{id}/members/$ref\"\n                },\n                {\n                    \"Value\": \"User.Read.All\",\n                    \"Reason\": \"Resolves the selected users before changing their membership\"\n                }\n            ]\n        },\n        {\n            \"Name\": \"Office 365 Exchange Online\",\n            \"Id\": \"00000002-0000-0ff1-ce00-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Exchange.ManageAsApp\",\n                    \"Optional\": true,\n                    \"Feature\": \"Mail-enabled groups\",\n                    \"Reason\": \"Manages members via the Exchange Online distribution group cmdlets\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [\n        {\n            \"Name\": \"Exchange Administrator\",\n            \"TemplateId\": \"29232cdf-9323-42fd-ade2-1d097af3e4de\",\n            \"Optional\": true,\n            \"Feature\": \"Mail-enabled groups\",\n            \"Reason\": \"Required for the app-only Exchange Online session managing distribution group members\"\n        }\n    ],\n    \"ManualPermissions\": []\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "GroupMember.ReadWrite.All",
+            "User.Read.All"
+          ]
+        },
+        {
+          "Name": "Office 365 Exchange Online",
+          "Id": "00000002-0000-0ff1-ce00-000000000000",
+          "AppRoleAssignments": [
+            "Exchange.ManageAsApp"
+          ]
+        }
+      ],
+      "Roles": [
+        "Exchange Administrator"
+      ],
+      "ManualPermissions": []
+    }
+  },
+  {
     "RunbookDisplayName": "Add Or Remove Nested Group",
     "RunbookDisplayPath": "Group \\ General \\ Add Or Remove Nested Group",
     "RelativeRunbookPath": "group/general/add-or-remove-nested-group.ps1",
@@ -7275,8 +7382,8 @@
     "RelativeRunbookPath_PathOnly": "org/applications",
     "PrimaryFolder": "Org",
     "SubFolder": "Applications",
-    "Synopsis": "Report expiring client secrets and certificates of app registrations",
-    "Description": "Lists the client secrets and certificates of application registrations with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.",
+    "Synopsis": "Report expiring secrets and certificates of apps, SAML included",
+    "Description": "Lists the client secrets and certificates of app registrations and the active SAML signing certificates of enterprise applications with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.",
     "Notes": null,
     "Parameters": [
       {
@@ -7436,7 +7543,7 @@
         "defaultValue": "Both",
         "description": [
           {
-            "Text": "Client secrets, certificates, or both."
+            "Text": "Client secrets, certificates, or both. Certificates include the active SAML signing certificates of enterprise applications, which can also be listed on their own."
           }
         ],
         "globbing": "false",
@@ -7620,9 +7727,9 @@
         }
       }
     ],
-    "DocsContent": "## Credential status\n\nEvery credential gets a status from the days left until it expires:\n\n- **Expired** - the end date has passed (only listed when all credentials are listed)\n- **Critical** - expires within 7 days\n- **Warning** - expires within *Days before expiry* when only expiring credentials are listed, within 30 days when all credentials are listed\n- **Valid** - expires later than that (only listed when all credentials are listed)\n\nWith *List only credentials about to expire*, already expired credentials are left out. *Days before expiry* is not used when all credentials are listed.\n\n## Report delivery\n\nReport files are only generated when a delivery method is selected via the **Report delivery** option (email and/or download link). With *Output Data only* selected, the results are read directly in the Output Data tab of the RealmJoin portal: a summary table plus one table per status (*Expired credentials*, *Critical credentials*, *Warning credentials*, *Valid credentials*), each of which can also be exported to Excel. The report files contain all columns. Email delivery and download link generation are independent and can be combined.\n\nFor the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).\n\nWhen no credential matches the filters, no file is created. If email delivery is selected, the email is still sent, without attachments.\n\nSchedules that were created before the **Report delivery** option existed keep sending their email: a stored recipient alone still enables the email for them. When such a schedule is opened for editing, the option shows *Output Data only*; select the delivery again before saving, otherwise the schedule stops sending the report.\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as **Report delivery**; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.\n\nThis runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.\n\nSee the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.\n\n### Email branding\n\nThe report email honors the optional `RJReport.Branding.*` tenant settings:\n\n- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each\n- **Footer link** - target of the footer image\n- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`\n\nWhen these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.\n\nSetup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).\n",
-    "DocsContentEncoded": "IyMgQ3JlZGVudGlhbCBzdGF0dXMKCkV2ZXJ5IGNyZWRlbnRpYWwgZ2V0cyBhIHN0YXR1cyBmcm9tIHRoZSBkYXlzIGxlZnQgdW50aWwgaXQgZXhwaXJlczoKCi0gKipFeHBpcmVkKiogLSB0aGUgZW5kIGRhdGUgaGFzIHBhc3NlZCAob25seSBsaXN0ZWQgd2hlbiBhbGwgY3JlZGVudGlhbHMgYXJlIGxpc3RlZCkKLSAqKkNyaXRpY2FsKiogLSBleHBpcmVzIHdpdGhpbiA3IGRheXMKLSAqKldhcm5pbmcqKiAtIGV4cGlyZXMgd2l0aGluICpEYXlzIGJlZm9yZSBleHBpcnkqIHdoZW4gb25seSBleHBpcmluZyBjcmVkZW50aWFscyBhcmUgbGlzdGVkLCB3aXRoaW4gMzAgZGF5cyB3aGVuIGFsbCBjcmVkZW50aWFscyBhcmUgbGlzdGVkCi0gKipWYWxpZCoqIC0gZXhwaXJlcyBsYXRlciB0aGFuIHRoYXQgKG9ubHkgbGlzdGVkIHdoZW4gYWxsIGNyZWRlbnRpYWxzIGFyZSBsaXN0ZWQpCgpXaXRoICpMaXN0IG9ubHkgY3JlZGVudGlhbHMgYWJvdXQgdG8gZXhwaXJlKiwgYWxyZWFkeSBleHBpcmVkIGNyZWRlbnRpYWxzIGFyZSBsZWZ0IG91dC4gKkRheXMgYmVmb3JlIGV4cGlyeSogaXMgbm90IHVzZWQgd2hlbiBhbGwgY3JlZGVudGlhbHMgYXJlIGxpc3RlZC4KCiMjIFJlcG9ydCBkZWxpdmVyeQoKUmVwb3J0IGZpbGVzIGFyZSBvbmx5IGdlbmVyYXRlZCB3aGVuIGEgZGVsaXZlcnkgbWV0aG9kIGlzIHNlbGVjdGVkIHZpYSB0aGUgKipSZXBvcnQgZGVsaXZlcnkqKiBvcHRpb24gKGVtYWlsIGFuZC9vciBkb3dubG9hZCBsaW5rKS4gV2l0aCAqT3V0cHV0IERhdGEgb25seSogc2VsZWN0ZWQsIHRoZSByZXN1bHRzIGFyZSByZWFkIGRpcmVjdGx5IGluIHRoZSBPdXRwdXQgRGF0YSB0YWIgb2YgdGhlIFJlYWxtSm9pbiBwb3J0YWw6IGEgc3VtbWFyeSB0YWJsZSBwbHVzIG9uZSB0YWJsZSBwZXIgc3RhdHVzICgqRXhwaXJlZCBjcmVkZW50aWFscyosICpDcml0aWNhbCBjcmVkZW50aWFscyosICpXYXJuaW5nIGNyZWRlbnRpYWxzKiwgKlZhbGlkIGNyZWRlbnRpYWxzKiksIGVhY2ggb2Ygd2hpY2ggY2FuIGFsc28gYmUgZXhwb3J0ZWQgdG8gRXhjZWwuIFRoZSByZXBvcnQgZmlsZXMgY29udGFpbiBhbGwgY29sdW1ucy4gRW1haWwgZGVsaXZlcnkgYW5kIGRvd25sb2FkIGxpbmsgZ2VuZXJhdGlvbiBhcmUgaW5kZXBlbmRlbnQgYW5kIGNhbiBiZSBjb21iaW5lZC4KCkZvciB0aGUgZG93bmxvYWQgbGluaywgdGhlIHJlcG9ydCBmaWxlcyBhcmUgdXBsb2FkZWQgdG8gdGhlIEF6dXJlIHN0b3JhZ2UgYWNjb3VudCBjb25maWd1cmVkIGluIHRoZSBgUkpSZXBvcnQuU3RvcmFnZUFjY291bnQuKmAgdGVuYW50IHNldHRpbmdzLCBhbmQgdGltZS1saW1pdGVkIFNBUyBkb3dubG9hZCBsaW5rcyBhcmUgcmV0dXJuZWQuIFRoZSBzdG9yYWdlIHVwbG9hZCBhdXRoZW50aWNhdGVzIHdpdGggdGhlIEF1dG9tYXRpb24gYWNjb3VudCdzIG1hbmFnZWQgaWRlbnRpdHk7IHRoYXQgaWRlbnRpdHkgbmVlZHMgdGhlICoqUmVhZGVyIGFuZCBEYXRhIEFjY2VzcyoqIFJCQUMgcm9sZSBvbiB0aGUgdGFyZ2V0IHN0b3JhZ2UgYWNjb3VudCAodGhpcyBpcyBhbiBBenVyZSBSQkFDIGFzc2lnbm1lbnQsIG5vdCBhIEdyYXBoIGFwcGxpY2F0aW9uIHBlcm1pc3Npb24pLgoKV2hlbiBubyBjcmVkZW50aWFsIG1hdGNoZXMgdGhlIGZpbHRlcnMsIG5vIGZpbGUgaXMgY3JlYXRlZC4gSWYgZW1haWwgZGVsaXZlcnkgaXMgc2VsZWN0ZWQsIHRoZSBlbWFpbCBpcyBzdGlsbCBzZW50LCB3aXRob3V0IGF0dGFjaG1lbnRzLgoKU2NoZWR1bGVzIHRoYXQgd2VyZSBjcmVhdGVkIGJlZm9yZSB0aGUgKipSZXBvcnQgZGVsaXZlcnkqKiBvcHRpb24gZXhpc3RlZCBrZWVwIHNlbmRpbmcgdGhlaXIgZW1haWw6IGEgc3RvcmVkIHJlY2lwaWVudCBhbG9uZSBzdGlsbCBlbmFibGVzIHRoZSBlbWFpbCBmb3IgdGhlbS4gV2hlbiBzdWNoIGEgc2NoZWR1bGUgaXMgb3BlbmVkIGZvciBlZGl0aW5nLCB0aGUgb3B0aW9uIHNob3dzICpPdXRwdXQgRGF0YSBvbmx5Kjsgc2VsZWN0IHRoZSBkZWxpdmVyeSBhZ2FpbiBiZWZvcmUgc2F2aW5nLCBvdGhlcndpc2UgdGhlIHNjaGVkdWxlIHN0b3BzIHNlbmRpbmcgdGhlIHJlcG9ydC4KCiMjIFNldHVwIHJlZ2FyZGluZyBlbWFpbCBzZW5kaW5nCgpTZW5kaW5nIGFuIGVtYWlsIHJlcG9ydCBpcyBvcHRpb25hbCBhbmQgb25seSBoYXBwZW5zIHdoZW4gKkFsc28gZW1haWwgdGhlIHJlcG9ydCogb3IgKkFsc28gZW1haWwgJiBkb3dubG9hZCBsaW5rKiBpcyBzZWxlY3RlZCBhcyAqKlJlcG9ydCBkZWxpdmVyeSoqOyBhIHJlY2lwaWVudCBpcyB0aGVuIHJlcXVpcmVkLiBUaGUgc2VuZGVyIGFkZHJlc3MgaXMgdGFrZW4gZnJvbSB0aGUgYFJKUmVwb3J0LkVtYWlsU2VuZGVyYCB0ZW5hbnQgc2V0dGluZy4KClRoaXMgcnVuYm9vayBzZW5kcyBlbWFpbHMgdXNpbmcgdGhlIE1pY3Jvc29mdCBHcmFwaCBBUEkuIFRvIHNlbmQgZW1haWxzIHZpYSBHcmFwaCBBUEksIHlvdSBuZWVkIHRvIGNvbmZpZ3VyZSBhbiBleGlzdGluZyBlbWFpbCBhZGRyZXNzIGluIHRoZSBydW5ib29rIGN1c3RvbWl6YXRpb24uCgpTZWUgdGhlIFtSZWFsbUpvaW4gUmVwb3J0IFNldHRpbmdzIGRvY3VtZW50YXRpb25dKGh0dHBzOi8vZG9jcy5yZWFsbWpvaW4uY29tL2F1dG9tYXRpb24vcnVuYm9va3MvcnVuYm9vay1yZXBvcnQtc2V0dGluZ3MpIGZvciBkZXRhaWxzIG9uIGFsbCBhdmFpbGFibGUgc2V0dGluZ3MuCgojIyMgRW1haWwgYnJhbmRpbmcKClRoZSByZXBvcnQgZW1haWwgaG9ub3JzIHRoZSBvcHRpb25hbCBgUkpSZXBvcnQuQnJhbmRpbmcuKmAgdGVuYW50IHNldHRpbmdzOgoKLSAqKkhlYWRlciBhbmQgZm9vdGVyIGltYWdlKiogLSBwdWJsaWMgSFRUUFMgVVJMcywgUE5HL0pQRUcvR0lGLCBtYXguIDIwMCBLQiBlYWNoCi0gKipGb290ZXIgbGluayoqIC0gdGFyZ2V0IG9mIHRoZSBmb290ZXIgaW1hZ2UKLSAqKkFjY2VudCBhbmQgdGV4dCBjb2xvcioqIC0gNi1kaWdpdCBoZXggdmFsdWVzLCBlLmcuIGAjMDA1MmNjYAoKV2hlbiB0aGVzZSBzZXR0aW5ncyBhcmUgbm90IGNvbmZpZ3VyZWQsIHRoZSBkZWZhdWx0IFJlYWxtSm9pbiBncmFwaGljcyBhbmQgY29sb3JzIGFyZSB1c2VkLiBBbiBpbWFnZSB0aGF0IGNhbm5vdCBiZSBkb3dubG9hZGVkIG9yIHZhbGlkYXRlZCwgb3IgYW4gaW52YWxpZCBjb2xvciB2YWx1ZSwgbmV2ZXIgcHJldmVudHMgdGhlIHJlcG9ydCBlbWFpbCAtIHRoZSBjb3JyZXNwb25kaW5nIGRlZmF1bHQgaXMgdXNlZCBpbnN0ZWFkLgoKU2V0dXAgaW5zdHJ1Y3Rpb25zIGFuZCBpbWFnZSByZXF1aXJlbWVudHM6IFtFbWFpbCBicmFuZGluZ10oaHR0cHM6Ly9kb2NzLnJlYWxtam9pbi5jb20vYXV0b21hdGlvbi9ydW5ib29rcy9ydW5ib29rLXJlcG9ydC1zZXR0aW5ncyNlbWFpbC1icmFuZGluZy1vcHRpb25hbCkuCg==",
-    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Application.Read.All\",\n                    \"Reason\": \"Reads all app registrations to evaluate certificate and secret expiry dates\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjRbReportEmail when email delivery is selected\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Reads the tenant display name for the email subject and body\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)\"\n    ]\n}\n",
+    "DocsContent": "## Credential status\n\nEvery credential gets a status from the days left until it expires:\n\n- **Expired** - the end date has passed (only listed when all credentials are listed)\n- **Critical** - expires within 7 days\n- **Warning** - expires within *Days before expiry* when only expiring credentials are listed, within 30 days when all credentials are listed\n- **Valid** - expires later than that (only listed when all credentials are listed)\n\nWith *List only credentials about to expire*, already expired credentials are left out. *Days before expiry* is not used when all credentials are listed.\n\n## SAML signing certificates\n\nEnterprise applications with SAML single sign-on sign their tokens with a certificate that is stored on the enterprise application, not on an app registration. When it expires, users can no longer sign in to the application. The report lists these certificates with the credential type *SAML signing certificate*; *AppObjectId* is then the object ID of the enterprise application.\n\n- Only the **active** certificate is listed. A certificate that was replaced but not deleted is left out. When no certificate of an application is marked as active, all of them are listed.\n- Disabled enterprise applications are left out, because nobody can sign in to them.\n- *Client secrets and certificates* and *Certificates only* include the SAML signing certificates. *SAML signing certificates only* lists nothing else.\n\nRenew the certificate in the Entra admin center under **Enterprise applications** > application > **Single sign-on** > **SAML Certificates**. The application itself usually has to trust the new certificate before it is made active, so coordinate the change with the owner of the application.\n\n## Report delivery\n\nReport files are only generated when a delivery method is selected via the **Report delivery** option (email and/or download link). With *Output Data only* selected, the results are read directly in the Output Data tab of the RealmJoin portal: a summary table plus one table per status (*Expired credentials*, *Critical credentials*, *Warning credentials*, *Valid credentials*), each of which can also be exported to Excel. The report files contain all columns. Email delivery and download link generation are independent and can be combined.\n\nFor the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).\n\nWhen no credential matches the filters, no file is created. If email delivery is selected, the email is still sent, without attachments.\n\nSchedules that were created before the **Report delivery** option existed keep sending their email: a stored recipient alone still enables the email for them. When such a schedule is opened for editing, the option shows *Output Data only*; select the delivery again before saving, otherwise the schedule stops sending the report.\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as **Report delivery**; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.\n\nThis runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.\n\nSee the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.\n\n### Email branding\n\nThe report email honors the optional `RJReport.Branding.*` tenant settings:\n\n- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each\n- **Footer link** - target of the footer image\n- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`\n\nWhen these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.\n\nSetup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).\n",
+    "DocsContentEncoded": "IyMgQ3JlZGVudGlhbCBzdGF0dXMKCkV2ZXJ5IGNyZWRlbnRpYWwgZ2V0cyBhIHN0YXR1cyBmcm9tIHRoZSBkYXlzIGxlZnQgdW50aWwgaXQgZXhwaXJlczoKCi0gKipFeHBpcmVkKiogLSB0aGUgZW5kIGRhdGUgaGFzIHBhc3NlZCAob25seSBsaXN0ZWQgd2hlbiBhbGwgY3JlZGVudGlhbHMgYXJlIGxpc3RlZCkKLSAqKkNyaXRpY2FsKiogLSBleHBpcmVzIHdpdGhpbiA3IGRheXMKLSAqKldhcm5pbmcqKiAtIGV4cGlyZXMgd2l0aGluICpEYXlzIGJlZm9yZSBleHBpcnkqIHdoZW4gb25seSBleHBpcmluZyBjcmVkZW50aWFscyBhcmUgbGlzdGVkLCB3aXRoaW4gMzAgZGF5cyB3aGVuIGFsbCBjcmVkZW50aWFscyBhcmUgbGlzdGVkCi0gKipWYWxpZCoqIC0gZXhwaXJlcyBsYXRlciB0aGFuIHRoYXQgKG9ubHkgbGlzdGVkIHdoZW4gYWxsIGNyZWRlbnRpYWxzIGFyZSBsaXN0ZWQpCgpXaXRoICpMaXN0IG9ubHkgY3JlZGVudGlhbHMgYWJvdXQgdG8gZXhwaXJlKiwgYWxyZWFkeSBleHBpcmVkIGNyZWRlbnRpYWxzIGFyZSBsZWZ0IG91dC4gKkRheXMgYmVmb3JlIGV4cGlyeSogaXMgbm90IHVzZWQgd2hlbiBhbGwgY3JlZGVudGlhbHMgYXJlIGxpc3RlZC4KCiMjIFNBTUwgc2lnbmluZyBjZXJ0aWZpY2F0ZXMKCkVudGVycHJpc2UgYXBwbGljYXRpb25zIHdpdGggU0FNTCBzaW5nbGUgc2lnbi1vbiBzaWduIHRoZWlyIHRva2VucyB3aXRoIGEgY2VydGlmaWNhdGUgdGhhdCBpcyBzdG9yZWQgb24gdGhlIGVudGVycHJpc2UgYXBwbGljYXRpb24sIG5vdCBvbiBhbiBhcHAgcmVnaXN0cmF0aW9uLiBXaGVuIGl0IGV4cGlyZXMsIHVzZXJzIGNhbiBubyBsb25nZXIgc2lnbiBpbiB0byB0aGUgYXBwbGljYXRpb24uIFRoZSByZXBvcnQgbGlzdHMgdGhlc2UgY2VydGlmaWNhdGVzIHdpdGggdGhlIGNyZWRlbnRpYWwgdHlwZSAqU0FNTCBzaWduaW5nIGNlcnRpZmljYXRlKjsgKkFwcE9iamVjdElkKiBpcyB0aGVuIHRoZSBvYmplY3QgSUQgb2YgdGhlIGVudGVycHJpc2UgYXBwbGljYXRpb24uCgotIE9ubHkgdGhlICoqYWN0aXZlKiogY2VydGlmaWNhdGUgaXMgbGlzdGVkLiBBIGNlcnRpZmljYXRlIHRoYXQgd2FzIHJlcGxhY2VkIGJ1dCBub3QgZGVsZXRlZCBpcyBsZWZ0IG91dC4gV2hlbiBubyBjZXJ0aWZpY2F0ZSBvZiBhbiBhcHBsaWNhdGlvbiBpcyBtYXJrZWQgYXMgYWN0aXZlLCBhbGwgb2YgdGhlbSBhcmUgbGlzdGVkLgotIERpc2FibGVkIGVudGVycHJpc2UgYXBwbGljYXRpb25zIGFyZSBsZWZ0IG91dCwgYmVjYXVzZSBub2JvZHkgY2FuIHNpZ24gaW4gdG8gdGhlbS4KLSAqQ2xpZW50IHNlY3JldHMgYW5kIGNlcnRpZmljYXRlcyogYW5kICpDZXJ0aWZpY2F0ZXMgb25seSogaW5jbHVkZSB0aGUgU0FNTCBzaWduaW5nIGNlcnRpZmljYXRlcy4gKlNBTUwgc2lnbmluZyBjZXJ0aWZpY2F0ZXMgb25seSogbGlzdHMgbm90aGluZyBlbHNlLgoKUmVuZXcgdGhlIGNlcnRpZmljYXRlIGluIHRoZSBFbnRyYSBhZG1pbiBjZW50ZXIgdW5kZXIgKipFbnRlcnByaXNlIGFwcGxpY2F0aW9ucyoqID4gYXBwbGljYXRpb24gPiAqKlNpbmdsZSBzaWduLW9uKiogPiAqKlNBTUwgQ2VydGlmaWNhdGVzKiouIFRoZSBhcHBsaWNhdGlvbiBpdHNlbGYgdXN1YWxseSBoYXMgdG8gdHJ1c3QgdGhlIG5ldyBjZXJ0aWZpY2F0ZSBiZWZvcmUgaXQgaXMgbWFkZSBhY3RpdmUsIHNvIGNvb3JkaW5hdGUgdGhlIGNoYW5nZSB3aXRoIHRoZSBvd25lciBvZiB0aGUgYXBwbGljYXRpb24uCgojIyBSZXBvcnQgZGVsaXZlcnkKClJlcG9ydCBmaWxlcyBhcmUgb25seSBnZW5lcmF0ZWQgd2hlbiBhIGRlbGl2ZXJ5IG1ldGhvZCBpcyBzZWxlY3RlZCB2aWEgdGhlICoqUmVwb3J0IGRlbGl2ZXJ5Kiogb3B0aW9uIChlbWFpbCBhbmQvb3IgZG93bmxvYWQgbGluaykuIFdpdGggKk91dHB1dCBEYXRhIG9ubHkqIHNlbGVjdGVkLCB0aGUgcmVzdWx0cyBhcmUgcmVhZCBkaXJlY3RseSBpbiB0aGUgT3V0cHV0IERhdGEgdGFiIG9mIHRoZSBSZWFsbUpvaW4gcG9ydGFsOiBhIHN1bW1hcnkgdGFibGUgcGx1cyBvbmUgdGFibGUgcGVyIHN0YXR1cyAoKkV4cGlyZWQgY3JlZGVudGlhbHMqLCAqQ3JpdGljYWwgY3JlZGVudGlhbHMqLCAqV2FybmluZyBjcmVkZW50aWFscyosICpWYWxpZCBjcmVkZW50aWFscyopLCBlYWNoIG9mIHdoaWNoIGNhbiBhbHNvIGJlIGV4cG9ydGVkIHRvIEV4Y2VsLiBUaGUgcmVwb3J0IGZpbGVzIGNvbnRhaW4gYWxsIGNvbHVtbnMuIEVtYWlsIGRlbGl2ZXJ5IGFuZCBkb3dubG9hZCBsaW5rIGdlbmVyYXRpb24gYXJlIGluZGVwZW5kZW50IGFuZCBjYW4gYmUgY29tYmluZWQuCgpGb3IgdGhlIGRvd25sb2FkIGxpbmssIHRoZSByZXBvcnQgZmlsZXMgYXJlIHVwbG9hZGVkIHRvIHRoZSBBenVyZSBzdG9yYWdlIGFjY291bnQgY29uZmlndXJlZCBpbiB0aGUgYFJKUmVwb3J0LlN0b3JhZ2VBY2NvdW50LipgIHRlbmFudCBzZXR0aW5ncywgYW5kIHRpbWUtbGltaXRlZCBTQVMgZG93bmxvYWQgbGlua3MgYXJlIHJldHVybmVkLiBUaGUgc3RvcmFnZSB1cGxvYWQgYXV0aGVudGljYXRlcyB3aXRoIHRoZSBBdXRvbWF0aW9uIGFjY291bnQncyBtYW5hZ2VkIGlkZW50aXR5OyB0aGF0IGlkZW50aXR5IG5lZWRzIHRoZSAqKlJlYWRlciBhbmQgRGF0YSBBY2Nlc3MqKiBSQkFDIHJvbGUgb24gdGhlIHRhcmdldCBzdG9yYWdlIGFjY291bnQgKHRoaXMgaXMgYW4gQXp1cmUgUkJBQyBhc3NpZ25tZW50LCBub3QgYSBHcmFwaCBhcHBsaWNhdGlvbiBwZXJtaXNzaW9uKS4KCldoZW4gbm8gY3JlZGVudGlhbCBtYXRjaGVzIHRoZSBmaWx0ZXJzLCBubyBmaWxlIGlzIGNyZWF0ZWQuIElmIGVtYWlsIGRlbGl2ZXJ5IGlzIHNlbGVjdGVkLCB0aGUgZW1haWwgaXMgc3RpbGwgc2VudCwgd2l0aG91dCBhdHRhY2htZW50cy4KClNjaGVkdWxlcyB0aGF0IHdlcmUgY3JlYXRlZCBiZWZvcmUgdGhlICoqUmVwb3J0IGRlbGl2ZXJ5Kiogb3B0aW9uIGV4aXN0ZWQga2VlcCBzZW5kaW5nIHRoZWlyIGVtYWlsOiBhIHN0b3JlZCByZWNpcGllbnQgYWxvbmUgc3RpbGwgZW5hYmxlcyB0aGUgZW1haWwgZm9yIHRoZW0uIFdoZW4gc3VjaCBhIHNjaGVkdWxlIGlzIG9wZW5lZCBmb3IgZWRpdGluZywgdGhlIG9wdGlvbiBzaG93cyAqT3V0cHV0IERhdGEgb25seSo7IHNlbGVjdCB0aGUgZGVsaXZlcnkgYWdhaW4gYmVmb3JlIHNhdmluZywgb3RoZXJ3aXNlIHRoZSBzY2hlZHVsZSBzdG9wcyBzZW5kaW5nIHRoZSByZXBvcnQuCgojIyBTZXR1cCByZWdhcmRpbmcgZW1haWwgc2VuZGluZwoKU2VuZGluZyBhbiBlbWFpbCByZXBvcnQgaXMgb3B0aW9uYWwgYW5kIG9ubHkgaGFwcGVucyB3aGVuICpBbHNvIGVtYWlsIHRoZSByZXBvcnQqIG9yICpBbHNvIGVtYWlsICYgZG93bmxvYWQgbGluayogaXMgc2VsZWN0ZWQgYXMgKipSZXBvcnQgZGVsaXZlcnkqKjsgYSByZWNpcGllbnQgaXMgdGhlbiByZXF1aXJlZC4gVGhlIHNlbmRlciBhZGRyZXNzIGlzIHRha2VuIGZyb20gdGhlIGBSSlJlcG9ydC5FbWFpbFNlbmRlcmAgdGVuYW50IHNldHRpbmcuCgpUaGlzIHJ1bmJvb2sgc2VuZHMgZW1haWxzIHVzaW5nIHRoZSBNaWNyb3NvZnQgR3JhcGggQVBJLiBUbyBzZW5kIGVtYWlscyB2aWEgR3JhcGggQVBJLCB5b3UgbmVlZCB0byBjb25maWd1cmUgYW4gZXhpc3RpbmcgZW1haWwgYWRkcmVzcyBpbiB0aGUgcnVuYm9vayBjdXN0b21pemF0aW9uLgoKU2VlIHRoZSBbUmVhbG1Kb2luIFJlcG9ydCBTZXR0aW5ncyBkb2N1bWVudGF0aW9uXShodHRwczovL2RvY3MucmVhbG1qb2luLmNvbS9hdXRvbWF0aW9uL3J1bmJvb2tzL3J1bmJvb2stcmVwb3J0LXNldHRpbmdzKSBmb3IgZGV0YWlscyBvbiBhbGwgYXZhaWxhYmxlIHNldHRpbmdzLgoKIyMjIEVtYWlsIGJyYW5kaW5nCgpUaGUgcmVwb3J0IGVtYWlsIGhvbm9ycyB0aGUgb3B0aW9uYWwgYFJKUmVwb3J0LkJyYW5kaW5nLipgIHRlbmFudCBzZXR0aW5nczoKCi0gKipIZWFkZXIgYW5kIGZvb3RlciBpbWFnZSoqIC0gcHVibGljIEhUVFBTIFVSTHMsIFBORy9KUEVHL0dJRiwgbWF4LiAyMDAgS0IgZWFjaAotICoqRm9vdGVyIGxpbmsqKiAtIHRhcmdldCBvZiB0aGUgZm9vdGVyIGltYWdlCi0gKipBY2NlbnQgYW5kIHRleHQgY29sb3IqKiAtIDYtZGlnaXQgaGV4IHZhbHVlcywgZS5nLiBgIzAwNTJjY2AKCldoZW4gdGhlc2Ugc2V0dGluZ3MgYXJlIG5vdCBjb25maWd1cmVkLCB0aGUgZGVmYXVsdCBSZWFsbUpvaW4gZ3JhcGhpY3MgYW5kIGNvbG9ycyBhcmUgdXNlZC4gQW4gaW1hZ2UgdGhhdCBjYW5ub3QgYmUgZG93bmxvYWRlZCBvciB2YWxpZGF0ZWQsIG9yIGFuIGludmFsaWQgY29sb3IgdmFsdWUsIG5ldmVyIHByZXZlbnRzIHRoZSByZXBvcnQgZW1haWwgLSB0aGUgY29ycmVzcG9uZGluZyBkZWZhdWx0IGlzIHVzZWQgaW5zdGVhZC4KClNldHVwIGluc3RydWN0aW9ucyBhbmQgaW1hZ2UgcmVxdWlyZW1lbnRzOiBbRW1haWwgYnJhbmRpbmddKGh0dHBzOi8vZG9jcy5yZWFsbWpvaW4uY29tL2F1dG9tYXRpb24vcnVuYm9va3MvcnVuYm9vay1yZXBvcnQtc2V0dGluZ3MjZW1haWwtYnJhbmRpbmctb3B0aW9uYWwpLgo=",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"Application.Read.All\",\n                    \"Reason\": \"Reads all app registrations and enterprise applications to evaluate the expiry dates of secrets, certificates and SAML signing certificates\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjRbReportEmail when email delivery is selected\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Reads the tenant display name for the email subject and body\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)\"\n    ]\n}\n",
     "PermissionsJson": {
       "Permissions": [
         {
@@ -30254,6 +30361,314 @@
             "EntitlementManagement.Read.All",
             "Mail.Send",
             "Organization.Read.All"
+          ]
+        }
+      ],
+      "Roles": [],
+      "ManualPermissions": [
+        "Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)"
+      ]
+    }
+  },
+  {
+    "RunbookDisplayName": "Report CA Excluded Users_Scheduled",
+    "RunbookDisplayPath": "Org \\ Security \\ Report CA Excluded Users_Scheduled",
+    "RelativeRunbookPath": "org/security/report-CA-excluded-users_scheduled.ps1",
+    "RelativeRunbookPath_PathOnly": "org/security",
+    "PrimaryFolder": "Org",
+    "SubFolder": "Security",
+    "Synopsis": "List users excluded from Conditional Access and the policies involved",
+    "Description": "Lists every user who is excluded from at least one Conditional Access policy that is switched on or in report-only mode. Users count when they are excluded directly or as a member of an excluded group, including nested groups. Each user appears once, with the policies and groups involved. A second table shows the exclusions per policy, including excluded roles and guest types. Nothing is changed. The report can be sent by email or provided as a download link.",
+    "Notes": null,
+    "Parameters": [
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingAccentColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "5",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "3",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingFooterLink",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "4",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingHeaderImageUrl",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "2",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid."
+          }
+        ],
+        "globbing": "false",
+        "name": "BrandingTextColor",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "6",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Name of the user who started the runbook. Set by the portal and recorded for auditing."
+          }
+        ],
+        "globbing": "false",
+        "name": "CallerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "16",
+        "required": "true",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "report-ca-excluded-users",
+        "description": [
+          {
+            "Text": "Storage container the report files are uploaded to. Set per runbook."
+          }
+        ],
+        "globbing": "false",
+        "name": "ContainerName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "11",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Also upload the report and return a download link that expires after a few days."
+          }
+        ],
+        "globbing": "false",
+        "name": "CreateDownloadLink",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "10",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Sender address of the report email. Taken from the tenant setting RJReport.EmailSender."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailFrom",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "1",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Send the report to these addresses. Separate several with commas; each recipient gets a separate email."
+          }
+        ],
+        "globbing": "false",
+        "name": "EmailTo",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "8",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "6",
+        "description": [
+          {
+            "Text": "Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays."
+          }
+        ],
+        "globbing": "false",
+        "name": "LinkExpiryDays",
+        "parameterValue": "Int32",
+        "pipelineInput": "false",
+        "position": "15",
+        "required": "false",
+        "type": {
+          "name": "Int32"
+        }
+      },
+      {
+        "defaultValue": "CSV & XLSX",
+        "description": [
+          {
+            "Text": "Deliver the report as CSV, as an Excel workbook, or both."
+          }
+        ],
+        "globbing": "false",
+        "name": "ReportFileFormat",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "9",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup."
+          }
+        ],
+        "globbing": "false",
+        "name": "ResourceGroupName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "12",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "False",
+        "description": [
+          {
+            "Text": "Send the report to the recipient email address."
+          }
+        ],
+        "globbing": "false",
+        "name": "SendEmailReport",
+        "parameterValue": "Boolean",
+        "pipelineInput": "false",
+        "position": "7",
+        "required": "false",
+        "type": {
+          "name": "Boolean"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName."
+          }
+        ],
+        "globbing": "false",
+        "name": "StorageAccountName",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "13",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "SubscriptionId",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "14",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      }
+    ],
+    "DocsContent": "## How it works\n\nThe runbook reads all Conditional Access policies that are switched on or in report-only mode and lists the users they exclude. Policies that are switched off are left out, because they protect nobody. Policies that use a preview feature are included.\n\nA user counts as excluded when at least one of these policies excludes the user\n\n- directly, in the list of excluded users, or\n- as a member of an excluded group. Conditional Access applies to nested groups as well, so their members count too.\n\nEvery user appears once, no matter how many policies and groups are involved. Members and guests are both included, disabled accounts too.\n\nThe results are split into separate tables:\n\n- **Summary** - counts for the whole report.\n- **Excluded users** - one row per user with user type, account status, the groups that lead to the exclusion and the policies the user is excluded from. **ExcludedAs** tells whether the user is named in a policy (*User*), is excluded through a group (*Group member*) or both.\n- **Policy exclusions** - one row per policy with at least one exclusion: the number of excluded users, how many of them are named directly, and the excluded groups, roles and guest types.\n- **Deleted exclusions** - users and groups that no longer exist but are still listed in a policy. They have no effect and can be removed from the policy.\n\n### Roles and guest types\n\nA policy can also exclude Entra ID roles and types of guests or external users. These exclusions do not name single users, so the report shows them per policy and does not add role holders or guests to the excluded users.\n\n### What an exclusion does not tell\n\nAn exclusion is not a finding by itself: emergency access accounts and service accounts are usually excluded on purpose. The report also lists users who are excluded from a policy that would not apply to them anyway, for example because the policy covers other users only. A user can be excluded from one policy and still be protected by another one.\n\n## Report delivery\n\nThe results always appear as named tables in the Output Data tab of the run in the RealmJoin portal. Report files are only generated when the **Report delivery** option includes an email and/or a download link; *Output Data only* creates no report files. Email delivery and download link generation are independent and can be combined.\n\nThe Excel workbook holds one worksheet per table plus a cover sheet with the summary. With CSV, each table is written to its own CSV file. When the CSV files and the workbook together exceed the email attachment limit, the email carries the workbook only.\n\nFor the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).\n\n## Setup regarding email sending\n\nSending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as report delivery; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.\n\nThis runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.\n\nSee the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.\n\n### Email branding\n\nThe report email honors the optional `RJReport.Branding.*` tenant settings:\n\n- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each\n- **Footer link** - target of the footer image\n- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`\n\nWhen these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.\n\nSetup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).\n\n## Notes and limitations\n\n- The report is read-only. Exclusions are changed in the Entra admin center under Conditional Access.\n- The report shows the current state. Memberships that are only eligible in Privileged Identity Management for Groups count once they are active.\n",
+    "DocsContentEncoded": "IyMgSG93IGl0IHdvcmtzCgpUaGUgcnVuYm9vayByZWFkcyBhbGwgQ29uZGl0aW9uYWwgQWNjZXNzIHBvbGljaWVzIHRoYXQgYXJlIHN3aXRjaGVkIG9uIG9yIGluIHJlcG9ydC1vbmx5IG1vZGUgYW5kIGxpc3RzIHRoZSB1c2VycyB0aGV5IGV4Y2x1ZGUuIFBvbGljaWVzIHRoYXQgYXJlIHN3aXRjaGVkIG9mZiBhcmUgbGVmdCBvdXQsIGJlY2F1c2UgdGhleSBwcm90ZWN0IG5vYm9keS4gUG9saWNpZXMgdGhhdCB1c2UgYSBwcmV2aWV3IGZlYXR1cmUgYXJlIGluY2x1ZGVkLgoKQSB1c2VyIGNvdW50cyBhcyBleGNsdWRlZCB3aGVuIGF0IGxlYXN0IG9uZSBvZiB0aGVzZSBwb2xpY2llcyBleGNsdWRlcyB0aGUgdXNlcgoKLSBkaXJlY3RseSwgaW4gdGhlIGxpc3Qgb2YgZXhjbHVkZWQgdXNlcnMsIG9yCi0gYXMgYSBtZW1iZXIgb2YgYW4gZXhjbHVkZWQgZ3JvdXAuIENvbmRpdGlvbmFsIEFjY2VzcyBhcHBsaWVzIHRvIG5lc3RlZCBncm91cHMgYXMgd2VsbCwgc28gdGhlaXIgbWVtYmVycyBjb3VudCB0b28uCgpFdmVyeSB1c2VyIGFwcGVhcnMgb25jZSwgbm8gbWF0dGVyIGhvdyBtYW55IHBvbGljaWVzIGFuZCBncm91cHMgYXJlIGludm9sdmVkLiBNZW1iZXJzIGFuZCBndWVzdHMgYXJlIGJvdGggaW5jbHVkZWQsIGRpc2FibGVkIGFjY291bnRzIHRvby4KClRoZSByZXN1bHRzIGFyZSBzcGxpdCBpbnRvIHNlcGFyYXRlIHRhYmxlczoKCi0gKipTdW1tYXJ5KiogLSBjb3VudHMgZm9yIHRoZSB3aG9sZSByZXBvcnQuCi0gKipFeGNsdWRlZCB1c2VycyoqIC0gb25lIHJvdyBwZXIgdXNlciB3aXRoIHVzZXIgdHlwZSwgYWNjb3VudCBzdGF0dXMsIHRoZSBncm91cHMgdGhhdCBsZWFkIHRvIHRoZSBleGNsdXNpb24gYW5kIHRoZSBwb2xpY2llcyB0aGUgdXNlciBpcyBleGNsdWRlZCBmcm9tLiAqKkV4Y2x1ZGVkQXMqKiB0ZWxscyB3aGV0aGVyIHRoZSB1c2VyIGlzIG5hbWVkIGluIGEgcG9saWN5ICgqVXNlciopLCBpcyBleGNsdWRlZCB0aHJvdWdoIGEgZ3JvdXAgKCpHcm91cCBtZW1iZXIqKSBvciBib3RoLgotICoqUG9saWN5IGV4Y2x1c2lvbnMqKiAtIG9uZSByb3cgcGVyIHBvbGljeSB3aXRoIGF0IGxlYXN0IG9uZSBleGNsdXNpb246IHRoZSBudW1iZXIgb2YgZXhjbHVkZWQgdXNlcnMsIGhvdyBtYW55IG9mIHRoZW0gYXJlIG5hbWVkIGRpcmVjdGx5LCBhbmQgdGhlIGV4Y2x1ZGVkIGdyb3Vwcywgcm9sZXMgYW5kIGd1ZXN0IHR5cGVzLgotICoqRGVsZXRlZCBleGNsdXNpb25zKiogLSB1c2VycyBhbmQgZ3JvdXBzIHRoYXQgbm8gbG9uZ2VyIGV4aXN0IGJ1dCBhcmUgc3RpbGwgbGlzdGVkIGluIGEgcG9saWN5LiBUaGV5IGhhdmUgbm8gZWZmZWN0IGFuZCBjYW4gYmUgcmVtb3ZlZCBmcm9tIHRoZSBwb2xpY3kuCgojIyMgUm9sZXMgYW5kIGd1ZXN0IHR5cGVzCgpBIHBvbGljeSBjYW4gYWxzbyBleGNsdWRlIEVudHJhIElEIHJvbGVzIGFuZCB0eXBlcyBvZiBndWVzdHMgb3IgZXh0ZXJuYWwgdXNlcnMuIFRoZXNlIGV4Y2x1c2lvbnMgZG8gbm90IG5hbWUgc2luZ2xlIHVzZXJzLCBzbyB0aGUgcmVwb3J0IHNob3dzIHRoZW0gcGVyIHBvbGljeSBhbmQgZG9lcyBub3QgYWRkIHJvbGUgaG9sZGVycyBvciBndWVzdHMgdG8gdGhlIGV4Y2x1ZGVkIHVzZXJzLgoKIyMjIFdoYXQgYW4gZXhjbHVzaW9uIGRvZXMgbm90IHRlbGwKCkFuIGV4Y2x1c2lvbiBpcyBub3QgYSBmaW5kaW5nIGJ5IGl0c2VsZjogZW1lcmdlbmN5IGFjY2VzcyBhY2NvdW50cyBhbmQgc2VydmljZSBhY2NvdW50cyBhcmUgdXN1YWxseSBleGNsdWRlZCBvbiBwdXJwb3NlLiBUaGUgcmVwb3J0IGFsc28gbGlzdHMgdXNlcnMgd2hvIGFyZSBleGNsdWRlZCBmcm9tIGEgcG9saWN5IHRoYXQgd291bGQgbm90IGFwcGx5IHRvIHRoZW0gYW55d2F5LCBmb3IgZXhhbXBsZSBiZWNhdXNlIHRoZSBwb2xpY3kgY292ZXJzIG90aGVyIHVzZXJzIG9ubHkuIEEgdXNlciBjYW4gYmUgZXhjbHVkZWQgZnJvbSBvbmUgcG9saWN5IGFuZCBzdGlsbCBiZSBwcm90ZWN0ZWQgYnkgYW5vdGhlciBvbmUuCgojIyBSZXBvcnQgZGVsaXZlcnkKClRoZSByZXN1bHRzIGFsd2F5cyBhcHBlYXIgYXMgbmFtZWQgdGFibGVzIGluIHRoZSBPdXRwdXQgRGF0YSB0YWIgb2YgdGhlIHJ1biBpbiB0aGUgUmVhbG1Kb2luIHBvcnRhbC4gUmVwb3J0IGZpbGVzIGFyZSBvbmx5IGdlbmVyYXRlZCB3aGVuIHRoZSAqKlJlcG9ydCBkZWxpdmVyeSoqIG9wdGlvbiBpbmNsdWRlcyBhbiBlbWFpbCBhbmQvb3IgYSBkb3dubG9hZCBsaW5rOyAqT3V0cHV0IERhdGEgb25seSogY3JlYXRlcyBubyByZXBvcnQgZmlsZXMuIEVtYWlsIGRlbGl2ZXJ5IGFuZCBkb3dubG9hZCBsaW5rIGdlbmVyYXRpb24gYXJlIGluZGVwZW5kZW50IGFuZCBjYW4gYmUgY29tYmluZWQuCgpUaGUgRXhjZWwgd29ya2Jvb2sgaG9sZHMgb25lIHdvcmtzaGVldCBwZXIgdGFibGUgcGx1cyBhIGNvdmVyIHNoZWV0IHdpdGggdGhlIHN1bW1hcnkuIFdpdGggQ1NWLCBlYWNoIHRhYmxlIGlzIHdyaXR0ZW4gdG8gaXRzIG93biBDU1YgZmlsZS4gV2hlbiB0aGUgQ1NWIGZpbGVzIGFuZCB0aGUgd29ya2Jvb2sgdG9nZXRoZXIgZXhjZWVkIHRoZSBlbWFpbCBhdHRhY2htZW50IGxpbWl0LCB0aGUgZW1haWwgY2FycmllcyB0aGUgd29ya2Jvb2sgb25seS4KCkZvciB0aGUgZG93bmxvYWQgbGluaywgdGhlIHJlcG9ydCBmaWxlcyBhcmUgdXBsb2FkZWQgdG8gdGhlIEF6dXJlIHN0b3JhZ2UgYWNjb3VudCBjb25maWd1cmVkIGluIHRoZSBgUkpSZXBvcnQuU3RvcmFnZUFjY291bnQuKmAgdGVuYW50IHNldHRpbmdzLCBhbmQgdGltZS1saW1pdGVkIFNBUyBkb3dubG9hZCBsaW5rcyBhcmUgcmV0dXJuZWQuIFRoZSBzdG9yYWdlIHVwbG9hZCBhdXRoZW50aWNhdGVzIHdpdGggdGhlIEF1dG9tYXRpb24gYWNjb3VudCdzIG1hbmFnZWQgaWRlbnRpdHk7IHRoYXQgaWRlbnRpdHkgbmVlZHMgdGhlICoqUmVhZGVyIGFuZCBEYXRhIEFjY2VzcyoqIFJCQUMgcm9sZSBvbiB0aGUgdGFyZ2V0IHN0b3JhZ2UgYWNjb3VudCAodGhpcyBpcyBhbiBBenVyZSBSQkFDIGFzc2lnbm1lbnQsIG5vdCBhIEdyYXBoIGFwcGxpY2F0aW9uIHBlcm1pc3Npb24pLgoKIyMgU2V0dXAgcmVnYXJkaW5nIGVtYWlsIHNlbmRpbmcKClNlbmRpbmcgYW4gZW1haWwgcmVwb3J0IGlzIG9wdGlvbmFsIGFuZCBvbmx5IGhhcHBlbnMgd2hlbiAqQWxzbyBlbWFpbCB0aGUgcmVwb3J0KiBvciAqQWxzbyBlbWFpbCAmIGRvd25sb2FkIGxpbmsqIGlzIHNlbGVjdGVkIGFzIHJlcG9ydCBkZWxpdmVyeTsgYSByZWNpcGllbnQgaXMgdGhlbiByZXF1aXJlZC4gVGhlIHNlbmRlciBhZGRyZXNzIGlzIHRha2VuIGZyb20gdGhlIGBSSlJlcG9ydC5FbWFpbFNlbmRlcmAgdGVuYW50IHNldHRpbmcuCgpUaGlzIHJ1bmJvb2sgc2VuZHMgZW1haWxzIHVzaW5nIHRoZSBNaWNyb3NvZnQgR3JhcGggQVBJLiBUbyBzZW5kIGVtYWlscyB2aWEgR3JhcGggQVBJLCB5b3UgbmVlZCB0byBjb25maWd1cmUgYW4gZXhpc3RpbmcgZW1haWwgYWRkcmVzcyBpbiB0aGUgcnVuYm9vayBjdXN0b21pemF0aW9uLgoKU2VlIHRoZSBbUmVhbG1Kb2luIFJlcG9ydCBTZXR0aW5ncyBkb2N1bWVudGF0aW9uXShodHRwczovL2RvY3MucmVhbG1qb2luLmNvbS9hdXRvbWF0aW9uL3J1bmJvb2tzL3J1bmJvb2stcmVwb3J0LXNldHRpbmdzKSBmb3IgZGV0YWlscyBvbiBhbGwgYXZhaWxhYmxlIHNldHRpbmdzLgoKIyMjIEVtYWlsIGJyYW5kaW5nCgpUaGUgcmVwb3J0IGVtYWlsIGhvbm9ycyB0aGUgb3B0aW9uYWwgYFJKUmVwb3J0LkJyYW5kaW5nLipgIHRlbmFudCBzZXR0aW5nczoKCi0gKipIZWFkZXIgYW5kIGZvb3RlciBpbWFnZSoqIC0gcHVibGljIEhUVFBTIFVSTHMsIFBORy9KUEVHL0dJRiwgbWF4LiAyMDAgS0IgZWFjaAotICoqRm9vdGVyIGxpbmsqKiAtIHRhcmdldCBvZiB0aGUgZm9vdGVyIGltYWdlCi0gKipBY2NlbnQgYW5kIHRleHQgY29sb3IqKiAtIDYtZGlnaXQgaGV4IHZhbHVlcywgZS5nLiBgIzAwNTJjY2AKCldoZW4gdGhlc2Ugc2V0dGluZ3MgYXJlIG5vdCBjb25maWd1cmVkLCB0aGUgZGVmYXVsdCBSZWFsbUpvaW4gZ3JhcGhpY3MgYW5kIGNvbG9ycyBhcmUgdXNlZC4gQW4gaW1hZ2UgdGhhdCBjYW5ub3QgYmUgZG93bmxvYWRlZCBvciB2YWxpZGF0ZWQsIG9yIGFuIGludmFsaWQgY29sb3IgdmFsdWUsIG5ldmVyIHByZXZlbnRzIHRoZSByZXBvcnQgZW1haWwgLSB0aGUgY29ycmVzcG9uZGluZyBkZWZhdWx0IGlzIHVzZWQgaW5zdGVhZC4KClNldHVwIGluc3RydWN0aW9ucyBhbmQgaW1hZ2UgcmVxdWlyZW1lbnRzOiBbRW1haWwgYnJhbmRpbmddKGh0dHBzOi8vZG9jcy5yZWFsbWpvaW4uY29tL2F1dG9tYXRpb24vcnVuYm9va3MvcnVuYm9vay1yZXBvcnQtc2V0dGluZ3MjZW1haWwtYnJhbmRpbmctb3B0aW9uYWwpLgoKIyMgTm90ZXMgYW5kIGxpbWl0YXRpb25zCgotIFRoZSByZXBvcnQgaXMgcmVhZC1vbmx5LiBFeGNsdXNpb25zIGFyZSBjaGFuZ2VkIGluIHRoZSBFbnRyYSBhZG1pbiBjZW50ZXIgdW5kZXIgQ29uZGl0aW9uYWwgQWNjZXNzLgotIFRoZSByZXBvcnQgc2hvd3MgdGhlIGN1cnJlbnQgc3RhdGUuIE1lbWJlcnNoaXBzIHRoYXQgYXJlIG9ubHkgZWxpZ2libGUgaW4gUHJpdmlsZWdlZCBJZGVudGl0eSBNYW5hZ2VtZW50IGZvciBHcm91cHMgY291bnQgb25jZSB0aGV5IGFyZSBhY3RpdmUuCg==",
+    "PermissionsContent": "{\n    \"SchemaVersion\": 2,\n    \"Permissions\": [\n        {\n            \"Name\": \"Microsoft Graph\",\n            \"Id\": \"00000003-0000-0000-c000-000000000000\",\n            \"AppRoleAssignments\": [\n                {\n                    \"Value\": \"GroupMember.Read.All\",\n                    \"Reason\": \"Reads the names and the members, including nested groups, of the groups excluded from Conditional Access policies\"\n                },\n                {\n                    \"Value\": \"Policy.Read.All\",\n                    \"Reason\": \"Reads the Conditional Access policies with their excluded users, groups, roles and guest types\"\n                },\n                {\n                    \"Value\": \"User.Read.All\",\n                    \"Reason\": \"Reads name, user type and account status of the excluded users\"\n                },\n                {\n                    \"Value\": \"Mail.Send\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Sends the report email via Send-RjRbReportEmail when email delivery is selected\"\n                },\n                {\n                    \"Value\": \"Organization.Read.All\",\n                    \"Optional\": true,\n                    \"Feature\": \"Email report\",\n                    \"Reason\": \"Reads the tenant display name for the email subject, the email body and the report file names\"\n                },\n                {\n                    \"Value\": \"RoleManagement.Read.Directory\",\n                    \"Optional\": true,\n                    \"Feature\": \"Role names\",\n                    \"Reason\": \"Shows excluded Entra ID roles by name; without it the report shows their role template IDs\"\n                }\n            ]\n        }\n    ],\n    \"Roles\": [],\n    \"ManualPermissions\": [\n        \"Azure Storage Account: 'Reader and Data Access' role for the Automation Account's managed identity on the target storage account - the upload retrieves the account keys via listKeys (only required for the download link options)\"\n    ]\n}\n",
+    "PermissionsJson": {
+      "Permissions": [
+        {
+          "Name": "Microsoft Graph",
+          "Id": "00000003-0000-0000-c000-000000000000",
+          "AppRoleAssignments": [
+            "GroupMember.Read.All",
+            "Mail.Send",
+            "Organization.Read.All",
+            "Policy.Read.All",
+            "RoleManagement.Read.Directory",
+            "User.Read.All"
           ]
         }
       ],

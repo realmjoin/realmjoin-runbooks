@@ -44,6 +44,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Check Updatable Assets](#group-devices-check-updatable-assets)
     - [Unenroll Updatable Assets (Scheduled)](#group-devices-unenroll-updatable-assets-scheduled)
   - [General](#group-general)
+    - [Add Or Remove Multiple Users](#group-general-add-or-remove-multiple-users)
     - [Add Or Remove Nested Group](#group-general-add-or-remove-nested-group)
     - [Add Or Remove Owner](#group-general-add-or-remove-owner)
     - [Add Or Remove User](#group-general-add-or-remove-user)
@@ -190,6 +191,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Notify Changed CA Policies](#organization-security-notify-changed-ca-policies)
     - [Notify Users About Expiring Passwords (Scheduled)](#organization-security-notify-users-about-expiring-passwords-scheduled)
     - [Report Access Package Assignments (Scheduled)](#organization-security-report-access-package-assignments-scheduled)
+    - [Report CA Excluded Users (Scheduled)](#organization-security-report-ca-excluded-users-scheduled)
     - [Report EPM Elevation Requests (Scheduled)](#organization-security-report-epm-elevation-requests-scheduled)
     - [Sync MFA Secure Users To Group (Scheduled)](#organization-security-sync-mfa-secure-users-to-group-scheduled)
 - [User](#user)
@@ -589,6 +591,18 @@ Unenroll this group's devices from Windows Update for Business
 
 <a name='group-general'></a>
 ## General
+
+<a name='group-general-add-or-remove-multiple-users'></a>
+
+### Add Or Remove Multiple Users
+Add several users to this group or remove them in one run
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| GroupID | ✓ | String | Object ID of the group the runbook acts on. Set by the portal from the selected group. |
+| UserIds | ✓ | String Array | One or more users who are added to or removed from the group. |
+| Remove |  | Boolean | Add makes the selected users members. Remove takes their membership away. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
 <a name='group-general-add-or-remove-nested-group'></a>
 
@@ -1058,13 +1072,13 @@ Report all application registrations, including deleted ones
 <a name='organization-applications-report-expiring-application-credentials-scheduled'></a>
 
 ### Report Expiring Application Credentials (Scheduled)
-Report expiring client secrets and certificates of app registrations
+Report expiring secrets and certificates of apps, SAML included
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
 | listOnlyExpiring |  | Boolean | Only credentials that expire within "Days before expiry", or all credentials including expired ones. |
 | Days |  | Int32 | Credentials that expire within this many days count as about to expire. Not used when all credentials are listed. |
-| CredentialType |  | String | Client secrets, certificates, or both. |
+| CredentialType |  | String | Client secrets, certificates, or both. Certificates include the active SAML signing certificates of enterprise applications, which can also be listed on their own. |
 | ApplicationIds |  | String | Limits the report to these application (client) IDs, separated by commas. Leave empty for all applications. |
 | ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
 | CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
@@ -3072,6 +3086,30 @@ List access packages with their assignments, requests and policies
 | AccessPackageName |  | String | Only access packages whose name matches are reported. Use * as a wildcard, for example "Sales -*" for names starting with "Sales -"; text without * matches anywhere in the name. Case does not matter. Leave empty for all packages. |
 | CatalogName |  | String | Only access packages in catalogs whose name matches are reported, with the same rules as "Access package name filter". Both filters apply together. Leave empty for all catalogs. |
 | IncludeExpiredAssignments |  | Boolean | Also list the assignments that have already expired, in a separate table. Expired assignments are always counted; the list can be long in tenants that have used access packages for years. |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| SendEmailReport |  | Boolean | Send the report to the recipient email address. |
+| EmailTo |  | String | Send the report to these addresses. Separate several with commas; each recipient gets a separate email. |
+| ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
+| CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-security-report-ca-excluded-users-scheduled'></a>
+
+### Report CA Excluded Users (Scheduled)
+List users excluded from Conditional Access and the policies involved
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
 | EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
 | BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
 | BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |

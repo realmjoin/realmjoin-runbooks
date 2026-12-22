@@ -45,6 +45,7 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Check Updatable Assets](#check-updatable-assets)
       - [Unenroll Updatable Assets (Scheduled)](#unenroll-updatable-assets-(scheduled))
   - [General](#group-general)
+      - [Add Or Remove Multiple Users](#add-or-remove-multiple-users)
       - [Add Or Remove Nested Group](#add-or-remove-nested-group)
       - [Add Or Remove Owner](#add-or-remove-owner)
       - [Add Or Remove User](#add-or-remove-user)
@@ -191,6 +192,7 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Notify Changed CA Policies](#notify-changed-ca-policies)
       - [Notify Users About Expiring Passwords (Scheduled)](#notify-users-about-expiring-passwords-(scheduled))
       - [Report Access Package Assignments (Scheduled)](#report-access-package-assignments-(scheduled))
+      - [Report CA Excluded Users (Scheduled)](#report-ca-excluded-users-(scheduled))
       - [Report EPM Elevation Requests (Scheduled)](#report-epm-elevation-requests-(scheduled))
       - [Sync MFA Secure Users To Group (Scheduled)](#sync-mfa-secure-users-to-group-(scheduled))
 - [User](#user)
@@ -1060,6 +1062,25 @@ Group \ Devices \ Unenroll Updatable Assets_Scheduled
 <a name='group-general'></a>
 
 ## General
+<a name='group-general-add-or-remove-multiple-users'></a>
+
+### Add Or Remove Multiple Users
+#### Add several users to this group or remove them in one run
+
+#### Description
+
+Adds all selected users as members of this group or removes them. Works for security groups and Microsoft 365 groups in Entra ID as well as for distribution groups and mail-enabled security groups in Exchange Online. Users who are already in the desired state stay as they are. If a single user cannot be changed, the others are still processed and the run ends as failed with the reasons.
+
+#### Where to find
+
+Group \ General \ Add Or Remove Multiple Users
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='group-general-add-or-remove-nested-group'></a>
 
 ### Add Or Remove Nested Group
@@ -2292,11 +2313,11 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 <a name='org-applications-report-expiring-application-credentials-(scheduled)'></a>
 
 ### Report Expiring Application Credentials (Scheduled)
-#### Report expiring client secrets and certificates of app registrations
+#### Report expiring secrets and certificates of apps, SAML included
 
 #### Description
 
-Lists the client secrets and certificates of application registrations with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.
+Lists the client secrets and certificates of app registrations and the active SAML signing certificates of enterprise applications with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.
 
 #### Where to find
 
@@ -2312,6 +2333,16 @@ Every credential gets a status from the days left until it expires:
 - **Valid** - expires later than that (only listed when all credentials are listed)
 
 With *List only credentials about to expire*, already expired credentials are left out. *Days before expiry* is not used when all credentials are listed.
+
+## SAML signing certificates
+
+Enterprise applications with SAML single sign-on sign their tokens with a certificate that is stored on the enterprise application, not on an app registration. When it expires, users can no longer sign in to the application. The report lists these certificates with the credential type *SAML signing certificate*; *AppObjectId* is then the object ID of the enterprise application.
+
+- Only the **active** certificate is listed. A certificate that was replaced but not deleted is left out. When no certificate of an application is marked as active, all of them are listed.
+- Disabled enterprise applications are left out, because nobody can sign in to them.
+- *Client secrets and certificates* and *Certificates only* include the SAML signing certificates. *SAML signing certificates only* lists nothing else.
+
+Renew the certificate in the Entra admin center under **Enterprise applications** > application > **Single sign-on** > **SAML Certificates**. The application itself usually has to trust the new certificate before it is made active, so coordinate the change with the owner of the application.
 
 ## Report delivery
 
@@ -7285,6 +7316,85 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 - Group memberships the package delivers are not expanded: the report lists who is assigned to the package and which resource roles it grants, not every member of those groups.
 - Incompatible access packages and groups, custom extensions and the answers to requestor questions are not part of the report.
 - All dates and times are in UTC.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-security-report-ca-excluded-users-(scheduled)'></a>
+
+### Report CA Excluded Users (Scheduled)
+#### List users excluded from Conditional Access and the policies involved
+
+#### Description
+
+Lists every user who is excluded from at least one Conditional Access policy that is switched on or in report-only mode. Users count when they are excluded directly or as a member of an excluded group, including nested groups. Each user appears once, with the policies and groups involved. A second table shows the exclusions per policy, including excluded roles and guest types. Nothing is changed. The report can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Security \ Report CA Excluded Users_Scheduled
+
+## How it works
+
+The runbook reads all Conditional Access policies that are switched on or in report-only mode and lists the users they exclude. Policies that are switched off are left out, because they protect nobody. Policies that use a preview feature are included.
+
+A user counts as excluded when at least one of these policies excludes the user
+
+- directly, in the list of excluded users, or
+- as a member of an excluded group. Conditional Access applies to nested groups as well, so their members count too.
+
+Every user appears once, no matter how many policies and groups are involved. Members and guests are both included, disabled accounts too.
+
+The results are split into separate tables:
+
+- **Summary** - counts for the whole report.
+- **Excluded users** - one row per user with user type, account status, the groups that lead to the exclusion and the policies the user is excluded from. **ExcludedAs** tells whether the user is named in a policy (*User*), is excluded through a group (*Group member*) or both.
+- **Policy exclusions** - one row per policy with at least one exclusion: the number of excluded users, how many of them are named directly, and the excluded groups, roles and guest types.
+- **Deleted exclusions** - users and groups that no longer exist but are still listed in a policy. They have no effect and can be removed from the policy.
+
+### Roles and guest types
+
+A policy can also exclude Entra ID roles and types of guests or external users. These exclusions do not name single users, so the report shows them per policy and does not add role holders or guests to the excluded users.
+
+### What an exclusion does not tell
+
+An exclusion is not a finding by itself: emergency access accounts and service accounts are usually excluded on purpose. The report also lists users who are excluded from a policy that would not apply to them anyway, for example because the policy covers other users only. A user can be excluded from one policy and still be protected by another one.
+
+## Report delivery
+
+The results always appear as named tables in the Output Data tab of the run in the RealmJoin portal. Report files are only generated when the **Report delivery** option includes an email and/or a download link; *Output Data only* creates no report files. Email delivery and download link generation are independent and can be combined.
+
+The Excel workbook holds one worksheet per table plus a cover sheet with the summary. With CSV, each table is written to its own CSV file. When the CSV files and the workbook together exceed the email attachment limit, the email carries the workbook only.
+
+For the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as report delivery; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+
+This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.
+
+### Email branding
+
+The report email honors the optional `RJReport.Branding.*` tenant settings:
+
+- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each
+- **Footer link** - target of the footer image
+- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`
+
+When these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.
+
+Setup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).
+
+## Notes and limitations
+
+- The report is read-only. Exclusions are changed in the Entra admin center under Conditional Access.
+- The report shows the current state. Memberships that are only eligible in Privileged Identity Management for Groups count once they are active.
 
 
 

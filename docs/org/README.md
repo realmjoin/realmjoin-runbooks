@@ -139,6 +139,7 @@
   - [Notify Changed CA Policies](security/notify-changed-ca-policies.md)
   - [Notify Users About Expiring Passwords (Scheduled)](security/notify-users-about-expiring-passwords_scheduled.md)
   - [Report Access Package Assignments (Scheduled)](security/report-access-package-assignments_scheduled.md)
+  - [Report CA Excluded Users (Scheduled)](security/report-ca-excluded-users_scheduled.md)
   - [Report EPM Elevation Requests (Scheduled)](security/report-epm-elevation-requests_scheduled.md)
   - [Sync MFA Secure Users To Group (Scheduled)](security/sync-mfa-secure-users-to-group_scheduled.md)
 

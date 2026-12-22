@@ -64,6 +64,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 ### General
 | Runbook Name | Synopsis |
 |--------------|----------|
+| Add Or Remove Multiple Users | Add several users to this group or remove them in one run |
 | Add Or Remove Nested Group | Add a nested group to this group or remove it |
 | Add Or Remove Owner | Add an owner to this group or remove one |
 | Add Or Remove User | Add a user to this group or remove one |
@@ -114,7 +115,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | List Inactive Applications (Scheduled) | List unused or ownerless applications, optionally critical ones only |
 | List Inactive Enterprise Applications | Deprecated - use List Inactive Applications (Scheduled) instead |
 | Report Application Registration | Report all application registrations, including deleted ones |
-| Report Expiring Application Credentials (Scheduled) | Report expiring client secrets and certificates of app registrations |
+| Report Expiring Application Credentials (Scheduled) | Report expiring secrets and certificates of apps, SAML included |
 | Update Application Registration | Update redirect URIs, SAML and sign-in settings of an app registration |
 
 <a name='organization-collab'></a>
@@ -251,6 +252,7 @@ Each category contains multiple runbooks that are further divided into subcatego
 | Notify Changed CA Policies | Alert by email about Conditional Access policy changes |
 | Notify Users About Expiring Passwords (Scheduled) | Email users before their Entra ID password expires |
 | Report Access Package Assignments (Scheduled) | List access packages with their assignments, requests and policies |
+| Report CA Excluded Users (Scheduled) | List users excluded from Conditional Access and the policies involved |
 | Report EPM Elevation Requests (Scheduled) | Report EPM elevation requests by status and age |
 | Sync MFA Secure Users To Group (Scheduled) | Keep a group filled with users who registered a secure MFA method |
 
