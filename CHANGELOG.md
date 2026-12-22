@@ -10,9 +10,10 @@
   - Lists every user who is excluded from an active or report-only Conditional Access policy, directly or through a group including nested groups.
   - Shows the exclusions per policy with groups, roles and guest types, and deleted users and groups that are still listed in a policy.
   - Can send the report by email or provide it as a download link.
-- Update **Report Expiring Application Credentials (Scheduled)** Runbook in Org/Applications (v1.7.0)
+- Update **Report Expiring Application Credentials (Scheduled)** Runbook in Org/Applications (v1.7.1)
   - Also lists the active SAML signing certificates of enabled enterprise applications; existing schedules include them without a change.
   - New credential type "SAML signing certificates only".
+  - The email names the selected credential type as in the run dialog and states when no file is attached because nothing matches.
 - Update **Backup Conditional Access Policies** Runbook in Org/Security (v1.1.1)
   - Exports every policy when several policies have the same name; the file name of each further one ends with the policy ID.
   - Also exports policies that use a preview feature, in the format of the Graph beta endpoint.
