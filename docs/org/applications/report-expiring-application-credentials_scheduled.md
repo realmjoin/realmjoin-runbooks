@@ -25,6 +25,7 @@ Enterprise applications with SAML single sign-on sign their tokens with a certif
 
 - Only the **active** certificate is listed. A certificate that was replaced but not deleted is left out. When no certificate of an application is marked as active, all of them are listed.
 - Disabled enterprise applications are left out, because nobody can sign in to them.
+- The application *P2P Server* is left out. Entra ID uses its certificate for Remote Desktop between joined devices, not for single sign-on.
 - *Client secrets and certificates* and *Certificates only* include the SAML signing certificates. *SAML signing certificates only* lists nothing else.
 
 Renew the certificate in the Entra admin center under **Enterprise applications** > application > **Single sign-on** > **SAML Certificates**. The application itself usually has to trust the new certificate before it is made active, so coordinate the change with the owner of the application.
