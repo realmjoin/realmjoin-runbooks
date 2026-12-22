@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- Add **Add Or Remove Multiple Users** Runbook in Group/General (v1.0.0)
+  - Adds or removes several users in one run, chosen with a user picker, for Entra ID groups and for mail-enabled groups in Exchange Online.
+  - Leaves users as they are who are already in the desired state, continues when a single user fails and lists the result per user in Output Data.
+  - Stops before any change for dynamic, synchronized and role-assignable groups.
 - Update **Offboard User Permanently** Runbook in User/General (v1.4.1)
   - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
 - Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.1)
