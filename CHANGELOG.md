@@ -6,6 +6,10 @@
   - Adds or removes several users in one run, chosen with a user picker, for Entra ID groups and for mail-enabled groups in Exchange Online.
   - Leaves users as they are who are already in the desired state, continues when a single user fails and lists the result per user in Output Data.
   - Stops before any change for dynamic, synchronized and role-assignable groups.
+- Add **Report CA Excluded Users (Scheduled)** Runbook in Org/Security (v1.0.0)
+  - Lists every user who is excluded from an active or report-only Conditional Access policy, directly or through a group including nested groups.
+  - Shows the exclusions per policy with groups, roles and guest types, and deleted users and groups that are still listed in a policy.
+  - Can send the report by email or provide it as a download link.
 - Update **Offboard User Permanently** Runbook in User/General (v1.4.1)
   - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
 - Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.1)
