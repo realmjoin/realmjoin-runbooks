@@ -10,6 +10,9 @@
   - Lists every user who is excluded from an active or report-only Conditional Access policy, directly or through a group including nested groups.
   - Shows the exclusions per policy with groups, roles and guest types, and deleted users and groups that are still listed in a policy.
   - Can send the report by email or provide it as a download link.
+- Update **Report Expiring Application Credentials (Scheduled)** Runbook in Org/Applications (v1.7.0)
+  - Also lists the active SAML signing certificates of enabled enterprise applications; existing schedules include them without a change.
+  - New credential type "SAML signing certificates only".
 - Update **Offboard User Permanently** Runbook in User/General (v1.4.1)
   - Skips role-assignable groups when removing group memberships and lists them, because RealmJoin cannot change their members.
 - Update **Convert To Shared Mailbox** Runbook in User/Mail (v1.1.1)
