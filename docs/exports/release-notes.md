@@ -46,8 +46,7 @@ Stay up to date with the latest changes to the RealmJoin Runbooks. Runbook updat
 
 **All report runbooks now use the central report storage settings.** A storage account configured once in `RJReport.StorageAccount.ResourceGroup` and `RJReport.StorageAccount.StorageAccountName` now serves every report runbook, including the eleven runbooks below that had their own storage settings; `RJReport.StorageAccount.LinkExpiryDays` sets how long download links stay valid (default 6 days). Their own settings (`IntuneDevicesReport`, `EnrolledDevicesReport`, `TenantPolicyReport`, `OfficeLicensingReport`, `CaPoliciesExport`, `ListAdminsReport`, `InactiveDevices`, `VulnAppRegExport`, `EntAppsReport`) and the Automation variable `SettingsExports` keep working and take precedence, so existing schedules and API calls upload to the same place as before (except the new default container of `Export Policy Report`, see above). How to move to `RJReport.StorageAccount` is described in [Runbook Report Settings](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#runbook-specific-storage-settings-deprecated).<br>Note: these eleven runbooks no longer create the storage account. Create it beforehand and give the Automation account's managed identity the `Reader and Data Access` role (or `Storage Account Contributor`) on it; the container is created on the first upload. The parameters `StorageAccountLocation` and `StorageAccountSku` are ignored and will be removed in a later version; schedules that still pass them log a warning and should be re-created.
 
-<details>
-<summary>Affected runbooks (11)</summary>
+**Affected runbooks (11)**
 
 - **org / applications**
   - `Export Enterprise Application Users`
@@ -64,13 +63,10 @@ Stay up to date with the latest changes to the RealmJoin Runbooks. Runbook updat
   - `List Inactive Devices`
   - `List Vulnerable App Regs`
 
-</details>
-<br>
 
 **New optional tenant setting `RJReport.StorageAccount.SubscriptionId`.** Recommended: set it to the subscription that contains the report storage account, so uploads always look there. Without it, Azure picks the subscription when the managed identity signs in. That works as long as the identity has roles in one subscription only; once it also has a role in another one, uploads may fail because the storage account is not found. In the eleven runbooks with their own storage settings, it applies when they use `RJReport.StorageAccount`; `IntuneDevicesReport.SubscriptionId` and `OfficeLicensingReport.SubscriptionId` still apply to their own storage accounts. Existing settings and schedules keep working.
 
-<details>
-<summary>Affected runbooks (38)</summary>
+**Affected runbooks (38)**
 
 - **org / applications**
   - `Export Enterprise Application Users`
@@ -118,13 +114,10 @@ Stay up to date with the latest changes to the RealmJoin Runbooks. Runbook updat
 - **user / security**
   - `List Signin Events`
 
-</details>
-<br>
 
 **Failed steps show up in the job status.** When data cannot be read or an upload or email fails, these runbooks mark the run as failed, so a scheduled run without a complete result gets noticed; whatever was collected is still written to the Output Data and delivered where possible.
 
-<details>
-<summary>Affected runbooks (12)</summary>
+**Affected runbooks (12)**
 
 - **org / applications**
   - `Export Enterprise Application Users`
@@ -143,13 +136,10 @@ Stay up to date with the latest changes to the RealmJoin Runbooks. Runbook updat
   - `List Vulnerable App Regs`
   - `Monitor Pending EPM Requests (Scheduled)`
 
-</details>
-<br>
 
 **Results as tables in the portal for fourteen more runbooks.** Results appear on the run's Output Data tab, where they can be sorted, filtered and exported to Excel or CSV, including a `Summary` table. Report files, uploads and emails stay the same.
 
-<details>
-<summary>Affected runbooks (14)</summary>
+**Affected runbooks (14)**
 
 - **org / applications**
   - `Export Enterprise Application Users`
@@ -171,15 +161,12 @@ Stay up to date with the latest changes to the RealmJoin Runbooks. Runbook updat
   - `List Group Memberships`
   - `List Group Ownerships`
 
-</details>
-<br>
 
 **One "Report delivery" choice in four more runbooks.** It offers "Output Data only", "Also email the report", "Also create a download link" and "Also email & download link" and replaces the two Yes/No switches for the email and the download link. Scheduled runs and API calls that pass the email and download link parameters directly keep working.<br>Note: when you edit a schedule saved before this release, the choice shows "Output Data only" regardless of the saved settings; select the delivery again before saving.<br>Affected runbooks: `Sync Channel Or Group Members (Scheduled)`, `Sync MFA Secure Users To Group (Scheduled)`, `List Group Memberships` and `List Group Ownerships`.
 
 **Modernized Microsoft Graph connection.** These runbooks connect through the `Microsoft.Graph.Authentication` module instead of the RealmJoin Graph helpers and send report emails over the same connection. Runbooks that used `Az.Storage` now upload with the RealmJoin.RunbookHelper storage functions.
 
-<details>
-<summary>Affected runbooks (15)</summary>
+**Affected runbooks (15)**
 
 - **org / applications**
   - `Export Enterprise Application Users`
@@ -202,7 +189,6 @@ Stay up to date with the latest changes to the RealmJoin Runbooks. Runbook updat
   - `List Group Memberships`
   - `List Group Ownerships`
 
-</details>
 
 </details>
 
