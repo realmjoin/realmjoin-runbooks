@@ -237,6 +237,7 @@
   - The critical permission and role lists are predefined and can be replaced with the tenant settings `CriticalAppAccess.ApiPermissions` and `CriticalAppAccess.EntraRoles`.
   - Owner filter: ignore the owner, only own applications without owner whatever their usage, or inactive applications plus own applications without owner.
   - Owners are checked for own applications only; disabled users and apps as owner do not count, third-party and Microsoft applications show "Not checked".
+  - Treats P2P Server, which Entra ID creates in every tenant for the device registration, as a Microsoft application.
   - Shows the results as Output Data tables, can send them by email or as a download link, and replaces List Inactive Enterprise Applications.
 - Update **List Inactive Enterprise Applications** Runbook in Org/Applications (v1.6.1)
   - Points to its successor List Inactive Applications (Scheduled) in the synopsis, the description and on every run; the runbook will be removed in a later release.

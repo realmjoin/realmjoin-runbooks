@@ -8424,7 +8424,7 @@
         "name": "CallerName",
         "parameterValue": "String",
         "pipelineInput": "false",
-        "position": "17",
+        "position": "18",
         "required": "true",
         "type": {
           "name": "String"
@@ -8509,7 +8509,7 @@
         "name": "LinkExpiryDays",
         "parameterValue": "Int32",
         "pipelineInput": "false",
-        "position": "16",
+        "position": "17",
         "required": "false",
         "type": {
           "name": "Int32"
@@ -8561,6 +8561,23 @@
         "parameterValue": "String",
         "pipelineInput": "false",
         "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "SubscriptionId",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "16",
         "required": "false",
         "type": {
           "name": "String"
@@ -9176,7 +9193,7 @@
         "name": "CallerName",
         "parameterValue": "String",
         "pipelineInput": "false",
-        "position": "17",
+        "position": "18",
         "required": "true",
         "type": {
           "name": "String"
@@ -9278,7 +9295,7 @@
         "name": "LinkExpiryDays",
         "parameterValue": "Int32",
         "pipelineInput": "false",
-        "position": "16",
+        "position": "17",
         "required": "false",
         "type": {
           "name": "Int32"
@@ -9347,6 +9364,23 @@
         "parameterValue": "String",
         "pipelineInput": "false",
         "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "SubscriptionId",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "16",
         "required": "false",
         "type": {
           "name": "String"
@@ -27739,7 +27773,7 @@
         "name": "CallerName",
         "parameterValue": "String",
         "pipelineInput": "false",
-        "position": "17",
+        "position": "18",
         "required": "true",
         "type": {
           "name": "String"
@@ -27875,7 +27909,7 @@
         "name": "LinkExpiryDays",
         "parameterValue": "Int32",
         "pipelineInput": "false",
-        "position": "16",
+        "position": "17",
         "required": "false",
         "type": {
           "name": "Int32"
@@ -27910,6 +27944,23 @@
         "parameterValue": "String",
         "pipelineInput": "false",
         "position": "15",
+        "required": "false",
+        "type": {
+          "name": "String"
+        }
+      },
+      {
+        "defaultValue": "",
+        "description": [
+          {
+            "Text": "Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty."
+          }
+        ],
+        "globbing": "false",
+        "name": "SubscriptionId",
+        "parameterValue": "String",
+        "pipelineInput": "false",
+        "position": "16",
         "required": "false",
         "type": {
           "name": "String"
