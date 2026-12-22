@@ -50,6 +50,9 @@
 	.PARAMETER StorageAccountName
 	Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName.
 
+	.PARAMETER SubscriptionId
+	Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty.
+
 	.PARAMETER LinkExpiryDays
 	Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays.
 
@@ -113,6 +116,9 @@
 			"StorageAccountName": {
 				"Hide": true
 			},
+			"SubscriptionId": {
+				"Hide": true
+			},
 			"LinkExpiryDays": {
 				"Hide": true
 			},
@@ -170,6 +176,9 @@ param(
     [ValidateScript({ Use-RJInterface -Type Setting -Attribute "RJReport.StorageAccount.StorageAccountName" -Value $_ })]
     [string]$StorageAccountName,
 
+    [ValidateScript({ Use-RJInterface -Type Setting -Attribute "RJReport.StorageAccount.SubscriptionId" })]
+    [string]$SubscriptionId,
+
     [ValidateScript({ Use-RJInterface -Type Setting -Attribute "RJReport.StorageAccount.LinkExpiryDays" -Value $_ })]
     [ValidateRange(1, 3650)]
     [int]$LinkExpiryDays = 6,
@@ -178,6 +187,24 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$CallerName
 )
+
+# The RealmJoin API returns the job streams to its caller, not the job exception. PowerShell runs this block for every
+# terminating error that no try/catch handles: it writes the reason to the error stream as well, unless the runbook
+# wrote the same text with Write-Error right before, and 'break' then ends the job with the original error as before.
+trap {
+    $trapError = $_
+    $trapReason = $trapError.Exception.Message
+    # $Error[0] is the error that fired the trap; only the errors before it count as already written
+    $alreadyWritten = @($Error | Select-Object -Skip 1 -First 5 | Where-Object {
+            (-not [object]::ReferenceEquals($_, $trapError)) -and
+            ($_.Exception -is [Microsoft.PowerShell.Commands.WriteErrorException]) -and ($_.Exception.Message -eq $trapReason)
+        }).Count -gt 0
+    if (-not $alreadyWritten) {
+        if ($trapError.ErrorDetails -and $trapError.ErrorDetails.Message) { $trapReason = "$trapReason $($trapError.ErrorDetails.Message)" }
+        Write-Error -Message $trapReason -ErrorAction Continue
+    }
+    break
+}
 
 ########################################################
 #region     Function Definitions
@@ -269,7 +296,7 @@ function Get-SiteSkipReason {
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.1.0"
+$Version = "1.2.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "RemoveAfterDays: $RemoveAfterDays" -Verbose
@@ -288,6 +315,7 @@ if ($CreateDownloadLink) {
     Write-RjRbLog -Message "ContainerName: $ContainerName" -Verbose
     Write-RjRbLog -Message "ResourceGroupName: $ResourceGroupName" -Verbose
     Write-RjRbLog -Message "StorageAccountName: $StorageAccountName" -Verbose
+    Write-RjRbLog -Message "SubscriptionId: $SubscriptionId" -Verbose
     Write-RjRbLog -Message "LinkExpiryDays: $LinkExpiryDays" -Verbose
 }
 
@@ -664,6 +692,7 @@ if ($CreateDownloadLink) {
             -ContainerName $ContainerName `
             -ResourceGroupName $ResourceGroupName `
             -StorageAccountName $StorageAccountName `
+            -SubscriptionId $SubscriptionId `
             -LinkExpiryDays $LinkExpiryDays `
             -AddBlobNamePrefix $true
         foreach ($uploadResult in $uploadResults) {
