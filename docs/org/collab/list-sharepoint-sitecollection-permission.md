@@ -1,4 +1,4 @@
-# List Sharepoint Sitecollection Permission
+# List SharePoint SiteCollection Permission
 
 List the administrators and members of a SharePoint site
 
@@ -6,7 +6,7 @@ List the administrators and members of a SharePoint site
 Shows who has access to a SharePoint Online site collection: the site collection administrators and the members of the Owners, Members and Visitors groups. Each entry shows its type, such as user, Entra ID group, security group or SharePoint group. Nothing is changed.
 
 ## Where to find
-Org \ Collab \ List Sharepoint Sitecollection Permission
+Org \ Collab \ List SharePoint SiteCollection Permission
 
 ## Parameter behaviour
 

@@ -21,7 +21,7 @@
     Includes Linux devices.
 
     .PARAMETER IncludeAndroidDevice
-    Includes Android devices.
+    Includes Android devices, also Android Enterprise and AOSP devices.
 
     .PARAMETER IncludeIOSDevice
     Includes iOS devices.
@@ -68,6 +68,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 
 param(
     [Parameter(Mandatory = $true)]
@@ -88,13 +89,95 @@ param(
 #region Variables
 #
 ############################################################
-    $Version = "1.1.1"
+    $Version = "1.1.2"
 #endregion Variables
 
 ############################################################
 #region Functions
 #
 ############################################################
+
+function Get-GraphPagedResult {
+    <#
+        .SYNOPSIS
+        Retrieves all items from a paginated Microsoft Graph API endpoint.
+
+        .DESCRIPTION
+        Takes an initial Microsoft Graph API URI and retrieves all items across multiple pages
+        by following the @odata.nextLink property in the response. Logs progress for slow or
+        large pulls and surfaces Graph errors with the failing URI for easier troubleshooting.
+
+        .PARAMETER Uri
+        The initial Microsoft Graph API endpoint URI to query. This should be a full URL,
+        e.g., "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/healthOverviews".
+
+        .EXAMPLE
+        PS C:\> $allIssues = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/issues"
+    #>
+    param(
+        [string]$Uri
+    )
+
+    $allResults = [System.Collections.Generic.List[object]]::new()
+    $nextLink = $Uri
+    $pageCount = 0
+
+    do {
+        try {
+            $response = Invoke-MgGraphRequest -Uri $nextLink -Method GET -ErrorAction Stop
+        }
+        catch {
+            Write-Error "Failed to retrieve paged data from '$nextLink': $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
+
+        $pageCount++
+        if ($response.value) {
+            $allResults.AddRange([object[]]$response.value)
+        }
+
+        if ($pageCount % 5 -eq 0) {
+            Write-RjRbLog -Message "Pagination progress: $pageCount pages, $($allResults.Count) items retrieved so far" -Verbose
+        }
+
+        $nextLink = $response.'@odata.nextLink'
+    } while ($nextLink)
+
+    if ($pageCount -gt 1) {
+        Write-RjRbLog -Message "Pagination complete: $pageCount pages, $($allResults.Count) total items" -Verbose
+    }
+
+    return $allResults.ToArray()
+}
+
+    #region Get Graph Error Message
+    ##############################
+    function Get-GraphErrorMessage {
+        <#
+            .SYNOPSIS
+            Returns the exception message of a failed Graph call together with the error message from the response body.
+        #>
+        param (
+            [System.Management.Automation.ErrorRecord] $ErrorRecord
+        )
+
+        $message = $ErrorRecord.Exception.Message
+        # The error details hold the JSON body of the Graph response, possibly after the request and status lines
+        if ($ErrorRecord.ErrorDetails -and $ErrorRecord.ErrorDetails.Message -match '(?s)\{.*\}') {
+            try {
+                $errorBody = $Matches[0] | ConvertFrom-Json -ErrorAction Stop
+                if ($errorBody.error.message) {
+                    $message = "$message $($errorBody.error.message)"
+                }
+            }
+            catch {
+                Write-RjRbLog -Message "Graph error details are not JSON: $($ErrorRecord.ErrorDetails.Message)" -Verbose
+            }
+        }
+        return $message
+    }
+    ##############################
+    #endregion Get Graph Error Message
 
     #region Resolve Group Id
     ##############################
@@ -114,26 +197,18 @@ param(
             return $Group
         }
         else {
-            $resolvedGroups = Invoke-RjRbRestMethodGraph -Resource "/groups" -OdFilter "displayName eq '$Group'" -FollowPaging
+            # Double the apostrophes so a name like "O'Brien devices" stays a valid filter value
+            $groupFilter = [uri]::EscapeDataString("displayName eq '$($Group -replace "'", "''")'")
+            $resolvedGroups = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups?`$filter=$groupFilter&`$select=id,displayName")
 
-            if ($resolvedGroups -is [System.Collections.IEnumerable]) {
-                if ($resolvedGroups.Count -eq 1) {
-                    return $resolvedGroups[0].id
-                }
-                elseif ($resolvedGroups.Count -gt 1) {
-                    throw "Multiple groups found with name '$Group'. Please specify the Object ID."
-                }
-                else {
-                    throw "No group found with name '$Group'."
-                }
+            if ($resolvedGroups.Count -eq 1) {
+                return $resolvedGroups[0].id
+            }
+            elseif ($resolvedGroups.Count -gt 1) {
+                throw "Multiple groups found with name '$Group'. Please specify the Object ID."
             }
             else {
-                if ($resolvedGroups.id) {
-                    return $resolvedGroups.id
-                }
-                else {
-                    throw "No group found with name '$Group'."
-                }
+                throw "No group found with name '$Group'."
             }
         }
     }
@@ -154,8 +229,7 @@ param(
             [string] $GroupId
         )
 
-        $resourcePath = "/groups/$GroupId/transitiveMembers/microsoft.graph.user"
-        $members = Invoke-RjRbRestMethodGraph -Resource $resourcePath -FollowPaging
+        $members = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups/$GroupId/transitiveMembers/microsoft.graph.user"
 
         if (-not $members) {
             return @()
@@ -185,7 +259,15 @@ param(
     if ($IncludeIOSDevice) { Write-RjRbLog -Message "Selected OS: iOS" -Verbose }
     if ($IncludeIPadOSDevice) { Write-RjRbLog -Message "Selected OS: iPadOS" -Verbose }
 
-    Connect-RjRbGraph
+    try {
+        Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+    }
+    catch {
+        Write-Error "Failed to connect to Microsoft Graph: $($_.Exception.Message)" -ErrorAction Continue
+        throw
+    }
+    # Return PSCustomObjects like the earlier RunbookHelper calls
+    $PSDefaultParameterValues['Invoke-MgGraphRequest:OutputType'] = 'PSObject'
     ##############################
     #endregion Initialization
 
@@ -209,27 +291,39 @@ param(
         Write-RjRbLog -Message "Found $UserGroupMemberCount members in the user group hierarchy: $UserGroupId" -Verbose
     }
 
-    $DeviceGroupMembers = Invoke-RjRbRestMethodGraph -Resource "/groups/$DeviceGroupId/members" -FollowPaging
+    $DeviceGroupMembers = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/groups/$DeviceGroupId/members?`$select=id"
     $DeviceGroupMemberIds = $DeviceGroupMembers | ForEach-Object { $_.id }
     ##############################
     #endregion Retrieve Group Members
 
     #region Process Users
     ##############################
+    # Devices added in this run (a device owned by several users is added once) and the failures for the summary
+    $AddedDeviceIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $FailedDevices = [System.Collections.Generic.List[string]]::new()
+    $FailedUsers = [System.Collections.Generic.List[string]]::new()
+
     foreach ($User in $UserGroupMembers) {
         $UserId = $User.id
 
         Write-RjRbLog -Message "Retrieving owned devices for user: $($User.displayName), ID: $UserId" -Verbose
 
-        $UserDevices = Invoke-RjRbRestMethodGraph -Resource "/users/$UserId/ownedDevices" -FollowPaging | Where-Object {
-            # Filter by allowed OS types and trust type if the caller requested specific platforms.
-            ($IncludeWindowsDevice -and $_.operatingSystem -eq "Windows" -and $_.trustType -eq "AzureAd") -or
-            ($IncludeMacOSDevice -and $_.operatingSystem -eq "MacMDM") -or
-            ($IncludeLinuxDevice -and $_.operatingSystem -eq "Linux") -or
-            ($IncludeAndroidDevice -and $_.operatingSystem -eq "Android") -or
-            ($IncludeAndroidDevice -and $_.operatingSystem -eq "AndroidForWork") -or
-            ($IncludeIOSDevice -and ($_.operatingSystem -eq "iOS" -or $_.operatingSystem -eq "IPhone")) -or
-            ($IncludeIPadOSDevice -and ($_.operatingSystem -eq "iPadOS" -or $_.operatingSystem -eq "IPad"))
+        try {
+            $UserDevices = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/users/$UserId/ownedDevices" | Where-Object {
+                # Filter by allowed OS types and trust type if the caller requested specific platforms.
+                ($IncludeWindowsDevice -and $_.operatingSystem -eq "Windows" -and $_.trustType -eq "AzureAd") -or
+                ($IncludeMacOSDevice -and $_.operatingSystem -eq "MacMDM") -or
+                ($IncludeLinuxDevice -and $_.operatingSystem -eq "Linux") -or
+                # Entra ID reports Android, AndroidForWork, AndroidEnterprise or AndroidAOSP
+                ($IncludeAndroidDevice -and $_.operatingSystem -like "Android*") -or
+                ($IncludeIOSDevice -and ($_.operatingSystem -eq "iOS" -or $_.operatingSystem -eq "IPhone")) -or
+                ($IncludeIPadOSDevice -and ($_.operatingSystem -eq "iPadOS" -or $_.operatingSystem -eq "IPad"))
+            }
+        }
+        catch {
+            "## Failed to read the devices of user $($User.displayName). Skipping this user."
+            $FailedUsers.Add([string]$User.displayName)
+            continue
         }
 
         $UserDeviceCount = @($UserDevices).Count
@@ -244,18 +338,28 @@ param(
         }
 
         foreach ($Device in $UserDevices) {
-            if ($DeviceGroupMemberIds -notcontains $Device.id) {
+            if (($DeviceGroupMemberIds -notcontains $Device.id) -and -not $AddedDeviceIds.Contains([string]$Device.id)) {
                 Write-RjRbLog -Message "Adding device $($Device.displayName) of user $($User.displayName) to device group" -Verbose
                 $body = @{
                     "@odata.id" = "https://graph.microsoft.com/v1.0/directoryObjects/$($Device.id)"
                 }
                 try {
-                    Invoke-RjRbRestMethodGraph -Resource "/groups/$DeviceGroupId/members/`$ref" -Method POST -Body $body
+                    Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$DeviceGroupId/members/`$ref" -Method POST -Body ($body | ConvertTo-Json) -ContentType "application/json" -ErrorAction Stop | Out-Null
+                    [void]$AddedDeviceIds.Add([string]$Device.id)
                     "## Successfully added device $($Device.displayName) to device group"
                     Write-RjRbLog -Message "Successfully added device $($Device.displayName) to device group" -Verbose
                 }
                 catch {
-                    Write-RjRbLog -Message "Failed to add device $($Device.displayName) to device group. Error: $_" -Verbose
+                    $errorMessage = Get-GraphErrorMessage -ErrorRecord $_
+                    if ($errorMessage -match 'already exist') {
+                        # Added in the meantime, for example by a parallel run
+                        "## Device $($Device.displayName) of user $($User.displayName) already in device group"
+                    }
+                    else {
+                        $FailedDevices.Add("$($Device.displayName) of user $($User.displayName)")
+                        Write-Error "Failed to add device $($Device.displayName) of user $($User.displayName) to the device group: $errorMessage" -ErrorAction Continue
+                        Write-RjRbLog -Message "Failed to add device $($Device.displayName) to device group. Error: $_" -Verbose
+                    }
                 }
             }
             else {
@@ -266,5 +370,24 @@ param(
     }
     ##############################
     #endregion Process Users
+
+    #region Summary
+    ##############################
+    ""
+    "## Added $($AddedDeviceIds.Count) device(s) to the device group."
+    if ($FailedDevices.Count -gt 0) {
+        "## Failed to add $($FailedDevices.Count) device(s): $($FailedDevices -join ', ')"
+    }
+    if ($FailedUsers.Count -gt 0) {
+        "## Could not read the devices of $($FailedUsers.Count) user(s): $($FailedUsers -join ', ')"
+    }
+
+    Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
+
+    if (($FailedDevices.Count -gt 0) -or ($FailedUsers.Count -gt 0)) {
+        throw "Adding devices to the device group failed for $($FailedDevices.Count) device(s) and $($FailedUsers.Count) user(s)."
+    }
+    ##############################
+    #endregion Summary
 
 #endregion Main Logic

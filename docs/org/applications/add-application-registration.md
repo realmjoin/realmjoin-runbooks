@@ -12,8 +12,8 @@ Org \ Applications \ Add Application Registration
 ### Application permissions
 - **Type**: Microsoft Graph
   - Application.ReadWrite.OwnedBy
-  - Organization.Read.All
   - Group.ReadWrite.All
+  - Organization.Read.All
 
 ### RBAC roles
 - Application Developer
@@ -30,7 +30,7 @@ Display name of the new application registration.
 | Type | String |
 
 ### RedirectURI
-Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose.
+Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose, and the fields of the other types are cleared.
 
 | Property | Value |
 |----------|-------|
@@ -75,7 +75,7 @@ Redirect URI of a mobile or desktop client, for example myapp://auth. Separate s
 | Type | String |
 
 ### EnableSAML
-Whether SAML sign-in is configured. Set by the "Redirect URI" choice.
+Whether SAML sign-in is configured. Set by the "Sign-in type" choice.
 
 | Property | Value |
 |----------|-------|

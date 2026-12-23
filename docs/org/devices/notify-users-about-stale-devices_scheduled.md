@@ -106,6 +106,7 @@ While the global override is active, the dedicated recipients do not need to be 
 
 - All recipient parameters accept multiple comma-separated addresses
 - Devices without a primary user bypass the user scope filtering (they have no user to match against groups)
+- User scope filtering uses the users of the include and exclude groups including nested groups; an include group without users means that no user is notified, and a group that cannot be read stops the runbook before any email is sent
 - Pattern-matched users are still subject to user scope filtering first; users excluded by scope produce no notification at all
 - The combined email for devices without a primary user uses an administrative wording (no end-user action steps), independent of custom templates
 - Redirected notifications state the affected user in the email subject and body

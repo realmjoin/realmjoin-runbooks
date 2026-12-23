@@ -11,9 +11,10 @@ Org \ General \ Add Devices Of Users To Group_Scheduled
 ## Permissions
 ### Application permissions
 - **Type**: Microsoft Graph
+  - Device.Read.All
   - Group.ReadWrite.All
-  - User.Read.All
   - GroupMember.ReadWrite.All
+  - User.Read.All
 
 
 ## Parameters
@@ -63,7 +64,7 @@ Includes Linux devices.
 | Type | Boolean |
 
 ### IncludeAndroidDevice
-Includes Android devices.
+Includes Android devices, also Android Enterprise and AOSP devices.
 
 | Property | Value |
 |----------|-------|

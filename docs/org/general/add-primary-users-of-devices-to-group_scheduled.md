@@ -52,6 +52,8 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
   - Group.Read.All
   - GroupMember.ReadWrite.All
   - User.Read.All
+  - Mail.Send *(optional: Report-only preview)*
+  - Organization.Read.All *(optional: Report-only preview)*
 
 
 ## Parameters

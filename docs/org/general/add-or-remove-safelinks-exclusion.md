@@ -1,4 +1,4 @@
-# Add Or Remove Safelinks Exclusion
+# Add Or Remove SafeLinks Exclusion
 
 Allow a URL pattern in a Safe Links policy or remove it
 
@@ -6,7 +6,7 @@ Allow a URL pattern in a Safe Links policy or remove it
 Adds a URL pattern to the exclusions of a Microsoft Defender Safe Links policy so links matching it are no longer rewritten, or removes such an exclusion. It can also list the existing policies with their settings, and create a policy with its assignment group when the requested one does not exist.
 
 ## Where to find
-Org \ General \ Add Or Remove Safelinks Exclusion
+Org \ General \ Add Or Remove SafeLinks Exclusion
 
 ## Permissions
 ### Application permissions

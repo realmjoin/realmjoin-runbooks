@@ -3,10 +3,23 @@
 Create a Temporary Access Pass for this user
 
 ## Detailed description
-Creates a Temporary Access Pass (TAP) for this user, so they can sign in and set up their authentication methods without a password. Any existing pass is removed first and the new pass is shown in the runbook output. Optionally the user gets an email with the pass, in German for usage location DE and otherwise in English.
+Creates a Temporary Access Pass (TAP) for this user, so they can sign in and set up their authentication methods without a password. Any existing pass is removed first and the new pass is shown in the runbook output. Users with an Entra ID admin role, active or eligible, or in a role-assignable group are refused. For them, use the runbook of the same name in the category Privileged. Optionally the user is emailed the pass.
 
 ## Where to find
 User \ Security \ Create Temporary Access Pass
+
+## Admin accounts
+
+The runbook refuses users who count as admin accounts and lists the reasons in the output. A user counts as an admin account when one of these applies:
+
+- An Entra ID role is assigned to the user, active or eligible through Privileged Identity Management, at any scope.
+- The user is a member or owner of a role-assignable group, directly, through a nested group or as eligible through PIM for Groups.
+
+Every role-assignable group counts, whether or not a role is assigned to it, because only a Privileged Role Administrator or Global Administrator can change its members. To protect users without an admin role as well, for example executives, add them to a role-assignable group created for this purpose.
+
+When the roles or group memberships cannot be read, the runbook stops without creating a pass.
+
+Temporary Access Passes for admin accounts are created with the runbook of the same name in the category Privileged (`rjgit-user_privileged_create-temporary-access-pass`). Only members of a group set in the tenant settings can run it; see its [documentation](https://docs.realmjoin.com/automation/runbooks/runbook-references/user/privileged/create-temporary-access-pass).
 
 ## Activate user notification
 
@@ -53,7 +66,7 @@ For more information on how to customize runbooks, please refer to the [Runbook 
 
 ## Setup regarding email sending
 
-Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+The notification email is optional and only sent when `NotifyUser` is enabled. The sender address is taken from the `RJReport.EmailSender` tenant setting.
 
 This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
 
@@ -75,8 +88,11 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 ## Permissions
 ### Application permissions
 - **Type**: Microsoft Graph
-  - UserAuthenticationMethod.ReadWrite.All
+  - GroupMember.Read.All
+  - PrivilegedEligibilitySchedule.Read.AzureADGroup
+  - RoleManagement.Read.Directory
   - User.Read.All
+  - UserAuthenticationMethod.ReadWrite.All
   - Mail.Send *(optional: Email notification)*
 
 
@@ -109,7 +125,7 @@ A one-time pass works for a single sign-in; otherwise it can be reused until it 
 | Type | Boolean |
 
 ### NotifyUser
-Whether the user is emailed the new pass. Preset in the runbook customization.
+Whether the user is emailed the new pass, in German for usage location DE and otherwise in English. Preset in the runbook customization.
 
 | Property | Value |
 |----------|-------|

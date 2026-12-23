@@ -131,7 +131,7 @@ Ends the user's active sessions and invalidates their refresh tokens.
 | Type | Boolean |
 
 ### exportGroupMemberships
-Exports the user's group memberships to a file and returns a download link before groups and licenses are changed. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships.
+Exports the user's group memberships, including those inherited through nested groups, to a file with a download link before groups and licenses change. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships.
 
 | Property | Value |
 |----------|-------|
@@ -194,7 +194,7 @@ Remove all takes away every directly assigned license; licenses inherited from g
 | Type | Int32 |
 
 ### ChangeGroupsSelector
-Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under "Group to add or keep". Dynamic, role-assignable and on-premises groups are skipped and listed.
+Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Only direct memberships are removed, inherited ones stay. Dynamic, role-assignable and on-premises groups are skipped and listed.
 
 | Property | Value |
 |----------|-------|

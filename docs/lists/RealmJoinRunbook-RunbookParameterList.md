@@ -17,7 +17,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Toggle Drain Mode](#device-avd-toggle-drain-mode)
   - [General](#device-general)
     - [Assign Groups By Template](#device-general-assign-groups-by-template)
-    - [Change Grouptag](#device-general-change-grouptag)
+    - [Change GroupTag](#device-general-change-grouptag)
     - [Check Device Compliance](#device-general-check-device-compliance)
     - [Check Updatable Assets](#device-general-check-updatable-assets)
     - [Enroll Updatable Assets](#device-general-enroll-updatable-assets)
@@ -44,6 +44,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Check Updatable Assets](#group-devices-check-updatable-assets)
     - [Unenroll Updatable Assets (Scheduled)](#group-devices-unenroll-updatable-assets-scheduled)
   - [General](#group-general)
+    - [Add Or Remove Multiple Users](#group-general-add-or-remove-multiple-users)
     - [Add Or Remove Nested Group](#group-general-add-or-remove-nested-group)
     - [Add Or Remove Owner](#group-general-add-or-remove-owner)
     - [Add Or Remove User](#group-general-add-or-remove-user)
@@ -59,7 +60,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Teams](#group-teams)
     - [Archive Team](#group-teams-archive-team)
 - [Organization](#organization)
-  - [Agent-Identity](#organization-agent-identity)
+  - [Agent Identity](#organization-agent-identity)
     - [Add Or Remove Sponsor Owner](#organization-agent-identity-add-or-remove-sponsor-owner)
     - [Create Blueprint](#organization-agent-identity-create-blueprint)
     - [Create Identity](#organization-agent-identity-create-identity)
@@ -74,16 +75,26 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Delete Application Registration](#organization-applications-delete-application-registration)
     - [Delete GSA Application Registration](#organization-applications-delete-gsa-application-registration)
     - [Export Enterprise Application Users](#organization-applications-export-enterprise-application-users)
+    - [List Inactive Applications (Scheduled)](#organization-applications-list-inactive-applications-scheduled)
     - [List Inactive Enterprise Applications](#organization-applications-list-inactive-enterprise-applications)
     - [Report Application Registration](#organization-applications-report-application-registration)
     - [Report Expiring Application Credentials (Scheduled)](#organization-applications-report-expiring-application-credentials-scheduled)
     - [Update Application Registration](#organization-applications-update-application-registration)
   - [Collab](#organization-collab)
-    - [Check Onedrive Status](#organization-collab-check-onedrive-status)
-    - [List Sharepoint Sitecollection Permission](#organization-collab-list-sharepoint-sitecollection-permission)
+    - [Add Or Remove SharePoint SiteCollection App Permission](#organization-collab-add-or-remove-sharepoint-sitecollection-app-permission)
+    - [Check OneDrive Status](#organization-collab-check-onedrive-status)
+    - [Fix SharePoint User Id Mismatch](#organization-collab-fix-sharepoint-user-id-mismatch)
+    - [Get SharePoint SiteCollection Settings](#organization-collab-get-sharepoint-sitecollection-settings)
+    - [Get SharePoint Tenant Settings](#organization-collab-get-sharepoint-tenant-settings)
+    - [List SharePoint SiteCollection App Permission](#organization-collab-list-sharepoint-sitecollection-app-permission)
+    - [List SharePoint SiteCollection Permission](#organization-collab-list-sharepoint-sitecollection-permission)
+    - [List SharePoint SiteCollections](#organization-collab-list-sharepoint-sitecollections)
+    - [Remove Inactive Guests From SharePoint (Scheduled)](#organization-collab-remove-inactive-guests-from-sharepoint-scheduled)
     - [Report Shared Channel Members (Scheduled)](#organization-collab-report-shared-channel-members-scheduled)
-    - [Report Sharepoint Tenant Storage (Scheduled)](#organization-collab-report-sharepoint-tenant-storage-scheduled)
+    - [Report SharePoint Retention Storage (Scheduled)](#organization-collab-report-sharepoint-retention-storage-scheduled)
+    - [Report SharePoint Tenant Storage (Scheduled)](#organization-collab-report-sharepoint-tenant-storage-scheduled)
     - [Report Teams Channels (Scheduled)](#organization-collab-report-teams-channels-scheduled)
+    - [Set SharePoint SiteCollection Settings](#organization-collab-set-sharepoint-sitecollection-settings)
   - [Devices](#organization-devices)
     - [Add Autopilot Device](#organization-devices-add-autopilot-device)
     - [Add Device Via Corporate Identifier](#organization-devices-add-device-via-corporate-identifier)
@@ -112,7 +123,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Add Management Partner](#organization-general-add-management-partner)
     - [Add Microsoft Store App Logos](#organization-general-add-microsoft-store-app-logos)
     - [Add Office365 Group](#organization-general-add-office365-group)
-    - [Add Or Remove Safelinks Exclusion](#organization-general-add-or-remove-safelinks-exclusion)
+    - [Add Or Remove SafeLinks Exclusion](#organization-general-add-or-remove-safelinks-exclusion)
     - [Add Or Remove Smartscreen Exclusion](#organization-general-add-or-remove-smartscreen-exclusion)
     - [Add Or Remove Trusted Site](#organization-general-add-or-remove-trusted-site)
     - [Add Primary Users Of Devices To Group (Scheduled)](#organization-general-add-primary-users-of-devices-to-group-scheduled)
@@ -152,7 +163,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Add Equipment Mailbox](#organization-mail-add-equipment-mailbox)
     - [Add Mail Contact](#organization-mail-add-mail-contact)
     - [Add Or Remove Public Folder](#organization-mail-add-or-remove-public-folder)
-    - [Add Or Remove Teams Mailcontact](#organization-mail-add-or-remove-teams-mailcontact)
+    - [Add Or Remove Teams MailContact](#organization-mail-add-or-remove-teams-mailcontact)
     - [Add Or Remove Tenant Allow Block List](#organization-mail-add-or-remove-tenant-allow-block-list)
     - [Add Room Mailbox](#organization-mail-add-room-mailbox)
     - [Add Shared Mailbox](#organization-mail-add-shared-mailbox)
@@ -166,6 +177,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Security](#organization-security)
     - [Add Defender Indicator](#organization-security-add-defender-indicator)
     - [Backup Conditional Access Policies](#organization-security-backup-conditional-access-policies)
+    - [Cleanup Inactive Guests (Scheduled)](#organization-security-cleanup-inactive-guests-scheduled)
     - [Find SMS Auth Phone Number](#organization-security-find-sms-auth-phone-number)
     - [List Admin Users](#organization-security-list-admin-users)
     - [List Expiring Role Assignments](#organization-security-list-expiring-role-assignments)
@@ -177,14 +189,16 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [List Vulnerable App Regs](#organization-security-list-vulnerable-app-regs)
     - [Monitor Pending EPM Requests (Scheduled)](#organization-security-monitor-pending-epm-requests-scheduled)
     - [Notify Changed CA Policies](#organization-security-notify-changed-ca-policies)
+    - [Notify Users About Expiring Passwords (Scheduled)](#organization-security-notify-users-about-expiring-passwords-scheduled)
     - [Report Access Package Assignments (Scheduled)](#organization-security-report-access-package-assignments-scheduled)
+    - [Report CA Excluded Users (Scheduled)](#organization-security-report-ca-excluded-users-scheduled)
     - [Report EPM Elevation Requests (Scheduled)](#organization-security-report-epm-elevation-requests-scheduled)
     - [Sync MFA Secure Users To Group (Scheduled)](#organization-security-sync-mfa-secure-users-to-group-scheduled)
 - [User](#user)
   - [AVD](#user-avd)
     - [User Signout](#user-avd-user-signout)
   - [Collab](#user-collab)
-    - [Pre Provision Onedrive](#user-collab-pre-provision-onedrive)
+    - [Pre Provision OneDrive](#user-collab-pre-provision-onedrive)
   - [General](#user-general)
     - [Assign Groups By Template](#user-general-assign-groups-by-template)
     - [Assign Or Unassign License](#user-general-assign-or-unassign-license)
@@ -200,6 +214,7 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Unassign Windows365](#user-general-unassign-windows365)
   - [Mail](#user-mail)
     - [Add Or Remove Email Address](#user-mail-add-or-remove-email-address)
+    - [Add Or Remove Shared Mailbox Access](#user-mail-add-or-remove-shared-mailbox-access)
     - [Assign OWA Mailbox Policy](#user-mail-assign-owa-mailbox-policy)
     - [Convert To Shared Mailbox](#user-mail-convert-to-shared-mailbox)
     - [Delegate Full Access](#user-mail-delegate-full-access)
@@ -218,6 +233,8 @@ Each category contains multiple runbooks that are further divided into subcatego
     - [Grant Teams User Policies](#user-phone-grant-teams-user-policies)
     - [Set Teams Permanent Call Forwarding](#user-phone-set-teams-permanent-call-forwarding)
     - [Set Teams Phone](#user-phone-set-teams-phone)
+  - [Privileged](#user-privileged)
+    - [Create Temporary Access Pass](#user-privileged-create-temporary-access-pass)
   - [Security](#user-security)
     - [Confirm Or Dismiss Risky User](#user-security-confirm-or-dismiss-risky-user)
     - [Create Temporary Access Pass](#user-security-create-temporary-access-pass)
@@ -281,7 +298,7 @@ Add this device to a predefined set of groups
 
 <a name='device-general-change-grouptag'></a>
 
-### Change Grouptag
+### Change GroupTag
 Assign a new Autopilot group tag to this device
 
 | Parameter | Required | Type | Description |
@@ -575,6 +592,18 @@ Unenroll this group's devices from Windows Update for Business
 <a name='group-general'></a>
 ## General
 
+<a name='group-general-add-or-remove-multiple-users'></a>
+
+### Add Or Remove Multiple Users
+Add several users to this group or remove them in one run
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| GroupID | ✓ | String | Object ID of the group the runbook acts on. Set by the portal from the selected group. |
+| UserIds | ✓ | String Array | One or more users who are added to or removed from the group. |
+| Remove |  | Boolean | Add makes the selected users members. Remove takes their membership away. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='group-general-add-or-remove-nested-group'></a>
 
 ### Add Or Remove Nested Group
@@ -724,7 +753,7 @@ Archive the team of this group
 <a name='organization'></a>
 # Organization
 <a name='organization-agent-identity'></a>
-## Agent-Identity
+## Agent Identity
 
 <a name='organization-agent-identity-add-or-remove-sponsor-owner'></a>
 
@@ -869,12 +898,12 @@ Create an application registration in Entra ID
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
 | ApplicationName | ✓ | String | Display name of the new application registration. |
-| RedirectURI |  | String | Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose. |
+| RedirectURI |  | String | Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose, and the fields of the other types are cleared. |
 | signInAudience |  | String | Who may sign in to the application. Preset to accounts in this tenant only (AzureADMyOrg). |
 | webRedirectURI |  | String | Redirect URI of a web application, for example https://myapp.com/auth. Separate several with semicolons. |
 | spaRedirectURI |  | String | Redirect URI of a single-page application, for example https://myapp.com. Separate several with semicolons. |
 | publicClientRedirectURI |  | String | Redirect URI of a mobile or desktop client, for example myapp://auth. Separate several with semicolons. |
-| EnableSAML |  | Boolean | Whether SAML sign-in is configured. Set by the "Redirect URI" choice. |
+| EnableSAML |  | Boolean | Whether SAML sign-in is configured. Set by the "Sign-in type" choice. |
 | SAMLReplyURL |  | String | Where the SAML response is sent (assertion consumer service URL). |
 | SAMLSignOnURL |  | String | URL where users start the sign-in to the application. |
 | SAMLLogoutURL |  | String | URL the application uses to sign users out. |
@@ -916,6 +945,7 @@ Delete an application registration and its service principal
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
 | ClientId | ✓ | String | Client ID (appId) of the application registration to delete. |
+| DeleteAssignedGroups |  | Boolean | Also deletes the assigned groups that are assigned to no other application, assign no licenses and cannot hold Entra ID roles. All other groups are kept and listed. Deleted security groups cannot be restored. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
 <a name='organization-applications-delete-gsa-application-registration'></a>
@@ -959,10 +989,40 @@ Export the owners and users of all enterprise applications
 | EmailTo |  | String | Send the report to these addresses. Separate several with commas; each recipient gets a separate email. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
+<a name='organization-applications-list-inactive-applications-scheduled'></a>
+
+### List Inactive Applications (Scheduled)
+List unused or ownerless applications, optionally critical ones only
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| AppOrigin |  | String | Own apps are registered in this tenant, third-party apps in other organizations. "All apps including Microsoft" adds the service principals of Microsoft applications, which have no owner and can rarely be removed. |
+| PermissionFilter |  | String | "Any permissions" checks every application in scope. "Only apps with critical permissions or roles" checks only applications holding at least one entry of "Critical API permissions" or "Critical Entra ID roles". |
+| CriticalApiPermissions |  | Object | Application permissions that make an app critical, separated by commas; for APIs other than Microsoft Graph write the API name and a slash first. Taken from the tenant setting CriticalAppAccess.ApiPermissions or a built-in list. Enter none to skip. |
+| CriticalEntraRoles |  | Object | Entra ID roles that make an app critical when assigned to it for the whole tenant, by name or template ID, separated by commas. Taken from the tenant setting CriticalAppAccess.EntraRoles or a built-in list. Enter none to skip. |
+| OwnerFilter |  | String | "Ignore owner" lists inactive apps. "Only apps without owner" lists own apps without an enabled user as owner, whatever their usage. "Inactive or without owner" lists inactive apps and own apps without owner. Owners are checked for own apps only. |
+| Days |  | Int32 | Applications with no sign-in for at least this many days, or none at all, count as inactive. With 0 the usage is not checked and the other filters alone decide. |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| SendEmailReport |  | Boolean | Send the report to the recipient email address. |
+| EmailTo |  | String | Send the report to these addresses. Separate several with commas; each recipient gets a separate email. |
+| ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
+| CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='organization-applications-list-inactive-enterprise-applications'></a>
 
 ### List Inactive Enterprise Applications
-List enterprise applications with no recent sign-ins
+Deprecated - use List Inactive Applications (Scheduled) instead
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
@@ -1012,13 +1072,13 @@ Report all application registrations, including deleted ones
 <a name='organization-applications-report-expiring-application-credentials-scheduled'></a>
 
 ### Report Expiring Application Credentials (Scheduled)
-Report expiring client secrets and certificates of app registrations
+Report expiring secrets and certificates of apps, SAML included
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
 | listOnlyExpiring |  | Boolean | Only credentials that expire within "Days before expiry", or all credentials including expired ones. |
 | Days |  | Int32 | Credentials that expire within this many days count as about to expire. Not used when all credentials are listed. |
-| CredentialType |  | String | Client secrets, certificates, or both. |
+| CredentialType |  | String | Client secrets, certificates, or both. Certificates include the active SAML signing certificates of enterprise applications, which can also be listed on their own. |
 | ApplicationIds |  | String | Limits the report to these application (client) IDs, separated by commas. Leave empty for all applications. |
 | ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
 | CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
@@ -1045,11 +1105,11 @@ Update redirect URIs, SAML and sign-in settings of an app registration
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
 | ClientId | ✓ | String | Client ID (appId) of the application registration to update. |
-| RedirectURI |  | String | Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose. |
+| RedirectURI |  | String | Type of sign-in to set up: none, a web redirect URI, SAML, a public client (mobile and desktop) or a single-page application. The matching fields appear once you choose, and the fields of the other types are cleared. |
 | webRedirectURI |  | String | Redirect URI of a web application, for example https://myapp.com/auth. Separate several with semicolons. |
 | publicClientRedirectURI |  | String | Redirect URI of a mobile or desktop client, for example myapp://auth. Separate several with semicolons. |
 | spaRedirectURI |  | String | Redirect URI of a single-page application, for example https://myapp.com. Separate several with semicolons. |
-| EnableSAML |  | Boolean | Whether SAML sign-in is configured. Set by the "Redirect URI" choice. |
+| EnableSAML |  | Boolean | Whether SAML sign-in is configured. Set by the "Sign-in type" choice. |
 | SAMLReplyURL |  | String | Where the SAML response is sent (assertion consumer service URL). |
 | SAMLSignOnURL |  | String | URL where users start the sign-in to the application. |
 | SAMLLogoutURL |  | String | URL the application uses to sign users out. |
@@ -1069,9 +1129,23 @@ Update redirect URIs, SAML and sign-in settings of an app registration
 <a name='organization-collab'></a>
 ## Collab
 
+<a name='organization-collab-add-or-remove-sharepoint-sitecollection-app-permission'></a>
+
+### Add Or Remove SharePoint SiteCollection App Permission
+Grant or remove a Sites.Selected app permission on a site collection
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| SiteUrl | ✓ | String | Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project. |
+| AppId | ✓ | String | Application (client) ID of the Entra ID app registration that has the Sites.Selected permission. |
+| Action |  | String | "Add" grants the permission or changes an existing one to the selected level. "Remove" deletes all permissions of the app on the site. |
+| Permission |  | String | Permission level to grant: Read, Write, Manage or FullControl. Only used with Add. |
+| DisplayName |  | String | Name stored with the permission so it can be recognized later, e.g. "Move-IT Automation - Write". It does not have to match the app name. Leave empty to use the app's name from Entra ID. Only used when a new permission is created. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='organization-collab-check-onedrive-status'></a>
 
-### Check Onedrive Status
+### Check OneDrive Status
 Check whether a user's OneDrive is active, locked or deleted
 
 | Parameter | Required | Type | Description |
@@ -1079,14 +1153,112 @@ Check whether a user's OneDrive is active, locked or deleted
 | UserPrincipalName | ✓ | String | User principal name of the user whose OneDrive is checked. Deleted users are accepted. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
+<a name='organization-collab-fix-sharepoint-user-id-mismatch'></a>
+
+### Fix SharePoint User Id Mismatch
+Find and remove SharePoint site user ID mismatches for selected users
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| UserPrincipalName | ✓ | String Array | Users to check. Each user must have a SharePoint user profile, which is created on the first access to SharePoint. |
+| Scope |  | String | Which sites are scanned: all site collections and OneDrives, only SharePoint site collections or only OneDrives. |
+| WhatIfMode |  | Boolean | Only reports the mismatches without changing anything. |
+| BulkLoadThreshold |  | Int32 | Up to this number of users each user is looked up individually per site. Above it all users of a site are loaded once, which is expensive on large sites. |
+| EmailTo |  | String | Send the report to these addresses, separated by commas. Leave empty to send no email. |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| CreateDownloadLink |  | Boolean | Also upload the CSV reports and return download links that expire after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-collab-get-sharepoint-sitecollection-settings'></a>
+
+### Get SharePoint SiteCollection Settings
+List the settings of a SharePoint site collection
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| SiteUrl | ✓ | String | Full URL of the site collection or OneDrive, e.g. https://contoso.sharepoint.com/sites/project. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-collab-get-sharepoint-tenant-settings'></a>
+
+### Get SharePoint Tenant Settings
+List the SharePoint and OneDrive tenant settings
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-collab-list-sharepoint-sitecollection-app-permission'></a>
+
+### List SharePoint SiteCollection App Permission
+List the apps with Sites.Selected access to a site collection
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| SiteUrl | ✓ | String | Full URL of the site collection, e.g. https://contoso.sharepoint.com/sites/project. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='organization-collab-list-sharepoint-sitecollection-permission'></a>
 
-### List Sharepoint Sitecollection Permission
+### List SharePoint SiteCollection Permission
 List the administrators and members of a SharePoint site
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
 | SiteUrl | ✓ | String | Full URL of the site, for example https://contoso.sharepoint.com/sites/marketing. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-collab-list-sharepoint-sitecollections'></a>
+
+### List SharePoint SiteCollections
+List all SharePoint site collections of the tenant
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| Scope |  | String | Which sites are listed: all site collections and OneDrives, only SharePoint site collections or only OneDrives. |
+| IncludeSiteDetails |  | Boolean | Read every site individually by its URL. Only then are OwnerEmail, OwnerName, OwnerLoginName, SensitivityLabel and WebsCount filled, because Get-PnPTenantSite does not return them when it lists all sites. This needs one call per site and takes much longer in large tenants. |
+| CreateDownloadLink |  | Boolean | Upload all properties of all site collections as a CSV file and return a download link that expires after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-collab-remove-inactive-guests-from-sharepoint-scheduled'></a>
+
+### Remove Inactive Guests From SharePoint (Scheduled)
+Remove disabled inactive guests from SharePoint sites and OneDrives
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| RemoveAfterDays |  | Int32 | Disabled guests with no sign-in for at least this many days are removed from SharePoint. |
+| IgnoreGroupIds |  | String Array | Guests that are members of one of these groups, directly or through nested groups, are never processed. Use the same groups as in Cleanup Inactive Guests. |
+| Scope |  | String | Which sites are scanned: all site collections and OneDrives, only SharePoint site collections or only OneDrives. In large tenants where a full scan exceeds the runtime limit, schedule one run for SharePoint sites and one for OneDrives. |
+| WhatIfMode |  | Boolean | Only reports from which sites the guests would be removed without changing anything. |
+| EmailTo |  | String | Send the report to these addresses, separated by commas. Leave empty to send no email. |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| CreateDownloadLink |  | Boolean | Also upload the CSV reports and return download links that expire after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
 <a name='organization-collab-report-shared-channel-members-scheduled'></a>
@@ -1116,16 +1288,41 @@ List shared channels of all teams with direct and indirect members
 | LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
+<a name='organization-collab-report-sharepoint-retention-storage-scheduled'></a>
+
+### Report SharePoint Retention Storage (Scheduled)
+Report retention storage of SharePoint sites and OneDrives
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| SiteUrl |  | String | URL of one site collection or OneDrive to analyze ad hoc. Leave empty to analyze all sites of the selected scope. |
+| Scope |  | String | Which sites are analyzed when no site URL is given: all site collections and OneDrives, only SharePoint site collections or only OneDrives. |
+| TopSiteCount |  | Int32 | How many sites with the most retention storage are listed. |
+| CreateDownloadLink |  | Boolean | Upload the complete data set as a CSV file and return a download link that expires after a few days. |
+| EmailTo |  | String | Send the report to these addresses, separated by commas. Leave empty to send no email. |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='organization-collab-report-sharepoint-tenant-storage-scheduled'></a>
 
-### Report Sharepoint Tenant Storage (Scheduled)
+### Report SharePoint Tenant Storage (Scheduled)
 Monitor SharePoint storage and alert when limits are exceeded
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
 | AlertLowStorageLimitInGB | ✓ | Int32 | Send an alert when the free tenant storage drops below this many gigabytes. |
 | AlertUnusedStorageLimitInGB |  | Int32 | Send an alert when the licensed storage that no site uses exceeds this many gigabytes. That storage could be reclaimed. |
-| TopSiteCount |  | Int32 | How many of the largest site collections are listed. |
+| TopSiteCount |  | Int32 | How many of the largest site collections are listed, separately for active and archived sites. |
 | EmailFrom |  | String | Sender address of the alert email. Taken from the tenant setting RJReport.EmailSender. |
 | BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
 | BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
@@ -1162,6 +1359,38 @@ List private and shared channels of all teams with their owners
 | StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
 | SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
 | LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-collab-set-sharepoint-sitecollection-settings'></a>
+
+### Set SharePoint SiteCollection Settings
+Change settings of a SharePoint site collection
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| SiteUrl | ✓ | String | Full URL of the site collection or OneDrive, e.g. https://contoso.sharepoint.com/sites/project. |
+| AllowFileArchive |  | String | Enables or disables file-level archiving for the site. This setting only takes effect if the tenant-level setting AllowFileArchive is enabled. Leave on "Keep current value" to not change it. |
+| AnonymousLinkExpirationInDays |  | Int32 | Anyone links of this site, existing and new ones, expire after this many days; the tenant policy is overridden for the site. 0 removes the expiration. Leave at -1 to not change it. |
+| ClearGroupId |  | Boolean | Removes the Microsoft 365 group ID from the site after the group has been permanently deleted. |
+| DisableCompanyWideSharingLinks |  | String | Determines whether company-wide sharing links are disabled in collection. Leave on "Keep current value" to not change it. |
+| DisableFlows |  | String | Determines whether flows are disabled in the site collection. Leave on "Keep current value" to not change it. |
+| ExternalUserExpirationInDays |  | Int32 | Specifies number of days the external users remain active on the site. Only applies if OverrideTenantExternalUserExpirationPolicy is set to true, which the runbook does automatically. Leave at -1 to not change it. |
+| IsAuthoritative |  | String | Marks the site collection as authoritative or not authoritative. Leave on "Keep current value" to not change it. |
+| LockState |  | String | Sets the lockState of a site. Possible values: Unlock, NoAccess, ReadOnly. Leave on "Keep current value" to not change it. |
+| MediaTranscription |  | String | Allows transcripts for the videos of this site, generated on demand or automatically. Video owners can still hide or delete a transcript. Leave on "Keep current value" to not change it. |
+| Owners |  | String | Users or groups to add as additional site collection administrators; existing administrators stay. Separate several with commas. Leave empty to add none. |
+| PrimarySiteCollectionAdmin |  | String | Specifies the user to set as the primary site collection administrator. This will replace the current primary site collection administrator. To add additional site collection administrators, use the Owners parameter. Leave empty to not change it. |
+| RemoveLabel |  | Boolean | Remove the assigned sensitivity label of a site. Cannot be combined with SensitivityLabel. |
+| RequestFilesLinkEnabled |  | String | Enables or disables the Request Files link on the site. Leave on "Keep current value" to not change it. |
+| RestrictContentOrgWideSearch |  | String | To restrict content from being searchable organization-wide and Copilot. Leave on "Keep current value" to not change it. |
+| RestrictedContentDiscoveryForCopilotAndAgents |  | String | Restricts content discovery for Copilot and agents on the site collection. Leave on "Keep current value" to not change it. |
+| SensitivityLabel |  | String | Set the sensitivity label. Use the ID (GUID) of the label. Leave empty to not change it. Cannot be combined with RemoveLabel. |
+| SharingCapability |  | String | Specifies what the sharing capabilities are for the site. Possible values: Disabled, ExternalUserSharingOnly, ExternalUserAndGuestSharing, ExistingExternalUserSharingOnly. Leave on "Keep current value" to not change it. |
+| ShowPeoplePickerSuggestionsForGuestUsers |  | String | To enable the option to search for existing guest users at Site Collection Level, set this parameter to true. Leave on "Keep current value" to not change it. |
+| StorageQuota |  | Int64 | Specifies the storage quota for this site collection in megabytes. This value must not exceed the company's available quota. Leave at -1 to not change it. Cannot be combined with StorageQuotaReset. |
+| StorageQuotaReset |  | Boolean | Resets the OneDrive for Business storage quota to the tenant's new default storage space. Cannot be combined with StorageQuota or StorageQuotaWarningLevel. |
+| StorageQuotaWarningLevel |  | Int64 | Specifies the warning level for the storage quota in megabytes. This value must not exceed the values set for the StorageQuota parameter. Leave at -1 to not change it. |
+| Title |  | String | Specifies the title of the site. Leave empty to not change it. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
 [Back to the RealmJoin runbook parameter overview](#table-of-contents)
@@ -1209,9 +1438,10 @@ Approve pending driver updates in Intune driver update policies
 | DriverDisplayNamePattern |  | String | Only drivers whose name matches this pattern; wildcards such as * are allowed. |
 | DriverClass |  | String | Only these driver classes, separated by commas, for example Bluetooth,Networking,Firmware. |
 | DriverManufacturer |  | String | Only drivers from this manufacturer. |
+| MinimumDriverAge |  | Int32 | Only drivers released at least this many days ago, for example 14, so new drivers are held back for a while before they are approved. Leave empty for any age. |
 | MaximumDriverAge |  | Int32 | Only drivers released within this many days, for example 30. Leave empty for any age. |
 | OnlyNeedsReview |  | Boolean | Approves only drivers with the status "needs review". Turn off to also re-approve suspended or declined drivers. |
-| WhatIf |  | SwitchParameter | Only shows which drivers would be approved and sends the report; nothing is approved. |
+| WhatIf |  | Boolean | Only shows which drivers would be approved and sends the report; nothing is approved. |
 | ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
 | CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
 | ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
@@ -1308,12 +1538,13 @@ Create an Endpoint Analytics baseline with a naming schema
 <a name='organization-devices-dedup-device-names-scheduled'></a>
 
 ### Dedup Device Names (Scheduled)
-Rename Intune devices that share a display name
+List or rename Intune devices that share a display name
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
-| NamePrefix | ✓ | String | Fixed start of every generated name, for example PC-. |
-| NameLength | ✓ | Int32 | Length of the generated name including the prefix; the rest is filled with random digits, so it must be longer than the prefix. |
+| Action |  | String | "Rename duplicate devices" gives the most recently enrolled device of each set a new name. "Only list duplicate devices" changes nothing and shows which devices would be renamed. |
+| NamePrefix |  | String | Fixed start of every generated name, for example PC-. Needed only for renaming; Windows device names allow letters, digits and hyphens. |
+| NameLength |  | Int32 | Length of the generated name including the prefix; the rest is filled with random digits, so it must be longer than the prefix. Windows device names have at most 15 characters. |
 | OsFilter |  | String | Which platforms are checked: all, Windows only, macOS only, or the others (Android, iOS, ChromeOS). |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
@@ -1324,7 +1555,7 @@ Delete Intune devices that have been inactive for too long
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
-| Days |  | Int32 | Devices with no check-in for at least this many days count as stale. Allowed are 1 to 3650 days. |
+| Days |  | Int32 | Devices with no check-in for at least this many days count as stale; a device that never checked in counts from its enrollment. Allowed are 1 to 3650 days. |
 | Windows |  | Boolean | Includes Windows devices. |
 | MacOS |  | Boolean | Includes macOS devices. |
 | iOS |  | Boolean | Includes iOS and iPadOS devices. |
@@ -1487,12 +1718,13 @@ Wipe and clean up several devices at once
 <a name='organization-devices-rename-devices-by-group-tag-scheduled'></a>
 
 ### Rename Devices By Group Tag (Scheduled)
-Name Autopilot devices after their group tag and serial number
+Name Autopilot devices by group tag and serial number or random digits
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
-| NameTemplate |  | String | Pattern of the computer name. %GROUPTAG% is replaced by the Autopilot group tag and %SERIAL% by the serial number; other characters stay as typed. Letters, digits and hyphens only, 15 characters at most after replacement. |
+| NameTemplate |  | String | %GROUPTAG% is replaced by the group tag, %GROUPTAG:2% by its first two characters, %SERIAL% by the serial number and %RAND:3% by three random digits. Other text stays as typed. The finished name has at most 15 letters, digits and hyphens. |
 | SerialTruncation |  | String | Which end of the serial number is kept when the assembled name would exceed 15 characters; only the serial number is shortened. Keeping the end matches what Autopilot itself does with %SERIAL%. |
+| KeepNamePattern |  | String | Devices whose current name matches one of these comma-separated patterns keep it. %GROUPTAG% is the group tag of the device, %GROUPTAG:2% its first two characters, * any characters. Leave empty to rename every name that does not fit the template. |
 | GroupTagFilter |  | String | Only devices with one of these Autopilot group tags, separated by commas; SITE1* matches every tag that starts with SITE1. Leave empty for all devices that have a group tag. |
 | GroupTagExcludeFilter |  | String | Devices with one of these Autopilot group tags are left alone, separated by commas; KIOSK* matches every tag that starts with KIOSK. Applied after the group tag filter. Leave empty to exclude nothing. |
 | RenameEnrolledDevices |  | Boolean | Also rename devices that are already enrolled in Intune. When off, only the Autopilot record is updated and the name is applied at the next Autopilot deployment. |
@@ -1742,7 +1974,7 @@ Add the devices of a user group's members to a device group
 | IncludeWindowsDevice |  | Boolean | Includes Windows devices. |
 | IncludeMacOSDevice |  | Boolean | Includes macOS devices. |
 | IncludeLinuxDevice |  | Boolean | Includes Linux devices. |
-| IncludeAndroidDevice |  | Boolean | Includes Android devices. |
+| IncludeAndroidDevice |  | Boolean | Includes Android devices, also Android Enterprise and AOSP devices. |
 | IncludeIOSDevice |  | Boolean | Includes iOS devices. |
 | IncludeIPadOSDevice |  | Boolean | Includes iPadOS devices. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
@@ -1786,7 +2018,7 @@ Create a Microsoft 365 group, optionally with a team
 
 <a name='organization-general-add-or-remove-safelinks-exclusion'></a>
 
-### Add Or Remove Safelinks Exclusion
+### Add Or Remove SafeLinks Exclusion
 Allow a URL pattern in a Safe Links policy or remove it
 
 | Parameter | Required | Type | Description |
@@ -2435,7 +2667,7 @@ Create or remove an Exchange Online public folder
 
 <a name='organization-mail-add-or-remove-teams-mailcontact'></a>
 
-### Add Or Remove Teams Mailcontact
+### Add Or Remove Teams MailContact
 Give a Teams channel a friendly email address or remove it
 
 | Parameter | Required | Type | Description |
@@ -2626,6 +2858,32 @@ Back up all Conditional Access policies to Azure Storage
 | LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
+<a name='organization-security-cleanup-inactive-guests-scheduled'></a>
+
+### Cleanup Inactive Guests (Scheduled)
+Disable and delete guest accounts without recent sign-in
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| DisableAfterDays |  | Int32 | Guests with no sign-in for at least this many days are disabled. |
+| DeleteAfterDays |  | Int32 | Disabled guests with no sign-in for at least this many days are deleted. Must be greater than "Disable after (days)". |
+| IgnoreGroupIds |  | String Array | Guests that are members of one of these groups, directly or through nested groups, are never disabled or deleted. |
+| WhatIfMode |  | Boolean | Only reports what would be disabled or deleted without changing anything. |
+| EmailTo |  | String | Send the report to these addresses, separated by commas. Leave empty to send no email. |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| CreateDownloadLink |  | Boolean | Also upload the CSV report and return a download link that expires after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='organization-security-find-sms-auth-phone-number'></a>
 
 ### Find SMS Auth Phone Number
@@ -2792,6 +3050,35 @@ Alert by email about Conditional Access policy changes
 | To | ✓ | String | Gets the email with the list of changed policies. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
+<a name='organization-security-notify-users-about-expiring-passwords-scheduled'></a>
+
+### Notify Users About Expiring Passwords (Scheduled)
+Email users before their Entra ID password expires
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| NotificationDays |  | String | Users get an email when their password expires in exactly this many days. Separate several values with commas, for example 14,7,3,1. Schedule the runbook daily so that no notification day is missed. |
+| IncludeSyncedUsers |  | Boolean | Also checks users synced from an on-premises Active Directory whose password expiry is enforced by Entra ID. Their expiry date follows the Entra ID policy only; an earlier expiry by the on-premises policy is not detected. |
+| IncludeUserGroup |  | String | Only members of this group are checked, nested groups included. Leave empty to check all enabled member users. |
+| ExcludeUserGroup |  | String | Members of this group are never notified, nested groups included, for example service accounts. Leave empty to exclude nobody. |
+| OverrideEmailRecipient |  | String | Sends every email to these addresses instead of the users, separated by commas. Use it for tests and pilots. Leave empty to email the users directly. |
+| WhatIfMode |  | Boolean | Only reports which users would get an email and at which address, without sending any. Use it for a first run before scheduling. |
+| MailLanguage |  | String | Language of the email, English or German. A custom subject or text from the runbook customization replaces the built-in one; dates, the service desk block and the footer still follow this language. |
+| AccountSecurityUrl |  | String | Page linked in the email where users change their password. Set it in the runbook customization when users change their password elsewhere; leave empty to omit the link. |
+| CustomMailSubject |  | String | Subject of the email in place of the built-in one. Set in the runbook customization; placeholders such as {ExpiryDate} and {DaysLeft} are filled in per user. |
+| CustomMailBody |  | String | Markdown text of the email in place of the built-in one. Set in the runbook customization; placeholders such as {DisplayName}, {ExpiryDate} and {PasswordChangeUrl} are filled in per user. |
+| EmailFrom |  | String | Sender address of the notification email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| ServiceDeskDisplayName |  | String | Service desk name shown in the email. Taken from the tenant setting RJReport.ServiceDesk_DisplayName. |
+| ServiceDeskEmail |  | String | Service desk email address shown in the email. Taken from the tenant setting RJReport.ServiceDesk_EMail. |
+| ServiceDeskPhone |  | String | Service desk phone number shown in the email. Taken from the tenant setting RJReport.ServiceDesk_Phone. |
+| ServiceDeskPortalUrl |  | String | Link to the service desk portal shown in the email. Taken from the tenant setting RJReport.ServiceDesk_PortalUrl. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='organization-security-report-access-package-assignments-scheduled'></a>
 
 ### Report Access Package Assignments (Scheduled)
@@ -2802,6 +3089,30 @@ List access packages with their assignments, requests and policies
 | AccessPackageName |  | String | Only access packages whose name matches are reported. Use * as a wildcard, for example "Sales -*" for names starting with "Sales -"; text without * matches anywhere in the name. Case does not matter. Leave empty for all packages. |
 | CatalogName |  | String | Only access packages in catalogs whose name matches are reported, with the same rules as "Access package name filter". Both filters apply together. Leave empty for all catalogs. |
 | IncludeExpiredAssignments |  | Boolean | Also list the assignments that have already expired, in a separate table. Expired assignments are always counted; the list can be long in tenants that have used access packages for years. |
+| EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| SendEmailReport |  | Boolean | Send the report to the recipient email address. |
+| EmailTo |  | String | Send the report to these addresses. Separate several with commas; each recipient gets a separate email. |
+| ReportFileFormat |  | String | Deliver the report as CSV, as an Excel workbook, or both. |
+| CreateDownloadLink |  | Boolean | Also upload the report and return a download link that expires after a few days. |
+| ContainerName |  | String | Storage container the report files are uploaded to. Set per runbook. |
+| ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
+| StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
+| SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
+| LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+<a name='organization-security-report-ca-excluded-users-scheduled'></a>
+
+### Report CA Excluded Users (Scheduled)
+List users excluded from Conditional Access and the policies involved
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
 | EmailFrom |  | String | Sender address of the report email. Taken from the tenant setting RJReport.EmailSender. |
 | BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
 | BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
@@ -2913,7 +3224,7 @@ Sign this user out of their AVD sessions
 
 <a name='user-collab-pre-provision-onedrive'></a>
 
-### Pre Provision Onedrive
+### Pre Provision OneDrive
 Request the OneDrive of this user before the first sign-in
 
 | Parameter | Required | Type | Description |
@@ -3065,14 +3376,14 @@ Permanently offboard this user
 | DeleteUser |  | Boolean | Delete removes the user object. Keep leaves the account in place; what happens to it follows the other switches. |
 | DisableUser |  | Boolean | Blocks the account from signing in. |
 | RevokeAccess |  | Boolean | Ends the user's active sessions and invalidates their refresh tokens. |
-| exportGroupMemberships |  | Boolean | Exports the user's group memberships to a file and returns a download link before groups and licenses are changed. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships. |
+| exportGroupMemberships |  | Boolean | Exports the user's group memberships, including those inherited through nested groups, to a file with a download link before groups and licenses change. Taken from the tenant setting OffboardUserPermanently.exportGroupMemberships. |
 | ContainerName |  | String | Storage container the export is uploaded to. Set per runbook. |
 | ResourceGroupName |  | String | Resource group of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.ResourceGroup. |
 | StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
 | SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
 | LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
 | ChangeLicensesSelector |  | Int32 | Remove all takes away every directly assigned license; licenses inherited from groups stay. |
-| ChangeGroupsSelector |  | Int32 | Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under "Group to add or keep". Dynamic, role-assignable and on-premises groups are skipped and listed. |
+| ChangeGroupsSelector |  | Int32 | Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Only direct memberships are removed, inherited ones stay. Dynamic, role-assignable and on-premises groups are skipped and listed. |
 | GroupToAdd |  | String | Group the user still needs after offboarding, for example a leaver license group. It is added if missing and never removed. |
 | GroupsToRemovePrefix |  | String | Groups whose name starts with this text are removed, for example LIC_ for all license groups. Only used with "Remove groups with the prefix". |
 | RevokeGroupOwnership |  | Boolean | Remove or replace takes the user's group ownerships away. Where this user is the last owner, the replacement takes over; without a replacement the group is listed for manual follow-up. Keep leaves the ownerships as they are. |
@@ -3099,7 +3410,7 @@ Temporarily offboard this user
 | StorageAccountName |  | String | Storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.StorageAccountName. |
 | SubscriptionId |  | String | Subscription ID of the storage account for report uploads. Taken from the tenant setting RJReport.StorageAccount.SubscriptionId; the subscription the managed identity signs in to is used when empty. |
 | LinkExpiryDays |  | Int32 | Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays. |
-| ChangeLicensesSelector |  | Int32 | Remove all takes away every directly assigned license; licenses inherited from groups stay. |
+| ChangeLicensesSelector |  | Int32 | Remove all takes away every directly assigned license; licenses inherited from groups stay. The run stops before any change when a user mailbox would be left without an Exchange Online license. |
 | ChangeGroupsSelector |  | Int32 | Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under "Group to add or keep". Dynamic, role-assignable and on-premises groups are skipped and listed. |
 | GroupToAdd |  | String | Group the user still needs after offboarding, for example a leaver license group. It is added if missing and never removed. |
 | GroupsToRemovePrefix |  | String | Groups whose name starts with this text are removed, for example LIC_ for all license groups. Only used with "Remove groups with the prefix". |
@@ -3180,6 +3491,22 @@ Add an email address to this user's mailbox or remove one
 | asPrimary |  | Boolean | Makes this address the primary one that outgoing mail is sent from. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
 
+<a name='user-mail-add-or-remove-shared-mailbox-access'></a>
+
+### Add Or Remove Shared Mailbox Access
+Grant or remove this user's access to several shared mailboxes
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| UserName | ✓ | String | User principal name of the user the runbook acts on. Set by the portal from the selected user. |
+| SharedMailboxes | ✓ | String Array | Shared mailboxes this user gets or loses access to. You can pick several at once; mailboxes of any other type are skipped. |
+| Remove |  | Boolean | Grant access gives this user the selected permissions on every selected mailbox, Remove access takes them away. |
+| FullAccess |  | Boolean | Full access lets this user open the shared mailboxes and read and manage their content. |
+| AutoMapping |  | Boolean | Makes the shared mailboxes appear automatically in this user's Outlook. Applies only when full access is granted. |
+| SendAs |  | Boolean | Send As lets this user send email that appears to come from the shared mailbox itself. |
+| SendOnBehalf |  | Boolean | Send on Behalf lets this user send email for the shared mailbox. Recipients see this user's name "on behalf of" the mailbox. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
 <a name='user-mail-assign-owa-mailbox-policy'></a>
 
 ### Assign OWA Mailbox Policy
@@ -3202,7 +3529,7 @@ Convert this user's mailbox to a shared mailbox or back
 | delegateTo |  | String | User who gets full access to the shared mailbox. Leave empty to grant no access. |
 | Remove |  | Boolean | Whether the shared mailbox is turned back into a regular mailbox. Set by the "Action" choice. |
 | AutoMapping |  | Boolean | Makes the shared mailbox appear automatically in the delegate's Outlook. |
-| RemoveGroups |  | Boolean | Takes the user out of all groups, including license groups, when converting to shared. This happens only once Exchange Online reports the mailbox as shared. |
+| RemoveGroups |  | Boolean | Takes the user out of all groups, including license groups, once Exchange Online reports the mailbox as shared. License groups stay when the mailbox needs a license and no Exchange Online Plan 2 license group is assigned. |
 | ArchivalLicenseGroup |  | String | Group that assigns an Exchange Online Plan 2 license, needed when the shared mailbox has an archive, is larger than 50 GB or is on litigation hold. Leave empty if not needed. A name shared by several groups stops the run. |
 | RegularLicenseGroup |  | String | Group that assigns the mailbox license when converting back to a regular mailbox. Leave empty to assign none. A name shared by several groups stops the run. |
 | CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
@@ -3409,6 +3736,36 @@ Assign a phone number and voice policies to this user
 
 [Back to the RealmJoin runbook parameter overview](#table-of-contents)
 
+<a name='user-privileged'></a>
+## Privileged
+
+<a name='user-privileged-create-temporary-access-pass'></a>
+
+### Create Temporary Access Pass
+Create a Temporary Access Pass for this user, also for admin accounts
+
+| Parameter | Required | Type | Description |
+|-----------|----------|------|-------------|
+| UserName | ✓ | String | User principal name of the user the runbook acts on. Set by the portal from the selected user. |
+| LifetimeInMinutes |  | Int32 | How long the pass stays valid, between 60 and 480 minutes. |
+| OneTimeUseOnly |  | Boolean | A one-time pass works for a single sign-in; otherwise it can be reused until it expires. |
+| NotifyUser |  | Boolean | Whether the user is emailed the new pass, in German for usage location DE and otherwise in English. Preset in the runbook customization. |
+| EmailFrom |  | String | Sender address of the notification email. Taken from the tenant setting RJReport.EmailSender. |
+| BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
+| BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |
+| BrandingFooterLink |  | String | Link behind the footer image of the report email. Taken from the tenant setting RJReport.Branding.FooterLink; realmjoin.com is used when empty. |
+| BrandingAccentColor |  | String | Accent color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.AccentColor; the RealmJoin default is used when empty or invalid. |
+| BrandingTextColor |  | String | Text color of the report email as a 6-digit hex value. Taken from the tenant setting RJReport.Branding.TextColor; the RealmJoin default is used when empty or invalid. |
+| ServiceDeskDisplayName |  | String | Service desk name shown in the email. Taken from the tenant setting RJReport.ServiceDesk_DisplayName. |
+| ServiceDeskEmail |  | String | Service desk email address shown in the email. Taken from the tenant setting RJReport.ServiceDesk_EMail. |
+| ServiceDeskPhone |  | String | Service desk phone number shown in the email. Taken from the tenant setting RJReport.ServiceDesk_Phone. |
+| ServiceDeskPortalUrl |  | String | Link to the service desk portal shown in the email. Taken from the tenant setting RJReport.ServiceDesk_PortalUrl. |
+| ServiceDeskTicketUrl |  | String | Link to the ticket for this request, shown in the email. Preset per run or in the runbook customization; empty means no link. |
+| OperatorGroupId |  | String | Object ID of the group whose members may run this runbook. Taken from the tenant setting RJPrivileged.OperatorGroupId; when it is empty, the runbook stops without a change. |
+| CallerName | ✓ | String | Name of the user who started the runbook. Set by the portal and recorded for auditing. |
+
+[Back to the RealmJoin runbook parameter overview](#table-of-contents)
+
 <a name='user-security'></a>
 ## Security
 
@@ -3433,7 +3790,7 @@ Create a Temporary Access Pass for this user
 | UserName | ✓ | String | User principal name of the user the runbook acts on. Set by the portal from the selected user. |
 | LifetimeInMinutes |  | Int32 | How long the pass stays valid, between 60 and 480 minutes. |
 | OneTimeUseOnly |  | Boolean | A one-time pass works for a single sign-in; otherwise it can be reused until it expires. |
-| NotifyUser |  | Boolean | Whether the user is emailed the new pass. Preset in the runbook customization. |
+| NotifyUser |  | Boolean | Whether the user is emailed the new pass, in German for usage location DE and otherwise in English. Preset in the runbook customization. |
 | EmailFrom |  | String | Sender address of the notification email. Taken from the tenant setting RJReport.EmailSender. |
 | BrandingHeaderImageUrl |  | String | Header image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.HeaderImageUrl; the default RealmJoin header is used when empty. |
 | BrandingFooterImageUrl |  | String | Footer image of the report email (HTTPS URL, PNG/JPEG/GIF, max 200 KB). Taken from the tenant setting RJReport.Branding.FooterImageUrl; the default RealmJoin footer is used when empty. |

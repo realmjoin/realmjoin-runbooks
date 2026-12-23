@@ -1,9 +1,9 @@
 <#
 	.SYNOPSIS
-	List enterprise applications with no recent sign-ins
+	Deprecated - use List Inactive Applications (Scheduled) instead
 
 	.DESCRIPTION
-	Finds enterprise applications that nobody has signed in to for a given number of days, plus those that were never used, so you can decide whether they are still needed. The check uses the service principal sign-in activity report, which keeps the last sign-in date of every application. Nothing is changed. Needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.
+	Replaced by List Inactive Applications (Scheduled), which also checks owners and critical permissions, and removed in a later release. Finds enterprise applications that nobody has signed in to for a given number of days, plus those that were never used. Nothing is changed. Needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.
 
 	.PARAMETER Days
 	Applications with no sign-in for at least this many days are listed as inactive.
@@ -242,7 +242,7 @@ param(
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.6.0"
+$Version = "1.6.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "Submitted parameters:" -Verbose
@@ -274,6 +274,11 @@ if ($CreateDownloadLink) {
 Write-Output ""
 Write-Output "Parameter Validation"
 Write-Output "---------------------"
+
+# Shown on every run until the runbook is removed, so existing schedules get moved to the successor
+$deprecationMessage = "This runbook is replaced by 'List Inactive Applications (Scheduled)' and will be removed in a later release. Create your schedules for the new runbook."
+Write-RjRbLog -Message "WARNING: $deprecationMessage"
+Write-Output "WARNING: $deprecationMessage"
 
 # Schedules created before the "Report delivery" choice existed pass a recipient but no SendEmailReport.
 # For them the recipient alone keeps the email enabled; every newer run passes SendEmailReport explicitly.

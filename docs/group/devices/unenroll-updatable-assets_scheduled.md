@@ -11,6 +11,7 @@ Group \ Devices \ Unenroll Updatable Assets_Scheduled
 ## Permissions
 ### Application permissions
 - **Type**: Microsoft Graph
+  - Device.Read.All
   - Group.Read.All
   - WindowsUpdates.ReadWrite.All
   - User.Read.All *(optional: User-owned devices)*

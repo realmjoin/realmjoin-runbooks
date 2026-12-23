@@ -6,7 +6,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 | Device | AVD | Restart Host | Restart this AVD session host and return it to service |
 |  |  | Toggle Drain Mode | Enable or disable drain mode on this AVD session host |
 |  | General | Assign Groups By Template | Add this device to a predefined set of groups |
-|  |  | Change Grouptag | Assign a new Autopilot group tag to this device |
+|  |  | Change GroupTag | Assign a new Autopilot group tag to this device |
 |  |  | Check Device Compliance | Check the Intune compliance status of this device |
 |  |  | Check Updatable Assets | Check whether this device is enrolled in Windows Update for Business |
 |  |  | Enroll Updatable Assets | Enroll this device in Windows Update for Business |
@@ -29,7 +29,8 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Show LAPS Password | Show the local admin password of this device |
 | Group | Devices | Check Updatable Assets | Check Windows Update for Business enrollment of this group's devices |
 |  |  | Unenroll Updatable Assets (Scheduled) | Unenroll this group's devices from Windows Update for Business |
-|  | General | Add Or Remove Nested Group | Add a nested group to this group or remove it |
+|  | General | Add Or Remove Multiple Users | Add several users to this group or remove them in one run |
+|  |  | Add Or Remove Nested Group | Add a nested group to this group or remove it |
 |  |  | Add Or Remove Owner | Add an owner to this group or remove one |
 |  |  | Add Or Remove User | Add a user to this group or remove one |
 |  |  | Change Visibility | Make this group public or private |
@@ -41,7 +42,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  | Mail | Enable Or Disable External Mail | Allow or block external senders for this Microsoft 365 group |
 |  |  | Show Or Hide In Address Book | Show or hide this group in the address book |
 |  | Teams | Archive Team | Archive the team of this group |
-| Organization | Agent-Identity | Add Or Remove Sponsor Owner | Add or remove sponsors or owners on agent identities and blueprints |
+| Organization | Agent Identity | Add Or Remove Sponsor Owner | Add or remove sponsors or owners on agent identities and blueprints |
 |  |  | Create Blueprint | Create an Entra agent identity blueprint and its principal |
 |  |  | Create Identity | Create an Entra agent identity from a blueprint |
 |  |  | Report CA Targets (Scheduled) | Report Conditional Access targeting of Entra agent identities |
@@ -54,29 +55,39 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Delete Application Registration | Delete an application registration and its service principal |
 |  |  | Delete GSA Application Registration | Delete a Global Secure Access application and its access group |
 |  |  | Export Enterprise Application Users | Export the owners and users of all enterprise applications |
-|  |  | List Inactive Enterprise Applications | List enterprise applications with no recent sign-ins |
+|  |  | List Inactive Applications (Scheduled) | List unused or ownerless applications, optionally critical ones only |
+|  |  | List Inactive Enterprise Applications | Deprecated - use List Inactive Applications (Scheduled) instead |
 |  |  | Report Application Registration | Report all application registrations, including deleted ones |
-|  |  | Report Expiring Application Credentials (Scheduled) | Report expiring client secrets and certificates of app registrations |
+|  |  | Report Expiring Application Credentials (Scheduled) | Report expiring secrets and certificates of apps, SAML included |
 |  |  | Update Application Registration | Update redirect URIs, SAML and sign-in settings of an app registration |
-|  | Collab | Check Onedrive Status | Check whether a user's OneDrive is active, locked or deleted |
-|  |  | List Sharepoint Sitecollection Permission | List the administrators and members of a SharePoint site |
+|  | Collab | Add Or Remove SharePoint SiteCollection App Permission | Grant or remove a Sites.Selected app permission on a site collection |
+|  |  | Check OneDrive Status | Check whether a user's OneDrive is active, locked or deleted |
+|  |  | Fix SharePoint User Id Mismatch | Find and remove SharePoint site user ID mismatches for selected users |
+|  |  | Get SharePoint SiteCollection Settings | List the settings of a SharePoint site collection |
+|  |  | Get SharePoint Tenant Settings | List the SharePoint and OneDrive tenant settings |
+|  |  | List SharePoint SiteCollection App Permission | List the apps with Sites.Selected access to a site collection |
+|  |  | List SharePoint SiteCollection Permission | List the administrators and members of a SharePoint site |
+|  |  | List SharePoint SiteCollections | List all SharePoint site collections of the tenant |
+|  |  | Remove Inactive Guests From SharePoint (Scheduled) | Remove disabled inactive guests from SharePoint sites and OneDrives |
 |  |  | Report Shared Channel Members (Scheduled) | List shared channels of all teams with direct and indirect members |
-|  |  | Report Sharepoint Tenant Storage (Scheduled) | Monitor SharePoint storage and alert when limits are exceeded |
+|  |  | Report SharePoint Retention Storage (Scheduled) | Report retention storage of SharePoint sites and OneDrives |
+|  |  | Report SharePoint Tenant Storage (Scheduled) | Monitor SharePoint storage and alert when limits are exceeded |
 |  |  | Report Teams Channels (Scheduled) | List private and shared channels of all teams with their owners |
+|  |  | Set SharePoint SiteCollection Settings | Change settings of a SharePoint site collection |
 |  | Devices | Add Autopilot Device | Register a Windows device in Windows Autopilot |
 |  |  | Add Device Via Corporate Identifier | Register a device in Intune by its corporate identifier |
 |  |  | Auto Approve Driver Updates (Scheduled) | Approve pending driver updates in Intune driver update policies |
 |  |  | Cleanup Autopilot Devices (Scheduled) | Remove orphaned and never-enrolled Autopilot registrations |
 |  |  | Cleanup Duplicate Intune Devices (Scheduled) | Remove duplicate Intune devices, keeping the most recently synced |
 |  |  | Create Endpoint Analytics Baseline | Create an Endpoint Analytics baseline with a naming schema |
-|  |  | Dedup Device Names (Scheduled) | Rename Intune devices that share a display name |
+|  |  | Dedup Device Names (Scheduled) | List or rename Intune devices that share a display name |
 |  |  | Delete Stale Devices (Scheduled) | Delete Intune devices that have been inactive for too long |
 |  |  | Get Bitlocker Recovery Key | Look up a BitLocker recovery key by its key ID |
 |  |  | List Mobile Devices | List managed mobile devices with inventory and network details |
 |  |  | Notify Users About Low Diskspace (Scheduled) | Email users whose devices are running out of disk space |
 |  |  | Notify Users About Stale Devices (Scheduled) | Email users about devices they have not used for a while |
 |  |  | Outphase Devices | Wipe and clean up several devices at once |
-|  |  | Rename Devices By Group Tag (Scheduled) | Name Autopilot devices after their group tag and serial number |
+|  |  | Rename Devices By Group Tag (Scheduled) | Name Autopilot devices by group tag and serial number or random digits |
 |  |  | Report Devices Low Diskspace (Scheduled) | Report devices that are running out of disk space |
 |  |  | Report Devices Without Primary User (Scheduled) | Report Intune devices without a primary user |
 |  |  | Report Primary User Mismatch (Scheduled) | Compare primary users and logons between Intune and RealmJoin |
@@ -89,7 +100,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Add Management Partner | List or add a Partner Admin Link (PAL) for the tenant |
 |  |  | Add Microsoft Store App Logos | Add missing logos to Microsoft Store apps in Intune |
 |  |  | Add Office365 Group | Create a Microsoft 365 group, optionally with a team |
-|  |  | Add Or Remove Safelinks Exclusion | Allow a URL pattern in a Safe Links policy or remove it |
+|  |  | Add Or Remove SafeLinks Exclusion | Allow a URL pattern in a Safe Links policy or remove it |
 |  |  | Add Or Remove Smartscreen Exclusion | Allow, warn or block a URL in Defender SmartScreen |
 |  |  | Add Or Remove Trusted Site | Add a URL to the Intune trusted sites list or remove it |
 |  |  | Add Primary Users Of Devices To Group (Scheduled) | Keep a group in sync with the primary users of Intune devices |
@@ -128,7 +139,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Add Equipment Mailbox | Create an equipment mailbox with optional booking delegates |
 |  |  | Add Mail Contact | Create a mail contact for an external address |
 |  |  | Add Or Remove Public Folder | Create or remove an Exchange Online public folder |
-|  |  | Add Or Remove Teams Mailcontact | Give a Teams channel a friendly email address or remove it |
+|  |  | Add Or Remove Teams MailContact | Give a Teams channel a friendly email address or remove it |
 |  |  | Add Or Remove Tenant Allow Block List | Add or remove a Tenant Allow/Block List entry |
 |  |  | Add Room Mailbox | Create a room mailbox with optional booking delegates |
 |  |  | Add Shared Mailbox | Create a shared mailbox with optional delegates |
@@ -140,6 +151,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Get Teams Phone Number Assignment | Check whether a phone number is assigned in Microsoft Teams |
 |  | Security | Add Defender Indicator | Add an allow or block indicator to Defender for Endpoint |
 |  |  | Backup Conditional Access Policies | Back up all Conditional Access policies to Azure Storage |
+|  |  | Cleanup Inactive Guests (Scheduled) | Disable and delete guest accounts without recent sign-in |
 |  |  | Find SMS Auth Phone Number | Find the user who holds an SMS sign-in phone number |
 |  |  | List Admin Users | List all Entra ID admins and check their MFA methods |
 |  |  | List Expiring Role Assignments | List Entra ID role assignments that expire soon |
@@ -151,11 +163,13 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | List Vulnerable App Regs | List app registrations possibly affected by CVE-2021-42306 |
 |  |  | Monitor Pending EPM Requests (Scheduled) | Alert by email about pending EPM elevation requests |
 |  |  | Notify Changed CA Policies | Alert by email about Conditional Access policy changes |
+|  |  | Notify Users About Expiring Passwords (Scheduled) | Email users before their Entra ID password expires |
 |  |  | Report Access Package Assignments (Scheduled) | List access packages with their assignments, requests and policies |
+|  |  | Report CA Excluded Users (Scheduled) | List users excluded from Conditional Access and the policies involved |
 |  |  | Report EPM Elevation Requests (Scheduled) | Report EPM elevation requests by status and age |
 |  |  | Sync MFA Secure Users To Group (Scheduled) | Keep a group filled with users who registered a secure MFA method |
 | User | AVD | User Signout | Sign this user out of their AVD sessions |
-|  | Collab | Pre Provision Onedrive | Request the OneDrive of this user before the first sign-in |
+|  | Collab | Pre Provision OneDrive | Request the OneDrive of this user before the first sign-in |
 |  | General | Assign Groups By Template | Add this user to a predefined set of groups |
 |  |  | Assign Or Unassign License | Assign or remove a license for this user via a license group |
 |  |  | Assign Windows365 | Provision a Windows 365 Cloud PC for this user |
@@ -169,6 +183,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Resize Windows365 | Resize the Windows 365 Cloud PC of this user |
 |  |  | Unassign Windows365 | Remove the Windows 365 Cloud PC of this user |
 |  | Mail | Add Or Remove Email Address | Add an email address to this user's mailbox or remove one |
+|  |  | Add Or Remove Shared Mailbox Access | Grant or remove this user's access to several shared mailboxes |
 |  |  | Assign OWA Mailbox Policy | Assign an Outlook on the web policy to this user's mailbox |
 |  |  | Convert To Shared Mailbox | Convert this user's mailbox to a shared mailbox or back |
 |  |  | Delegate Full Access | Grant or remove full access to this user's mailbox |
@@ -186,6 +201,7 @@ This document provides a comprehensive overview of all runbooks currently availa
 |  |  | Grant Teams User Policies | Assign Teams voice and meeting policies to this user |
 |  |  | Set Teams Permanent Call Forwarding | Forward this user's calls immediately or turn forwarding off |
 |  |  | Set Teams Phone | Assign a phone number and voice policies to this user |
+|  | Privileged | Create Temporary Access Pass | Create a Temporary Access Pass for this user, also for admin accounts |
 |  | Security | Confirm Or Dismiss Risky User | Confirm this user as compromised or dismiss the risk |
 |  |  | Create Temporary Access Pass | Create a Temporary Access Pass for this user |
 |  |  | Enable Or Disable Password Expiration | Turn password expiration on or off for this user |

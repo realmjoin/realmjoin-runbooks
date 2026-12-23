@@ -357,7 +357,7 @@ if ($CallerName) {
     Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 }
 
-$Version = "1.7.0"
+$Version = "1.8.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 # Add Parameter in Verbose output
@@ -688,10 +688,7 @@ catch {
     Write-Error "Failed to connect to Microsoft Graph: $($_)"
     throw
 }
-
-# Connect RJ RunbookHelper for email sending
-Write-Output "Graph connection for RJ RunbookHelper..."
-Connect-RjRbGraph
+# Send-RjRbReportEmail -UseNativeGraphRequest sends through the Connect-MgGraph session above
 
 #endregion
 
@@ -782,7 +779,7 @@ foreach ($device in $devices) {
     elseif ($MacOS -and $device.operatingSystem -eq "macOS") {
         $include = $true
     }
-    elseif ($iOS -and $device.operatingSystem -eq "iOS") {
+    elseif ($iOS -and $device.operatingSystem -in @("iOS", "iPadOS")) {
         $include = $true
     }
     elseif ($Android -and $device.operatingSystem -eq "Android") {
@@ -826,32 +823,38 @@ if ($UseUserScope) {
     Write-Output ""
     Write-Output "Processing user scope filtering..."
 
-    # Get users from include group
+    # Get users from include group - transitive user members, so users in nested groups count as well. A failed read
+    # stops the run before any email, because the filter would otherwise be incomplete.
     if ($IncludeUserGroup) {
         Write-Output "Getting members from include group..."
         try {
-            $includeGroupUri = "https://graph.microsoft.com/v1.0/groups/$IncludeUserGroup/members?`$select=id,userPrincipalName"
-            $includeMembers = Get-GraphPagedResult -Uri $includeGroupUri
-            $includeUserIds = $includeMembers | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.user' } | ForEach-Object { $_.id }
-            Write-Output "Include group contains $($includeUserIds.Count) users"
+            $includeGroupUri = "https://graph.microsoft.com/v1.0/groups/$IncludeUserGroup/transitiveMembers/microsoft.graph.user?`$top=999&`$select=id,userPrincipalName"
+            $includeMembers = @(Get-GraphPagedResult -Uri $includeGroupUri)
         }
         catch {
-            Write-Warning "Failed to retrieve include group members: $($_)"
+            Write-Error "Failed to retrieve include group members: $($_.Exception.Message). No email is sent." -ErrorAction Continue
+            throw "Include group members could not be retrieved."
+        }
+        $includeUserIds = @($includeMembers | ForEach-Object { $_.id } | Where-Object { $_ })
+        Write-Output "Include group contains $($includeUserIds.Count) users"
+        if ($includeUserIds.Count -eq 0) {
+            Write-Output "The include group contains no users - no user is notified."
         }
     }
 
-    # Get users from exclude group
+    # Get users from exclude group - transitive user members; a failed read stops the run before any email
     if ($ExcludeUserGroup) {
         Write-Output "Getting members from exclude group..."
         try {
-            $excludeGroupUri = "https://graph.microsoft.com/v1.0/groups/$ExcludeUserGroup/members?`$select=id,userPrincipalName"
-            $excludeMembers = Get-GraphPagedResult -Uri $excludeGroupUri
-            $excludeUserIds = $excludeMembers | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.user' } | ForEach-Object { $_.id }
-            Write-Output "Exclude group contains $($excludeUserIds.Count) users"
+            $excludeGroupUri = "https://graph.microsoft.com/v1.0/groups/$ExcludeUserGroup/transitiveMembers/microsoft.graph.user?`$top=999&`$select=id,userPrincipalName"
+            $excludeMembers = @(Get-GraphPagedResult -Uri $excludeGroupUri)
         }
         catch {
-            Write-Warning "Failed to retrieve exclude group members: $($_)"
+            Write-Error "Failed to retrieve exclude group members: $($_.Exception.Message). No email is sent." -ErrorAction Continue
+            throw "Exclude group members could not be retrieved."
         }
+        $excludeUserIds = @($excludeMembers | ForEach-Object { $_.id } | Where-Object { $_ })
+        Write-Output "Exclude group contains $($excludeUserIds.Count) users"
     }
 }
 
@@ -871,8 +874,8 @@ foreach ($device in $filteredDevices) {
             if ($userInfo) {
                 $userId = $userInfo.id
 
-                # Apply include filter
-                if ($IncludeUserGroup -and ($includeUserIds.Count -gt 0) -and ($userId -notin $includeUserIds)) {
+                # Apply include filter - an include group without users lets nobody through
+                if ($IncludeUserGroup -and ($userId -notin $includeUserIds)) {
                     Write-RjRbLog -Message "Skipping user '$($userPrincipalName)' - not in include group" -Verbose
                     continue
                 }
@@ -882,6 +885,11 @@ foreach ($device in $filteredDevices) {
                     Write-RjRbLog -Message "Skipping user '$($userPrincipalName)' - in exclude group" -Verbose
                     continue
                 }
+            }
+            else {
+                # Without the user object the group filters cannot be checked, so the user is not notified
+                Write-RjRbLog -Message "Skipping user '$($userPrincipalName)' - user could not be resolved for the group filter" -Verbose
+                continue
             }
         }
         catch {
@@ -1032,7 +1040,7 @@ $autoGeneratedNote
 
     # Send email to user
     try {
-        Send-RjRbReportEmail -EmailFrom $EmailFrom -EmailTo $actualRecipient -Subject $emailSubject -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version @brandingMailParams
+        Send-RjRbReportEmail -EmailFrom $EmailFrom -EmailTo $actualRecipient -Subject $emailSubject -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -UseNativeGraphRequest @brandingMailParams
 
         Write-Output "Email sent successfully to $($actualRecipient)"
         Write-RjRbLog -Message "Email sent to $($actualRecipient) for user $($userEmail) with $($userDevices.Count) device(s)" -Verbose
@@ -1091,7 +1099,7 @@ $autoGeneratedNote
 "@
 
     try {
-        Send-RjRbReportEmail -EmailFrom $EmailFrom -EmailTo $effectiveNoPrimaryUserRecipient -Subject $emailSubject -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version @brandingMailParams
+        Send-RjRbReportEmail -EmailFrom $EmailFrom -EmailTo $effectiveNoPrimaryUserRecipient -Subject $emailSubject -MarkdownContent $markdownContent -TenantDisplayName $tenantDisplayName -ReportVersion $Version -UseNativeGraphRequest @brandingMailParams
 
         Write-Output "Email sent successfully to $($effectiveNoPrimaryUserRecipient)"
         Write-RjRbLog -Message "Email sent to $($effectiveNoPrimaryUserRecipient) for $($devicesWithoutUser.Count) device(s) without primary user" -Verbose
@@ -1152,6 +1160,8 @@ if ($globalOverrideActive -or $overrideUserPatterns.Count -gt 0 -or $SendNoPrima
         Write-Output "  - Devices without primary user: $($devicesWithoutUser.Count) (combined email sent to: $($effectiveNoPrimaryUserRecipient))"
     }
 }
+
+Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
 
 Write-Output ""
 Write-Output "Done!"

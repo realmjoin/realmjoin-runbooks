@@ -1,9 +1,9 @@
 # Report Expiring Application Credentials (Scheduled)
 
-Report expiring client secrets and certificates of app registrations
+Report expiring secrets and certificates of apps, SAML included
 
 ## Detailed description
-Lists the client secrets and certificates of application registrations with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.
+Lists the client secrets and certificates of app registrations and the active SAML signing certificates of enterprise applications with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.
 
 ## Where to find
 Org \ Applications \ Report Expiring Application Credentials_Scheduled
@@ -18,6 +18,17 @@ Every credential gets a status from the days left until it expires:
 - **Valid** - expires later than that (only listed when all credentials are listed)
 
 With *List only credentials about to expire*, already expired credentials are left out. *Days before expiry* is not used when all credentials are listed.
+
+## SAML signing certificates
+
+Enterprise applications with SAML single sign-on sign their tokens with a certificate that is stored on the enterprise application, not on an app registration. When it expires, users can no longer sign in to the application. The report lists these certificates with the credential type *SAML signing certificate*; *AppObjectId* is then the object ID of the enterprise application.
+
+- Only the **active** certificate is listed. A certificate that was replaced but not deleted is left out. When no certificate of an application is marked as active, all of them are listed.
+- Disabled enterprise applications are left out, because nobody can sign in to them.
+- The application *P2P Server* is left out. Entra ID uses its certificate for Remote Desktop between joined devices, not for single sign-on.
+- *Client secrets and certificates* and *Certificates only* include the SAML signing certificates. *SAML signing certificates only* lists nothing else.
+
+Renew the certificate in the Entra admin center under **Enterprise applications** > application > **Single sign-on** > **SAML Certificates**. The application itself usually has to trust the new certificate before it is made active, so coordinate the change with the owner of the application.
 
 ## Report delivery
 
@@ -81,7 +92,7 @@ Credentials that expire within this many days count as about to expire. Not used
 | Type | Int32 |
 
 ### CredentialType
-Client secrets, certificates, or both.
+Client secrets, certificates, or both. Certificates include the active SAML signing certificates of enterprise applications, which can also be listed on their own.
 
 | Property | Value |
 |----------|-------|

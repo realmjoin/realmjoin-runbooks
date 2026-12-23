@@ -38,6 +38,7 @@
 #>
 
 #Requires -Modules @{ModuleName = "RealmJoin.RunbookHelper"; ModuleVersion = "0.8.10" }
+#Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 #Requires -Modules @{ModuleName = "ExchangeOnlineManagement"; ModuleVersion = "3.9.2" }
 
 param(
@@ -55,52 +56,128 @@ param(
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.3"
+$Version = "1.0.4"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
-Connect-RjRbGraph
+try {
+    Connect-MgGraph -Identity -NoWelcome -ErrorAction Stop
+}
+catch {
+    Write-Error "Failed to connect to Microsoft Graph with the managed identity: $($_.Exception.Message)" -ErrorAction Continue
+    throw
+}
 
+# Graph explains a refusal in the response body; the exception itself only names the status code
+function Get-GraphErrorText {
+    param($ErrorRecord)
+    $text = $ErrorRecord.Exception.Message
+    if ($ErrorRecord.ErrorDetails -and $ErrorRecord.ErrorDetails.Message -match '(?s)\{.*\}') {
+        try {
+            $graphError = ($Matches[0] | ConvertFrom-Json -ErrorAction Stop).error
+            if ($graphError.message) { $text = "$($graphError.message) ($text)" }
+        }
+        catch {
+            Write-RjRbLog -Message "Graph error details are not JSON: $($ErrorRecord.ErrorDetails.Message)" -Verbose
+        }
+    }
+    return $text
+}
 
-# "Find the user object "
-$targetUser = Invoke-RjRbRestMethodGraph -Resource "/users/$UserId" -ErrorAction SilentlyContinue
+# Returns $true when Graph answers 404 for the request, so a missing object can be told apart from a failed lookup
+function Test-GraphNotFound {
+    param($ErrorRecord)
+    $statusCode = $ErrorRecord.Exception.Response.StatusCode
+    return ($null -ne $statusCode -and [int]$statusCode -eq 404)
+}
+
+# Returns the object, or $null when it does not exist; any other error stops the run before a change
+function Get-GraphObjectOrNull {
+    param([string]$Uri, [string]$What)
+    try {
+        return Invoke-MgGraphRequest -Uri $Uri -Method GET -OutputType PSObject -ErrorAction Stop
+    }
+    catch {
+        if (Test-GraphNotFound -ErrorRecord $_) {
+            return $null
+        }
+        Write-Error "Could not look up $($What): $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
+        throw
+    }
+}
+
+$targetUser = Get-GraphObjectOrNull -Uri "https://graph.microsoft.com/v1.0/users/$($UserId)?`$select=id,userPrincipalName" -What "the user '$UserId'"
 if (-not $targetUser) {
     throw ("User '$UserId' not found.")
 }
 
-$targetGroup = Invoke-RjRbRestMethodGraph -Resource "/groups/$GroupID" -ErrorAction SilentlyContinue
+$targetGroup = Get-GraphObjectOrNull -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)?`$select=id,displayName,groupTypes,mailEnabled" -What "the group '$GroupID'"
 if (-not $targetGroup) {
     throw ("Group '$GroupID' not found.")
 }
 
-# Work on AzureAD based groups
-if (($targetGroup.GroupTypes -contains "Unified") -or (-not $targetGroup.MailEnabled)) {
-    # Prepare Request
+# Work on Entra ID based groups: Microsoft 365 groups and security groups without mail
+if (($targetGroup.groupTypes -contains "Unified") -or (-not $targetGroup.mailEnabled)) {
     $body = @{
-        "@odata.id" = "https://graph.microsoft.com/v1.0/directoryObjects/$UserId"
-    }
+        "@odata.id" = "https://graph.microsoft.com/v1.0/directoryObjects/$($targetUser.id)"
+    } | ConvertTo-Json
 
-    # "Is user owner of the the group?"
-    if (Invoke-RjRbRestMethodGraph -Resource "/groups/$GroupID/owners/$UserID" -ErrorAction SilentlyContinue) {
+    $isOwner = [bool](Get-GraphObjectOrNull -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/owners/$($targetUser.id)?`$select=id" -What "the owners of '$($targetGroup.displayName)'")
+    if ($isOwner) {
         if ($Remove) {
-            Invoke-RjRbRestMethodGraph -Resource "/groups/$GroupID/owners/$UserId/`$ref" -Method Delete -Body $body | Out-Null
-            "## '$($targetUser.UserPrincipalName)' is removed from '$($targetGroup.DisplayName)' owners"
+            # Entra ID does not remove the last owner of a group, so the run stops with the reason before trying
+            $ownerIds = @()
+            try {
+                $ownerIds = @((Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/owners?`$select=id" -Method GET -OutputType PSObject -ErrorAction Stop).value | ForEach-Object { $_.id })
+            }
+            catch {
+                Write-Error "Could not read the owners of '$($targetGroup.displayName)': $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
+                throw
+            }
+            if ($ownerIds.Count -le 1) {
+                Write-Error "'$($targetUser.userPrincipalName)' is the only owner of '$($targetGroup.displayName)'. Entra ID keeps at least one owner, so add another owner first. Nothing was changed." -ErrorAction Continue
+                throw "'$($targetUser.userPrincipalName)' is the last owner of '$($targetGroup.displayName)' and cannot be removed."
+            }
+            try {
+                Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/owners/$($targetUser.id)/`$ref" -Method DELETE -ErrorAction Stop | Out-Null
+            }
+            catch {
+                Write-Error "Could not remove '$($targetUser.userPrincipalName)' from the owners of '$($targetGroup.displayName)': $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
+                throw
+            }
+            "## '$($targetUser.userPrincipalName)' is removed from '$($targetGroup.displayName)' owners"
         }
         else {
-            "## User '$($targetUser.UserPrincipalName)' is already an owner of '$($targetGroup.DisplayName)'. No action taken."
+            "## User '$($targetUser.userPrincipalName)' is already an owner of '$($targetGroup.displayName)'. No action taken."
         }
     }
     else {
         if ($Remove) {
-            "## User '$($targetUser.UserPrincipalName)' is not an owner of '$($targetGroup.DisplayName)'. No action taken."
+            "## User '$($targetUser.userPrincipalName)' is not an owner of '$($targetGroup.displayName)'. No action taken."
         }
         else {
-            Invoke-RjRbRestMethodGraph -Resource "/groups/$GroupID/owners/`$ref" -Method Post -Body $body | Out-Null
-            "## '$($targetUser.UserPrincipalName)' is added to '$($targetGroup.DisplayName)' owners."
+            try {
+                Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/owners/`$ref" -Method POST -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
+            }
+            catch {
+                Write-Error "Could not add '$($targetUser.userPrincipalName)' to the owners of '$($targetGroup.displayName)': $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
+                throw
+            }
+            "## '$($targetUser.userPrincipalName)' is added to '$($targetGroup.displayName)' owners."
 
-            # Check members - owners also have to be members
-            if (-not (Invoke-RjRbRestMethodGraph -Resource "/groups/$GroupID/members/$UserID" -ErrorAction SilentlyContinue)) {
-                Invoke-RjRbRestMethodGraph -Resource "/groups/$GroupID/members/`$ref" -Method Post -Body $body | Out-Null
-                "## '$($targetUser.UserPrincipalName)' is added to '$($targetGroup.DisplayName)' members."
+            # Owners of a Microsoft 365 group need the membership for the group's team, mailbox and files. In a security
+            # group the membership would give the owner the group's access, licenses and policies, so it is not added there.
+            if ($targetGroup.groupTypes -contains "Unified") {
+                $isMember = [bool](Get-GraphObjectOrNull -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/members/$($targetUser.id)?`$select=id" -What "the members of '$($targetGroup.displayName)'")
+                if (-not $isMember) {
+                    try {
+                        Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/groups/$($GroupID)/members/`$ref" -Method POST -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
+                    }
+                    catch {
+                        Write-Error "'$($targetUser.userPrincipalName)' is an owner now, but could not be added to the members of '$($targetGroup.displayName)': $(Get-GraphErrorText -ErrorRecord $_)" -ErrorAction Continue
+                        throw
+                    }
+                    "## '$($targetUser.userPrincipalName)' is added to '$($targetGroup.displayName)' members."
+                }
             }
         }
     }
@@ -132,20 +209,20 @@ else {
                 # Change this one owner instead of rewriting the whole list from the returned entries,
                 # which addresses the owner unambiguously by its directory object id.
                 Set-DistributionGroup -Identity $GroupID -ManagedBy @{Remove = $UserId } -BypassSecurityGroupManagerCheck:$true
-                "## Removed '$($targetUser.UserPrincipalName)' from the list of owners for '$($targetGroup.DisplayName)'."
+                "## Removed '$($targetUser.userPrincipalName)' from the list of owners for '$($targetGroup.displayName)'."
             }
             else {
-                "## '$($targetUser.UserPrincipalName)' is not owner of '$($targetGroup.DisplayName)'. No action taken."
+                "## '$($targetUser.userPrincipalName)' is not owner of '$($targetGroup.displayName)'. No action taken."
             }
         }
         else {
             if ($isOwner) {
-                "## '$($targetUser.UserPrincipalName)' is already owner of '$($targetGroup.DisplayName)'. No action taken."
+                "## '$($targetUser.userPrincipalName)' is already owner of '$($targetGroup.displayName)'. No action taken."
             }
             else {
                 # Add only this owner instead of rewriting the whole list (see the Remove branch above).
                 Set-DistributionGroup -Identity $GroupID -ManagedBy @{Add = $UserId } -BypassSecurityGroupManagerCheck:$true
-                "## Added '$($targetUser.UserPrincipalName)' to the list of owners for '$($targetGroup.DisplayName)'."
+                "## Added '$($targetUser.userPrincipalName)' to the list of owners for '$($targetGroup.displayName)'."
             }
         }
     }
@@ -153,3 +230,5 @@ else {
         Disconnect-ExchangeOnline -Confirm:$false | Out-Null
     }
 }
+
+Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null

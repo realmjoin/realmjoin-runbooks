@@ -18,7 +18,7 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Toggle Drain Mode](#toggle-drain-mode)
   - [General](#device-general)
       - [Assign Groups By Template](#assign-groups-by-template)
-      - [Change Grouptag](#change-grouptag)
+      - [Change GroupTag](#change-grouptag)
       - [Check Device Compliance](#check-device-compliance)
       - [Check Updatable Assets](#check-updatable-assets)
       - [Enroll Updatable Assets](#enroll-updatable-assets)
@@ -45,6 +45,7 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Check Updatable Assets](#check-updatable-assets)
       - [Unenroll Updatable Assets (Scheduled)](#unenroll-updatable-assets-(scheduled))
   - [General](#group-general)
+      - [Add Or Remove Multiple Users](#add-or-remove-multiple-users)
       - [Add Or Remove Nested Group](#add-or-remove-nested-group)
       - [Add Or Remove Owner](#add-or-remove-owner)
       - [Add Or Remove User](#add-or-remove-user)
@@ -60,7 +61,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Teams](#group-teams)
       - [Archive Team](#archive-team)
 - [Org](#org)
-  - [Agent-Identity](#org-agent-identity)
+  - [Agent Identity](#org-agent-identity)
       - [Add Or Remove Sponsor Owner](#add-or-remove-sponsor-owner)
       - [Create Blueprint](#create-blueprint)
       - [Create Identity](#create-identity)
@@ -75,16 +76,26 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Delete Application Registration](#delete-application-registration)
       - [Delete GSA Application Registration](#delete-gsa-application-registration)
       - [Export Enterprise Application Users](#export-enterprise-application-users)
+      - [List Inactive Applications (Scheduled)](#list-inactive-applications-(scheduled))
       - [List Inactive Enterprise Applications](#list-inactive-enterprise-applications)
       - [Report Application Registration](#report-application-registration)
       - [Report Expiring Application Credentials (Scheduled)](#report-expiring-application-credentials-(scheduled))
       - [Update Application Registration](#update-application-registration)
   - [Collab](#org-collab)
-      - [Check Onedrive Status](#check-onedrive-status)
-      - [List Sharepoint Sitecollection Permission](#list-sharepoint-sitecollection-permission)
+      - [Add Or Remove SharePoint SiteCollection App Permission](#add-or-remove-sharepoint-sitecollection-app-permission)
+      - [Check OneDrive Status](#check-onedrive-status)
+      - [Fix SharePoint User Id Mismatch](#fix-sharepoint-user-id-mismatch)
+      - [Get SharePoint SiteCollection Settings](#get-sharepoint-sitecollection-settings)
+      - [Get SharePoint Tenant Settings](#get-sharepoint-tenant-settings)
+      - [List SharePoint SiteCollection App Permission](#list-sharepoint-sitecollection-app-permission)
+      - [List SharePoint SiteCollection Permission](#list-sharepoint-sitecollection-permission)
+      - [List SharePoint SiteCollections](#list-sharepoint-sitecollections)
+      - [Remove Inactive Guests From SharePoint (Scheduled)](#remove-inactive-guests-from-sharepoint-(scheduled))
       - [Report Shared Channel Members (Scheduled)](#report-shared-channel-members-(scheduled))
-      - [Report Sharepoint Tenant Storage (Scheduled)](#report-sharepoint-tenant-storage-(scheduled))
+      - [Report SharePoint Retention Storage (Scheduled)](#report-sharepoint-retention-storage-(scheduled))
+      - [Report SharePoint Tenant Storage (Scheduled)](#report-sharepoint-tenant-storage-(scheduled))
       - [Report Teams Channels (Scheduled)](#report-teams-channels-(scheduled))
+      - [Set SharePoint SiteCollection Settings](#set-sharepoint-sitecollection-settings)
   - [Devices](#org-devices)
       - [Add Autopilot Device](#add-autopilot-device)
       - [Add Device Via Corporate Identifier](#add-device-via-corporate-identifier)
@@ -113,7 +124,7 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Add Management Partner](#add-management-partner)
       - [Add Microsoft Store App Logos](#add-microsoft-store-app-logos)
       - [Add Office365 Group](#add-office365-group)
-      - [Add Or Remove Safelinks Exclusion](#add-or-remove-safelinks-exclusion)
+      - [Add Or Remove SafeLinks Exclusion](#add-or-remove-safelinks-exclusion)
       - [Add Or Remove Smartscreen Exclusion](#add-or-remove-smartscreen-exclusion)
       - [Add Or Remove Trusted Site](#add-or-remove-trusted-site)
       - [Add Primary Users Of Devices To Group (Scheduled)](#add-primary-users-of-devices-to-group-(scheduled))
@@ -153,7 +164,7 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Add Equipment Mailbox](#add-equipment-mailbox)
       - [Add Mail Contact](#add-mail-contact)
       - [Add Or Remove Public Folder](#add-or-remove-public-folder)
-      - [Add Or Remove Teams Mailcontact](#add-or-remove-teams-mailcontact)
+      - [Add Or Remove Teams MailContact](#add-or-remove-teams-mailcontact)
       - [Add Or Remove Tenant Allow Block List](#add-or-remove-tenant-allow-block-list)
       - [Add Room Mailbox](#add-room-mailbox)
       - [Add Shared Mailbox](#add-shared-mailbox)
@@ -167,6 +178,7 @@ Each category contains multiple runbooks that are further divided into subcatego
   - [Security](#org-security)
       - [Add Defender Indicator](#add-defender-indicator)
       - [Backup Conditional Access Policies](#backup-conditional-access-policies)
+      - [Cleanup Inactive Guests (Scheduled)](#cleanup-inactive-guests-(scheduled))
       - [Find SMS Auth Phone Number](#find-sms-auth-phone-number)
       - [List Admin Users](#list-admin-users)
       - [List Expiring Role Assignments](#list-expiring-role-assignments)
@@ -178,14 +190,16 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [List Vulnerable App Regs](#list-vulnerable-app-regs)
       - [Monitor Pending EPM Requests (Scheduled)](#monitor-pending-epm-requests-(scheduled))
       - [Notify Changed CA Policies](#notify-changed-ca-policies)
+      - [Notify Users About Expiring Passwords (Scheduled)](#notify-users-about-expiring-passwords-(scheduled))
       - [Report Access Package Assignments (Scheduled)](#report-access-package-assignments-(scheduled))
+      - [Report CA Excluded Users (Scheduled)](#report-ca-excluded-users-(scheduled))
       - [Report EPM Elevation Requests (Scheduled)](#report-epm-elevation-requests-(scheduled))
       - [Sync MFA Secure Users To Group (Scheduled)](#sync-mfa-secure-users-to-group-(scheduled))
 - [User](#user)
   - [AVD](#user-avd)
       - [User Signout](#user-signout)
   - [Collab](#user-collab)
-      - [Pre Provision Onedrive](#pre-provision-onedrive)
+      - [Pre Provision OneDrive](#pre-provision-onedrive)
   - [General](#user-general)
       - [Assign Groups By Template](#assign-groups-by-template)
       - [Assign Or Unassign License](#assign-or-unassign-license)
@@ -201,6 +215,7 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Unassign Windows365](#unassign-windows365)
   - [Mail](#user-mail)
       - [Add Or Remove Email Address](#add-or-remove-email-address)
+      - [Add Or Remove Shared Mailbox Access](#add-or-remove-shared-mailbox-access)
       - [Assign Owa Mailbox Policy](#assign-owa-mailbox-policy)
       - [Convert To Shared Mailbox](#convert-to-shared-mailbox)
       - [Delegate Full Access](#delegate-full-access)
@@ -219,6 +234,8 @@ Each category contains multiple runbooks that are further divided into subcatego
       - [Grant Teams User Policies](#grant-teams-user-policies)
       - [Set Teams Permanent Call Forwarding](#set-teams-permanent-call-forwarding)
       - [Set Teams Phone](#set-teams-phone)
+  - [Privileged](#user-privileged)
+      - [Create Temporary Access Pass](#create-temporary-access-pass)
   - [Security](#user-security)
       - [Confirm Or Dismiss Risky User](#confirm-or-dismiss-risky-user)
       - [Create Temporary Access Pass](#create-temporary-access-pass)
@@ -305,7 +322,7 @@ Device \ General \ Assign Groups By Template
 
 <a name='device-general-change-grouptag'></a>
 
-### Change Grouptag
+### Change GroupTag
 #### Assign a new Autopilot group tag to this device
 
 #### Description
@@ -314,7 +331,7 @@ Sets a new Windows Autopilot group tag on this device. The group tag decides whi
 
 #### Where to find
 
-Device \ General \ Change Grouptag
+Device \ General \ Change GroupTag
 
 
 [Back to Table of Content](#table-of-contents)
@@ -428,6 +445,10 @@ To make the exclusion tag visible and usable for filtering in the [Defender Devi
 > **Note:** This tag is only a label — it does not set the device's native Exclusion state and has no remediation effect on its own. It takes effect only if a Defender device group or automation rule is explicitly configured to match this tag value. Such rules match the tag value directly, independently of the portal **Tags** filter, so the one-time manual step only affects whether the tag is selectable for filtering in the portal UI.
 
 See [Create and manage device tags](https://learn.microsoft.com/defender-endpoint/machine-tags#create-tags) for details.
+
+## Wipe status
+
+Intune only queues a wipe: the device runs it at its next contact with Intune, and Intune shows the result in the device's action status (pending, done or failed). The runbook reports the wipe as sent as soon as Intune accepts it. When the Entra ID device is deleted or disabled in the same run, that happens before the wipe has run, so a wipe that fails on the device, for example because its recovery environment is missing, is only visible in Intune. Check the action status of outphased devices that have not reset.
 
 
 
@@ -644,6 +665,10 @@ macOS devices are wiped through Intune's erase action. Two options only apply to
 - **Obliteration behavior (macOS)** (`macOsObliterationBehavior`): decides what happens when *Erase All Content and Settings* (EACS) is not possible. `default` erases the user data and falls back to erasing the whole OS, `doNotObliterate` never erases the OS, `obliterateWithWarning` warns and then erases the OS, `always` erases the OS in any case.
 
 Windows-only options (*protected wipe*, *Autopilot database*, *compliance exclusion group*) are ignored for macOS devices.
+
+## Wipe status
+
+Intune only queues a wipe: the device runs it at its next contact with Intune, and Intune shows the result in the device's action status (pending, done or failed). The runbook reports the wipe as sent as soon as Intune accepts it. When the Entra ID device is deleted or disabled in the same run, that happens before the wipe has run, so a wipe that fails on the device, for example because its recovery environment is missing, is only visible in Intune. Check the action status of wiped devices that have not reset.
 
 
 
@@ -1037,6 +1062,25 @@ Group \ Devices \ Unenroll Updatable Assets_Scheduled
 <a name='group-general'></a>
 
 ## General
+<a name='group-general-add-or-remove-multiple-users'></a>
+
+### Add Or Remove Multiple Users
+#### Add several users to this group or remove them in one run
+
+#### Description
+
+Adds all selected users as members of this group or removes them. Works for security groups and Microsoft 365 groups in Entra ID as well as for distribution groups and mail-enabled security groups in Exchange Online. Users who are already in the desired state stay as they are. If a single user cannot be changed, the others are still processed and the run ends as failed with the reasons.
+
+#### Where to find
+
+Group \ General \ Add Or Remove Multiple Users
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='group-general-add-or-remove-nested-group'></a>
 
 ### Add Or Remove Nested Group
@@ -1287,7 +1331,7 @@ Group \ Teams \ Archive Team
 # Org
 <a name='org-agent-identity'></a>
 
-## Agent-Identity
+## Agent Identity
 <a name='org-agent-identity-add-or-remove-sponsor-owner'></a>
 
 ### Add Or Remove Sponsor Owner
@@ -1931,7 +1975,7 @@ Org \ Applications \ Add GSA Application Registration
 
 #### Description
 
-Deletes an application registration from Entra ID together with its service principal. Every group assigned to the application is deleted as well, including groups shared with other applications. Applications that still sign users in stop working immediately.
+Deletes an application registration from Entra ID together with its service principal. Groups assigned to the application are listed and kept; on request, groups that are assigned to no other application and assign no licenses are deleted as well. Applications that still sign users in stop working immediately.
 
 #### Where to find
 
@@ -2010,18 +2054,158 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
  
  
 
-<a name='org-applications-list-inactive-enterprise-applications'></a>
+<a name='org-applications-list-inactive-applications-(scheduled)'></a>
 
-### List Inactive Enterprise Applications
-#### List enterprise applications with no recent sign-ins
+### List Inactive Applications (Scheduled)
+#### List unused or ownerless applications, optionally critical ones only
 
 #### Description
 
-Finds enterprise applications that nobody has signed in to for a given number of days, plus those that were never used, so you can decide whether they are still needed. The check uses the service principal sign-in activity report, which keeps the last sign-in date of every application. Nothing is changed. Needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.
+Lists applications that nobody has signed in to for a given number of days, or that have no enabled user as owner. The check can be limited to own, third-party or Microsoft apps and to apps holding critical API permissions or Entra ID roles. Nothing is changed. Usage data needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Applications \ List Inactive Applications_Scheduled
+
+## How it works
+
+The runbook evaluates the service principals (enterprise applications) of the tenant, because they hold the granted permissions and the sign-in activity of an application. Managed identities are not included. An app registration of this tenant that has no service principal here cannot sign in or hold granted permissions in this tenant and is not listed.
+
+Every application gets an origin:
+
+- **Own** - registered in this tenant
+- **Microsoft** - registered in one of Microsoft's own tenants, or `P2P Server`, which Entra ID creates in every tenant for the device registration and manages itself
+- **Third-party** - registered in any other organization
+
+The filters are applied in the order of the dialog and combined, so an application is only listed when it passes all of them:
+
+1. **Applications to check** - own apps only, own and third-party apps, or all apps including Microsoft
+2. **Permissions and roles** - optionally only applications that hold at least one critical API permission or Entra ID role
+3. **Owner filter** - *Ignore owner* lists inactive applications, *Only apps without owner* lists own applications without an owner whatever their usage, *Inactive or without owner* lists inactive applications and own applications without an owner
+4. **Days without sign-in** - applications without a sign-in for at least this many days, including applications that were never used; `0` turns the usage check off. The field is hidden with *Only apps without owner*, which does not check the usage
+
+The runbook only reads data. It does not change or remove any application.
+
+### Critical permissions and roles
+
+With **Only apps with critical permissions or roles**, two lists decide which applications are checked:
+
+- **Critical API permissions** - granted application permissions (app roles). A name without an API refers to Microsoft Graph, for example `RoleManagement.ReadWrite.Directory`. For other APIs write the API name, a slash and the permission, for example `Office 365 Exchange Online/full_access_as_app`. Delegated permissions are not checked.
+- **Critical Entra ID roles** - Entra ID roles assigned directly to the application for the whole tenant, by display name or template ID. Assignments scoped to a single application or an administrative unit do not count.
+
+Separate the entries with commas. Enter `none` to skip one kind of check; an empty field falls back to the default list. Entries that do not exist in the tenant are skipped and named in the run output and in the summary table.
+
+The default lists cover the permissions and roles that let an application take over the tenant:
+
+- API permissions (Microsoft Graph): `Application.ReadWrite.All`, `AppRoleAssignment.ReadWrite.All`, `Directory.ReadWrite.All`, `Domain.ReadWrite.All`, `Policy.ReadWrite.PermissionGrant`, `PrivilegedAccess.ReadWrite.AzureADGroup`, `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup`, `PrivilegedEligibilitySchedule.ReadWrite.AzureADGroup`, `RoleAssignmentSchedule.ReadWrite.Directory`, `RoleEligibilitySchedule.ReadWrite.Directory`, `RoleManagement.ReadWrite.Directory`, `UserAuthenticationMethod.ReadWrite.All`
+- Entra ID roles: Global Administrator, Privileged Role Administrator, Privileged Authentication Administrator, Application Administrator, Cloud Application Administrator, Hybrid Identity Administrator
+
+To use different lists in a tenant, set the tenant settings `CriticalAppAccess.ApiPermissions` and `CriticalAppAccess.EntraRoles` in the runbook customization, as a comma separated text or as a JSON array. They then prefill the fields in the dialog and can still be changed per run or schedule:
+
+```json
+{
+    "Settings": {
+        "CriticalAppAccess": {
+            "ApiPermissions": "RoleManagement.ReadWrite.Directory, AppRoleAssignment.ReadWrite.All, Application.ReadWrite.All",
+            "EntraRoles": [ "Global Administrator", "Privileged Role Administrator" ]
+        }
+    }
+}
+```
+
+To change the lists for this runbook only, put the same `Settings` block into the runbook's own entry under `Runbooks`, keyed `rjgit-org_applications_list-inactive-applications_scheduled`; it takes precedence over the global `Settings`. See the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization) for where to add these blocks.
+
+A schedule keeps the lists that were in the dialog when it was saved. After changing the settings, open and save existing schedules again to use the new lists. Schedules saved without a tenant setting and without a change in the fields use the default lists of the current runbook version.
+
+### Owners
+
+Owners are checked for own applications only:
+
+- An own application counts the owners of its app registration and of its enterprise application. Only enabled users count.
+- Disabled users and applications (service principals) set as owner do not count. The report still names them, marked with `(disabled)` or `(app)`.
+- Deleted users are no longer returned as owners and therefore do not count either.
+- Third-party and Microsoft applications show the owner state `Not checked`. They get no owner in your tenant when they are consented, and the owners of their app registration belong to the publisher's tenant, so almost all of them would count as without owner. The owner filter never lists them; they appear only through their usage.
+
+When the owners of an application cannot be read, the application shows the owner state `Unknown` and is never treated as an application without owner. The run output and the summary table name the number of such applications.
+
+### Usage data
+
+The last sign-in comes from the Microsoft Entra **service principal sign-in activity** report. It keeps the last activity per application - delegated and app-only, as client and as resource - independent of the retention period of the sign-in logs, so a threshold of 180 days is as reliable as one of 7 days. The report needs a **Microsoft Entra ID P1 or P2** license. Without it the runbook stops, unless **Days without sign-in** is `0` or the owner filter is *Only apps without owner*; it then lists the applications by the other filters and shows no usage data.
+
+## Scheduling
+
+Typical schedules:
+
+- **Monthly review of critical applications** - *Only apps with critical permissions or roles*, 90 days, *Inactive or without owner*
+- **Overview of all critical applications** - *Only apps with critical permissions or roles*, 0 days, *Ignore owner*: every critical application with its last sign-in and its owners
+- **Own applications without an owner** - *Own apps only*, *Only apps without owner*
+- **General clean-up list** - *Any permissions*, 90 days, *Ignore owner*
+
+Azure Automation links a schedule only once to the same runbook. For a second run with the same frequency, for example a second monthly run with other filters, create another schedule in the RealmJoin portal first (Runbook Logs, tab **Schedules**).
+
+## Report delivery
+
+Report files are only generated when a delivery method is selected via the **Report delivery** option (email and/or download link). With *Output Data only* selected, the results are read directly in the Output Data tab of the RealmJoin portal: a summary table plus one table per result list (*Inactive applications*, *No sign-in recorded*, *Active without owner*, *Own apps without owner* with *Only apps without owner*, or *Applications* when the usage check is off), each of which can also be exported to Excel. Email delivery and download link generation are independent and can be combined.
+
+For the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).
+
+When no application matches the filters, no file is created. If email delivery is selected, the email is still sent, without attachments, and states that no application matches.
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as **Report delivery**; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+
+This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.
+
+### Email branding
+
+The report email honors the optional `RJReport.Branding.*` tenant settings:
+
+- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each
+- **Footer link** - target of the footer image
+- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`
+
+When these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.
+
+Setup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).
+
+## Notes and limitations
+
+- The runbook replaces **List Inactive Enterprise Applications**. Schedules, customizations and runbook permissions of that runbook do not carry over; create them again for this runbook.
+- Owners are read only for the own applications the other filters leave in the report, in Graph batch requests, so large tenants with many applications are handled without one request per application. With *Inactive or without owner* every application in scope is checked for owners, which takes longer in large tenants.
+- Microsoft applications are recognized by the tenant they are registered in. A Microsoft application registered in another Microsoft tenant is shown as third-party.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-applications-list-inactive-enterprise-applications'></a>
+
+### List Inactive Enterprise Applications
+#### Deprecated - use List Inactive Applications (Scheduled) instead
+
+#### Description
+
+Replaced by List Inactive Applications (Scheduled), which also checks owners and critical permissions, and removed in a later release. Finds enterprise applications that nobody has signed in to for a given number of days, plus those that were never used. Nothing is changed. Needs a Microsoft Entra ID P1 or P2 license. The report can be sent by email or provided as a download link.
 
 #### Where to find
 
 Org \ Applications \ List Inactive Enterprise Applications
+
+## Replaced by List Inactive Applications (Scheduled)
+
+This runbook is replaced by **List Inactive Applications (Scheduled)** and will be removed in a later release. The new runbook runs the same sign-in check and can also filter by own, third-party and Microsoft applications, by owners and by critical permissions or Entra ID roles. It can be scheduled without extra setup.
+
+To move over:
+
+- Create the schedules of this runbook again for the new runbook. With *All apps including Microsoft* and *Any permissions* it lists the same applications as this runbook, except managed identities.
+- Move customizations from the `Runbooks` entry `rjgit-org_applications_list-inactive-enterprise-applications` to `rjgit-org_applications_list-inactive-applications_scheduled`.
+- Grant the runbook permissions in the RealmJoin portal for the new runbook as well.
 
 ## How the sign-in data is determined
 
@@ -2129,11 +2313,11 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 <a name='org-applications-report-expiring-application-credentials-(scheduled)'></a>
 
 ### Report Expiring Application Credentials (Scheduled)
-#### Report expiring client secrets and certificates of app registrations
+#### Report expiring secrets and certificates of apps, SAML included
 
 #### Description
 
-Lists the client secrets and certificates of application registrations with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.
+Lists the client secrets and certificates of app registrations and the active SAML signing certificates of enterprise applications with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.
 
 #### Where to find
 
@@ -2149,6 +2333,17 @@ Every credential gets a status from the days left until it expires:
 - **Valid** - expires later than that (only listed when all credentials are listed)
 
 With *List only credentials about to expire*, already expired credentials are left out. *Days before expiry* is not used when all credentials are listed.
+
+## SAML signing certificates
+
+Enterprise applications with SAML single sign-on sign their tokens with a certificate that is stored on the enterprise application, not on an app registration. When it expires, users can no longer sign in to the application. The report lists these certificates with the credential type *SAML signing certificate*; *AppObjectId* is then the object ID of the enterprise application.
+
+- Only the **active** certificate is listed. A certificate that was replaced but not deleted is left out. When no certificate of an application is marked as active, all of them are listed.
+- Disabled enterprise applications are left out, because nobody can sign in to them.
+- The application *P2P Server* is left out. Entra ID uses its certificate for Remote Desktop between joined devices, not for single sign-on.
+- *Client secrets and certificates* and *Certificates only* include the SAML signing certificates. *SAML signing certificates only* lists nothing else.
+
+Renew the certificate in the Entra admin center under **Enterprise applications** > application > **Single sign-on** > **SAML Certificates**. The application itself usually has to trust the new certificate before it is made active, so coordinate the change with the owner of the application.
 
 ## Report delivery
 
@@ -2212,9 +2407,41 @@ Org \ Applications \ Update Application Registration
 <a name='org-collab'></a>
 
 ## Collab
+<a name='org-collab-add-or-remove-sharepoint-sitecollection-app-permission'></a>
+
+### Add Or Remove SharePoint SiteCollection App Permission
+#### Grant or remove a Sites.Selected app permission on a site collection
+
+#### Description
+
+Grants an Entra ID app Read, Write, Manage or FullControl access to one SharePoint site collection, or removes it again. Apps with the Sites.Selected permission reach only the sites granted this way, with application and delegated access. An existing permission of the app is changed to the selected level, not added a second time. Removing deletes all permissions of the app on the site. The permissions are shown before and after the change.
+
+#### Where to find
+
+Org \ Collab \ Add Or Remove SharePoint SiteCollection App Permission
+
+## Parameter behaviour
+
+- Use this runbook for apps that have the permission `Sites.Selected` (Microsoft Graph or SharePoint). Such an app has no access to any site until it is granted a permission on a site collection with this runbook.
+- The same grant is used for both kinds of `Sites.Selected`:
+  - Application permission (no signed-in user): the app gets exactly the granted level on the site.
+  - Delegated permission (on behalf of a user): the granted level and the signed-in user's own permissions on the site are intersected. The app never gets more than the user has, and the user never gets more than the granted level through the app.
+- `SiteUrl` must point at a site collection root (for example `https://contoso.sharepoint.com/sites/project`), not at a sub-site.
+- `Action` = Add: if the app has no permission on the site, a new one with the selected level is created. If it already has one, it is changed to the selected level (also a downgrade, e.g. from FullControl to Read). If it already has exactly this level, nothing is changed.
+- `Action` = Remove: every permission of the app on the site is removed. `Permission` and `DisplayName` are ignored.
+- `DisplayName` is only stored when a new permission is created. If it is empty, the app's name from Entra ID is used, or the App ID if the name cannot be read.
+- Permission levels: Read and Write give access to the content, Manage also allows managing lists and libraries, FullControl gives full control of the site collection.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org-collab-check-onedrive-status'></a>
 
-### Check Onedrive Status
+### Check OneDrive Status
 #### Check whether a user's OneDrive is active, locked or deleted
 
 #### Description
@@ -2223,7 +2450,7 @@ Looks up the personal OneDrive site of a user and reports whether it is active o
 
 #### Where to find
 
-Org \ Collab \ Check Onedrive Status
+Org \ Collab \ Check OneDrive Status
 
 ## Common use cases
 
@@ -2244,9 +2471,176 @@ The runbook is strictly read-only and makes no changes to the tenant.
  
  
 
+<a name='org-collab-fix-sharepoint-user-id-mismatch'></a>
+
+### Fix SharePoint User Id Mismatch
+#### Find and remove SharePoint site user ID mismatches for selected users
+
+#### Description
+
+Finds stale entries of the selected users in the user information lists of SharePoint sites and OneDrives. Such entries remain when an account is deleted and recreated with the same user principal name, and they block access for the new account. Without dry run they are removed, so SharePoint adds the user again with the correct ID on the next access. Permissions and SharePoint group memberships are not restored; the report lists the groups. The report can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Collab \ Fix SharePoint User Id Mismatch
+
+## Why this runbook exists
+
+SharePoint keeps an entry for every user in the user information list of each site collection and OneDrive the user has accessed. The entry stores the account's ID (PUID). When a user account is deleted and recreated with the same user principal name, the new account gets a new PUID, but the sites still hold the old one and access fails with a *site user ID mismatch*. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).
+
+For guests this can be prevented in advance with **Remove Inactive Guests From SharePoint**. This runbook fixes the mismatch after it has occurred, for members and guests.
+
+## How it works
+
+1. The current PUID of each selected user is read from the SharePoint user profile (property `SID`). Users without a profile are skipped and listed in the *Users* table.
+2. Every site in scope is checked for an entry with the same login name but a different PUID.
+3. Without dry run the stale entry is removed with `Remove-PnPUser`. If the entry is a site collection administrator, that role is removed first. SharePoint adds the user again with the correct PUID on the next access.
+
+## What is not restored
+
+- Permissions and SharePoint group memberships of a removed entry are **not** restored. The groups are listed in the *SharePointGroups* column of the report so they can be granted again. Permissions granted directly to the user (outside of a group) are not listed.
+- Site collection administrator roles are not restored; the *IsSiteAdmin* column shows where the user was an administrator.
+
+## Entries that are not removed
+
+- The old OneDrive of the deleted account is owned by the same user principal name. The primary owner cannot be removed, so the entry is reported as *Skipped*. The recreated account gets a new OneDrive.
+- On read-only sites the mismatch is reported but not removed.
+- Sites with lock state *NoAccess*, archived sites and redirect sites are not scanned and are listed in the *Skipped sites* table. Sites whose users cannot be read for other reasons are reported as *ReadFailed*.
+
+## Resource usage
+
+- Every site in scope is visited once. Up to `BulkLoadThreshold` users (default 10) are looked up individually per site; above that, all users of a site are loaded once and matched against all selected users.
+- In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; limit the scope (e.g. *OneDrives only*) or use a Hybrid Runbook Worker for tenants with many thousand sites.
+
+## Recommended first run
+
+1. Run with *Dry run* enabled (default) and a download link or email recipient.
+2. Review the mismatches and note the SharePoint groups that have to be granted again.
+3. Disable the dry run only after the list has been reviewed.
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-get-sharepoint-sitecollection-settings'></a>
+
+### Get SharePoint SiteCollection Settings
+#### List the settings of a SharePoint site collection
+
+#### Description
+
+Lists all settings of a SharePoint site collection or OneDrive, given by its URL, as returned by Get-PnPTenantSite. The settings are grouped into categories such as general, sharing, access and security, storage and versioning. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ Get SharePoint SiteCollection Settings
+
+## Common use cases
+
+- Check the current settings of a single site collection or OneDrive, e.g. before changing them with *Set SharePoint SiteCollection Settings*.
+- Find out why sharing, downloads or Copilot behave differently on one site (sharing level, link defaults, Conditional Access, search restrictions).
+- Check the lock state, sensitivity label, storage quota and version policy of a site.
+
+## Parameter behaviour
+
+- `SiteUrl` must point at the root of a site collection or OneDrive (for example `https://contoso.sharepoint.com/sites/marketing`), not at a sub-site or library.
+- Nothing is changed. The runbook only reads the site with Get-PnPTenantSite.
+
+## Output
+
+The settings are listed grouped by category: General, Sharing, Access and security, Storage and versioning, Pages and display. Settings that are not assigned to a category (e.g. new properties of a newer PnP.PowerShell version) are listed under *Other*, so no setting is left out.
+
+- Setting names are the property names of Get-PnPTenantSite and match the parameters of Set-PnPTenantSite.
+- Enum values are shown by name (e.g. `SharingCapability` = `Disabled`), lists are comma-separated and empty values are shown as *(empty)*.
+- Storage values (`StorageQuota`, `StorageQuotaWarningLevel`, `StorageUsageCurrent`) are in MB.
+- Properties that only exist to add or remove list entries with Set-PnPTenantSite (`...ToAdd`, `...ToRemove`) are not listed, as they are always empty.
+
+The Output Data tab contains all listed settings as one table with the columns Category, Setting and Value.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-get-sharepoint-tenant-settings'></a>
+
+### Get SharePoint Tenant Settings
+#### List the SharePoint and OneDrive tenant settings
+
+#### Description
+
+Lists all SharePoint Online and OneDrive tenant settings as returned by Get-PnPTenant. The settings are grouped into categories such as general, sharing, access and security, information protection, storage and versioning, OneDrive and sync, Copilot and AI, and features and display. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ Get SharePoint Tenant Settings
+
+## Common use cases
+
+- Check the current SharePoint and OneDrive tenant settings, e.g. during an assessment or before changing them in the SharePoint admin center.
+- Find out why sharing, downloads, versioning or Copilot behave a certain way across all sites (tenant sharing level, link defaults, unmanaged device policy, version limits, Copilot search settings).
+- Document the tenant configuration by exporting the Output Data table.
+
+## Parameter behaviour
+
+- The runbook has no parameters. All settings are always listed.
+- Nothing is changed. The runbook only reads the tenant settings with Get-PnPTenant.
+
+## Output
+
+The settings are listed grouped by category: General, Sharing, Access and security, Information protection, Storage and versioning, OneDrive and sync, Copilot and AI, and Features and display. Settings that are not assigned to a category (e.g. new properties of a newer PnP.PowerShell version or internal flight flags) are listed under *Other*, so no setting is left out.
+
+- Setting names are the property names of Get-PnPTenant and match the parameters of Set-PnPTenant.
+- Enum values are shown by name (e.g. `SharingCapability` = `ExternalUserAndGuestSharing`), lists are comma-separated, nested objects (e.g. `DefaultContentCenterSite`) are shown as compact JSON and empty values are shown as *(empty)*.
+- Storage quota values (`StorageQuota`, `OneDriveStorageQuota`, `BonusStorageQuotaMB`, `ArchivedFileStorageUsageMB`) are in MB.
+
+The Output Data tab contains all listed settings as one table with the columns Category, Setting and Value.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-list-sharepoint-sitecollection-app-permission'></a>
+
+### List SharePoint SiteCollection App Permission
+#### List the apps with Sites.Selected access to a site collection
+
+#### Description
+
+Lists every Entra ID app that was granted access to one SharePoint site collection, as used by apps with the Sites.Selected permission. Each entry shows the display name stored with the permission, the App ID, the permission level and the permission ID. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ List SharePoint SiteCollection App Permission
+
+## Parameter behaviour
+
+- `SiteUrl` must point at a site collection root (for example `https://contoso.sharepoint.com/sites/project`), not at a sub-site.
+- Lists the permissions that were granted to apps with the permission `Sites.Selected` (application or delegated), for example with the runbook Add Or Remove SharePoint SiteCollection App Permission. Apps with tenant-wide permissions such as `Sites.Read.All` are not listed, because they have no entry on the site.
+- The display name is the name stored with the permission when it was granted. It can differ from the app's name in Entra ID.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org-collab-list-sharepoint-sitecollection-permission'></a>
 
-### List Sharepoint Sitecollection Permission
+### List SharePoint SiteCollection Permission
 #### List the administrators and members of a SharePoint site
 
 #### Description
@@ -2255,12 +2649,117 @@ Shows who has access to a SharePoint Online site collection: the site collection
 
 #### Where to find
 
-Org \ Collab \ List Sharepoint Sitecollection Permission
+Org \ Collab \ List SharePoint SiteCollection Permission
 
 ## Parameter behaviour
 
 - `SiteUrl` must point at a site collection root (for example `https://contoso.sharepoint.com/sites/marketing`), not at a sub-site. A sub-site URL still returns results, but they describe the parent site collection; the runbook logs a warning when this happens.
 - The Owners, Members and Visitors groups are resolved via the site's associated-group properties, not by matching localized group names, so the report is accurate regardless of the tenant language. Any of the three groups may be absent (common on Teams-connected sites) and is then reported as "not configured" instead of causing a failure.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-list-sharepoint-sitecollections'></a>
+
+### List SharePoint SiteCollections
+#### List all SharePoint site collections of the tenant
+
+#### Description
+
+Lists all SharePoint site collections of the tenant, as returned by Get-PnPTenantSite. Choose all sites, SharePoint sites only or OneDrives only. The run output shows the most important properties of every site, grouped into general, sharing, access and security, and storage. All properties of every site are offered as a CSV download link. Storage values are converted to GB. Owner email, sensitivity label and subsite count are only read when every site is read individually, which is optional because it takes much longer. Nothing is changed.
+
+#### Where to find
+
+Org \ Collab \ List SharePoint SiteCollections
+
+## Common use cases
+
+- Get an inventory of all SharePoint site collections and OneDrives of the tenant, or of only one of them.
+- Find sites by template, owner, sharing level, sensitivity label, hub or Teams connection.
+- Compare the storage use and quota of all sites, including files archived with Microsoft 365 Archive.
+
+## Parameter behaviour
+
+- `Scope` selects the sites to list: SharePoint sites and OneDrives (default), SharePoint sites only, or OneDrives only.
+- When all sites are listed, Get-PnPTenantSite leaves `OwnerEmail`, `OwnerName`, `OwnerLoginName` and `SensitivityLabel` empty and returns `0` for `WebsCount`, also with `-Detailed`. Choose *Read every site individually* to fill them. This calls Get-PnPTenantSite once per site and takes much longer in large tenants. Sites that cannot be read individually keep the values of the overview and are listed in a separate table.
+- Nothing is changed. The runbook only reads the sites with Get-PnPTenantSite.
+- A download link requires the `RJReport.StorageAccount.*` tenant settings.
+
+## Output
+
+The run output shows the number of sites, the total storage used and the number of sites per template.
+
+The Output Data tab shows the most important properties of every site in four tables, grouped like in *Get SharePoint SiteCollection Settings*: General, Sharing, Access and security, and Storage and versioning. Every table starts with Title and Url.
+
+- `Owner` holds the user principal name for OneDrives and classic sites. For group-connected sites it is empty; `GroupId` names the Microsoft 365 group that owns the site.
+- `OwnerEmail`, `WebsCount` and `SensitivityLabel` are only shown when every site is read individually. Otherwise they are empty and only part of the CSV file.
+
+The download link points to a CSV file with all properties returned by Get-PnPTenantSite for every site. The columns are ordered by the same categories; properties without a category follow at the end, so no property is left out.
+
+- All storage values are in GB: `StorageQuotaGB`, `StorageQuotaWarningLevelGB`, `StorageUsageCurrentGB` (converted from MB) and `ArchivedFileDiskUsedGB` (converted from bytes).
+- Enum values are shown by name (e.g. `SharingCapability` = `Disabled`), lists are separated by semicolons.
+- Properties that only exist to add or remove list entries with Set-PnPTenantSite (`...ToAdd`, `...ToRemove`) are not included, as they are always empty.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-collab-remove-inactive-guests-from-sharepoint-(scheduled)'></a>
+
+### Remove Inactive Guests From SharePoint (Scheduled)
+#### Remove disabled inactive guests from SharePoint sites and OneDrives
+
+#### Description
+
+Removes disabled guests without a sign-in for the chosen number of days from the user information list of every SharePoint site collection and OneDrive. This prevents the site user ID mismatch when such a guest is invited again later. Members of the ignore groups and the guest accounts themselves are not changed, and locked, archived and redirect sites are skipped. A dry run lists the removals without changing anything. The report can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Collab \ Remove Inactive Guests From SharePoint_Scheduled
+
+## Why this runbook exists
+
+SharePoint keeps an entry for every user in the user information list of each site collection and OneDrive. When a guest account is deleted in Entra ID and the same person is invited again later, the new account no longer matches the stored entry and access fails with a *site user ID mismatch*. Removing the guest from all sites before the account is deleted prevents this. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).
+
+The removal is equivalent to `Remove-SPOUser -Site <url> -LoginName <upn>` and is done with PnP PowerShell (`Remove-PnPUser`) for every site collection including OneDrives.
+
+## Interaction with Cleanup Inactive Guests
+
+- **Cleanup Inactive Guests** (Org/Security) disables inactive guests and later deletes them.
+- This runbook processes guests that are **disabled** and have no sign-in for `RemoveAfterDays` days.
+- The two runbooks do not exchange any state and nothing is written to the guest account. The order follows only from the configured days: keep `RemoveAfterDays` well below `DeleteAfterDays` of Cleanup Inactive Guests, so the guest is removed from SharePoint before the account is deleted.
+- A disabled guest is processed in every run until Cleanup Inactive Guests deletes it. Sites from which it was already removed simply no longer list it.
+- Use the same `IgnoreGroupIds` in both runbooks.
+
+## Resource usage
+
+- All guests are determined first via Microsoft Graph. When no guest needs to be removed, SharePoint is not contacted at all.
+- Otherwise every site collection and OneDrive is visited exactly once. The user information list of each site is read once and matched against all guests together, so the run time depends on the number of sites, not on the number of guests.
+- In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; use a Hybrid Runbook Worker for tenants with many thousand sites.
+- A weekly schedule is usually sufficient.
+
+## Skipped sites
+
+- Sites with lock state *ReadOnly* or *NoAccess*, archived sites and redirect sites are skipped, because they are not writable. They are listed in the *Skipped sites* table and CSV.
+- Sites whose users cannot be read for other reasons are reported as *ReadFailed* and should be checked manually.
+- If the removal from a site fails, the next run tries again.
+
+## Recommended first run
+
+1. Run with *Dry run* enabled (default) and a download link or email recipient.
+2. Review the CSV reports (guests, site removals, skipped sites).
+3. Disable the dry run only after the list has been reviewed.
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.
 
 
 
@@ -2383,18 +2882,87 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
  
  
 
+<a name='org-collab-report-sharepoint-retention-storage-(scheduled)'></a>
+
+### Report SharePoint Retention Storage (Scheduled)
+#### Report retention storage of SharePoint sites and OneDrives
+
+#### Description
+
+Measures the hidden Preservation Hold library of SharePoint site collections and OneDrives and compares it with the total storage of each site. Retention policies, retention labels and holds keep deleted and edited content in this library, so it grows over time. One site can be analyzed ad hoc, or all sites, only SharePoint sites or only OneDrives on a schedule. Nothing is changed. The report can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Collab \ Report SharePoint Retention Storage_Scheduled
+
+## Why this runbook exists
+
+When a Microsoft Purview retention policy, a retention label or an eDiscovery hold applies to a SharePoint site or OneDrive, SharePoint creates the hidden **Preservation Hold library** in that site. Every deleted file and the original version of every edited file is kept there until the retention period ends. The library counts towards the storage of the site and of the tenant, and in sites with a lot of activity it can grow to a considerable share of the total storage without anyone noticing. This runbook makes that storage visible.
+
+## Common use cases
+
+- Scheduled weekly or monthly analysis of how much tenant storage is used by retention.
+- Ad hoc analysis of a single site collection or OneDrive, for example when a site runs out of quota.
+- Finding the sites where retention uses the most storage before reviewing the retention policies that apply to them.
+
+## Ad hoc and scheduled analysis
+
+- **Ad hoc:** enter the URL of one site collection or OneDrive in `SiteUrl`. Only that site is analyzed; `Scope` is ignored.
+- **Scheduled:** leave `SiteUrl` empty and choose the `Scope`: all sites, SharePoint sites only or OneDrives only. In large tenants where a full scan exceeds the runtime limit, schedule one run for SharePoint sites and one for OneDrives.
+
+## Output
+
+- **Summary** - the totals of all sites in scope (the title names the scope, for example "Summary - Tenant"): retention storage, total site storage, the share of retention in percent, the number of retained files and how many sites have a Preservation Hold library. With `Scope` set to all sites this is the retention storage of the whole tenant.
+- **Retention storage by site type** - the same totals for SharePoint sites and OneDrives.
+- **Top sites by retention storage** - the sites with the most retention storage (10 by default, see `TopSiteCount`), each compared with the total storage of the site.
+- **Sites that could not be read** and **Skipped sites** - listed whenever they occur; their retention storage is missing from the totals.
+- **Download link** - the complete data set with one row per site in scope as CSV (enabled by default). The link expires after the number of days configured in `RJReport.StorageAccount.LinkExpiryDays`.
+- **Email** - optional; sent with the CSV attached when `EmailTo` is set.
+
+## How the values are measured
+
+- The retention storage of a site is the size of its Preservation Hold library as shown on the *Storage Metrics* page of the site, including all versions of the retained files.
+- The total storage of a site is the storage usage reported by the SharePoint admin center. This value is updated by SharePoint with a delay of up to a day, while the size of the Preservation Hold library is current. Right after large deletions the share can therefore briefly look too high.
+- Sites without a Preservation Hold library have never been under retention and report 0.
+- Only the Preservation Hold library of the root site of each site collection is measured.
+
+## Resource usage
+
+- In scheduled mode, sites that use no storage are not contacted at all, because they cannot hold retained content. This keeps runs over many unused OneDrives short.
+- Every other site is contacted once. In large tenants a run can take several hours. Azure Automation cloud jobs are limited to three hours; split the run by `Scope` or use a Hybrid Runbook Worker for tenants with many thousand sites.
+- A weekly or monthly schedule is usually sufficient, because retention storage changes slowly.
+
+## Skipped sites
+
+- Archived sites, sites locked with *NoAccess*, redirect sites and sites that are not active cannot be read and are listed as skipped.
+- Sites locked as *ReadOnly* are still measured.
+
+## Setup regarding the download link and email
+
+- The download link needs the `RJReport.StorageAccount.*` tenant settings and the *Reader and Data Access* role for the managed identity on the storage account. Start the runbook without a download link if no storage account is configured.
+- Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org-collab-report-sharepoint-tenant-storage-(scheduled)'></a>
 
-### Report Sharepoint Tenant Storage (Scheduled)
+### Report SharePoint Tenant Storage (Scheduled)
 #### Monitor SharePoint storage and alert when limits are exceeded
 
 #### Description
 
-Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.
+Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. Active and archived (Microsoft 365 Archive) site collections are listed separately, because archived sites do not count against the tenant storage quota. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.
 
 #### Where to find
 
-Org \ Collab \ Report Sharepoint Tenant Storage_Scheduled
+Org \ Collab \ Report SharePoint Tenant Storage_Scheduled
 
 ## Common use cases
 
@@ -2520,6 +3088,52 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
  
  
 
+<a name='org-collab-set-sharepoint-sitecollection-settings'></a>
+
+### Set SharePoint SiteCollection Settings
+#### Change settings of a SharePoint site collection
+
+#### Description
+
+Changes one or more settings of a SharePoint site collection or OneDrive, given by its URL, with Set-PnPTenantSite. Only the settings that are filled in are changed; all other settings keep their current value. The current and the new value of every changed setting are shown in the output.
+
+#### Where to find
+
+Org \ Collab \ Set SharePoint SiteCollection Settings
+
+## Common use cases
+
+- Lock a site collection (read-only or no access) or unlock it again.
+- Change the external sharing level, the storage quota or the title of a single site.
+- Replace the primary site collection administrator or add further administrators.
+- Set or remove the sensitivity label of a site.
+- Exclude a site from organization-wide search and Copilot.
+- Remove the Microsoft 365 group ID of a site whose group was permanently deleted.
+
+## Parameter behaviour
+
+- Only the settings that are filled in are changed. A single setting or any combination of settings can be changed in one run; all other settings keep their current value.
+- Settings with a selection keep the current value on *Keep current value*. Number settings keep the current value at `-1`. Text settings keep the current value when left empty.
+- `AnonymousLinkExpirationInDays` and `ExternalUserExpirationInDays` only apply when the tenant policy is overridden on the site. The runbook therefore also sets `OverrideTenantAnonymousLinkExpirationPolicy` or `OverrideTenantExternalUserExpirationPolicy` to true.
+- `Owners` adds site collection administrators; existing administrators stay. `PrimarySiteCollectionAdmin` replaces the primary administrator.
+- `SensitivityLabel` expects the ID (GUID) of the label.
+- The following combinations are rejected before anything is changed: `SensitivityLabel` with `RemoveLabel`, `StorageQuotaReset` with `StorageQuota` or `StorageQuotaWarningLevel`, and a `StorageQuotaWarningLevel` above `StorageQuota`.
+
+## Lock state
+
+`LockState` is set with a separate call, because Set-PnPTenantSite does not accept it together with other settings. When the site is unlocked, the lock is removed first and the other settings are changed afterwards. When the site is locked, the other settings are changed first and the lock is set last.
+
+## Output
+
+For every changed setting the requested value and the value before and after the change are shown. Some settings (e.g. `MediaTranscription`, `IsAuthoritative`) are not returned by Get-PnPTenantSite and are shown as *(not readable)*.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org'></a>
 
 # Org
@@ -2571,7 +3185,7 @@ Org \ Devices \ Add Device Via Corporate Identifier
 
 #### Description
 
-Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a maximum driver age, and a dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
+Approves driver updates that are waiting for review in Intune driver update policies, so drivers roll out without manual approval. The scope can be narrowed to recommended or other drivers, certain policies, driver names, classes, manufacturers or a minimum and maximum driver age. A dry run shows what would be approved. The report of all approvals can be sent by email or provided as a download link.
 
 #### Where to find
 
@@ -2582,6 +3196,8 @@ Org \ Devices \ Auto Approve Driver Updates_Scheduled
 - Test the filters first: use the `WhatIf` parameter to preview which drivers would be approved.
 - Auto-approve all drivers: run without any filter parameter.
 - Approve specific manufacturers: use `DriverManufacturer` to target vendors such as "Intel" or "AMD".
+- Hold new drivers back: use `MinimumDriverAge` (for example 14) so a driver is only approved once it has been released for that many days, giving time for problems to surface first.
+- Approve an age window: combine `MinimumDriverAge` and `MaximumDriverAge`, for example 14 and 90, to approve drivers that are at least two weeks but no more than three months old.
 - Target specific policies: use `PolicyNames` or `PolicyIds` to scope the run to test policies first.
 - Monitor the approvals: configure `EmailTo` to receive a detailed report after each run.
 
@@ -2590,6 +3206,7 @@ Org \ Devices \ Auto Approve Driver Updates_Scheduled
 - Without a policy filter, all driver update policies are processed.
 - Without a driver filter, all pending drivers of the selected policies are approved.
 - `PolicyNames` and `PolicyIds` can be combined; both filters apply independently.
+- `MinimumDriverAge` and `MaximumDriverAge` are measured from the driver's release date. When either is set, drivers without a release date are skipped. A minimum larger than the maximum stops the run before anything is approved.
 - `WhatIf` simulates the approvals without making changes, which is useful for testing the filters.
 
 ## Prerequisites
@@ -2655,6 +3272,10 @@ Org \ Devices \ Cleanup Autopilot Devices_Scheduled
 - `CleanupOrphanedDevices` and `CleanupNeverEnrolledDevices` are independent; either or both can be enabled. `NeverEnrolledAgeDays` applies only to the never-enrolled check.
 - `GroupTagFilter`, `ManufacturerFilter` and `ModelFilter` are optional; leave a filter empty to evaluate all values for that dimension. When more than one filter is set, they are combined with AND, so a device must match every populated filter to remain in scope. `GroupTagFilter` matches the group tag exactly (case-insensitive); `ManufacturerFilter` and `ModelFilter` match as case-insensitive substrings, so "Dell" matches "Dell Inc." and "Surface" matches "Surface Laptop 3".
 - `ExcludeSerialNumbers` is applied after the AND filters as an exclusion: a device whose serial number is in the list (exact, case-insensitive) is removed from scope regardless of the other filters. Leave it empty to exclude nothing.
+
+## Devices that could not be evaluated
+
+Whether a non-enrolled device ever contacted Intune is read with a separate lookup per device. When that lookup fails, for example because Microsoft Graph throttles the requests or returns an error, the device is not classified and never deleted. It is listed as not evaluated with its serial number and the error, in the output and in the Output Data table "Not evaluated", and the other devices are processed as usual. The job then ends as failed after the report has been delivered; run the runbook again later.
 
 ## Setup regarding email sending
 
@@ -2808,11 +3429,11 @@ Org \ Devices \ Create Endpoint Analytics Baseline
 <a name='org-devices-dedup-device-names-(scheduled)'></a>
 
 ### Dedup Device Names (Scheduled)
-#### Rename Intune devices that share a display name
+#### List or rename Intune devices that share a display name
 
 #### Description
 
-Finds Intune devices that share the same display name and renames the most recently enrolled one of each set. The generated name is a fixed prefix followed by random digits up to the chosen total length. The new name is also written to the matching Windows Autopilot record. An OS filter limits which platforms are checked.
+Finds Intune devices that share the same display name and either lists them or renames the most recently enrolled one of each set. A new name is a fixed prefix followed by random digits up to the chosen total length and is also written to the matching Windows Autopilot record. Sets whose records all have the same serial number are stale records of one re-enrolled device and are only listed. An OS filter limits which platforms are checked.
 
 #### Where to find
 
@@ -2820,13 +3441,30 @@ Org \ Devices \ Dedup Device Names_Scheduled
 
 ## Common use cases
 
-- Schedule the runbook weekly to resolve duplicate device names that arise from re-enrollment, OS reimaging or cloning workflows automatically.
-- The Autopilot sync path is idempotent, so unique devices are normalized in Autopilot as well, also on the first run.
+- Run it once with "Only list duplicate devices" to see which devices share a name and which ones a rename would change. This mode changes nothing in Intune or Windows Autopilot and lists every record of a duplicate name with its result in the Output Data table "Duplicate device names".
+- Schedule the runbook weekly with "Rename duplicate devices" to resolve duplicate device names automatically, for example when cloning workflows give different devices the same name.
+- The Autopilot sync path is idempotent, so unique devices are normalized in Autopilot as well, also on the first run. The list mode only counts the Autopilot names that differ.
+
+## Re-enrolled devices
+
+When a device is re-enrolled or reimaged, its old Intune record stays behind with the same name and the same serial number. The newest record is the live device, so renaming it would not resolve anything. The runbook therefore leaves a duplicate name unchanged when all of its records have the same serial number, lists it in the output and counts it in the summary. Remove the stale records with the [Cleanup Duplicate Intune Devices](https://docs.realmjoin.com/automation/runbooks/runbook-references/org/devices/cleanup-duplicate-intune-devices_scheduled) runbook; the name is then unique.
+
+Empty and placeholder serial numbers, such as "Default string", "To be filled by O.E.M." or "0", do not count as the same serial number. A duplicate name whose records have such serial numbers or different serial numbers is renamed.
+
+## Devices that are not renamed
+
+Intune renames only corporate-owned Windows and macOS devices. When the newest record of a duplicate name is personally owned or runs another platform, or when an earlier run already sent a rename, the runbook changes nothing: neither the Intune device nor its Windows Autopilot record gets a new name, so both keep the same name. The summary counts these names separately. A personally owned device or one of another platform keeps its duplicate name and is counted again in the next run.
+
+### Renames wait for a restart
+
+Intune reports a rename as done as soon as the device has accepted it, usually within minutes. Windows applies the new name only at the next restart, and until then the device keeps reporting the duplicate name to Intune. The runbook therefore does not rename a device again while Intune reports a rename as pending or in progress, or as done within the last 14 days, and lists it as waiting for a restart instead. Its Autopilot record already got the new name in the run that sent the rename. A device that has not restarted 14 days after the rename gets a new name in the next run.
 
 ## Parameter interactions
 
-- `NameLength` must be strictly greater than the number of characters in `NamePrefix`. The difference determines how many random digits are appended; for example, `NamePrefix` "CORP" with `NameLength` 8 produces names like "CORP4271".
-- The runbook validates this constraint at startup and fails fast when it is violated.
+- "Device name prefix" and "Total name length" are needed only for "Rename duplicate devices"; the portal hides them for "Only list duplicate devices". Schedules created before the "Action" choice existed keep renaming.
+- "Total name length" must be greater than the length of the prefix. The difference determines how many random digits are appended; for example, the prefix "CORP" with a total length of 8 produces names like "CORP4271". At most 18 random digits are supported.
+- With three or fewer random digits the runbook picks one of the names that are still free, and stops with an error only when every name of the prefix is in use.
+- Windows device names have at most 15 characters, contain only letters, digits and hyphens, and must not consist of digits only. When a Windows device would be renamed and the prefix or the length breaks one of these rules, the runbook stops before it changes anything. For macOS devices with longer names, set the operating system filter to macOS only.
 
 ## Behaviour
 
@@ -2862,7 +3500,7 @@ This runbook deletes managed devices from Intune based on inactivity, so use it 
 
 ## Inactivity threshold
 
-*Days without activity* accepts 1 to 3650 days. A device counts as stale when its last check-in is at least that many days ago.
+*Days without activity* accepts 1 to 3650 days. A device counts as stale when its last check-in is at least that many days ago. A device that never checked in, which Intune shows with the last check-in 0001-01-01, counts from its enrollment date: a device enrolled less than that many days ago is not deleted and is counted as skipped.
 
 ## User scope filtering
 
@@ -3296,6 +3934,7 @@ While the global override is active, the dedicated recipients do not need to be 
 
 - All recipient parameters accept multiple comma-separated addresses
 - Devices without a primary user bypass the user scope filtering (they have no user to match against groups)
+- User scope filtering uses the users of the include and exclude groups including nested groups; an include group without users means that no user is notified, and a group that cannot be read stops the runbook before any email is sent
 - Pattern-matched users are still subject to user scope filtering first; users excluded by scope produce no notification at all
 - The combined email for devices without a primary user uses an administrative wording (no end-user action steps), independent of custom templates
 - Redirected notifications state the affected user in the email subject and body
@@ -3338,6 +3977,10 @@ Devices supplied by serial number that are not found in Intune have no Entra ID 
 
 See [Create and manage device tags](https://learn.microsoft.com/defender-endpoint/machine-tags#create-tags) for details.
 
+## Wipe status
+
+Intune only queues a wipe: each device runs it at its next contact with Intune, and Intune shows the result in the device's action status (pending, done or failed). The runbook counts a wipe as sent as soon as Intune accepts it. When the Entra ID devices are deleted or disabled in the same run, that happens before the wipes have run, so a wipe that fails on a device, for example because its recovery environment is missing, is only visible in Intune. Check the action status of outphased devices that have not reset.
+
 
 
 [Back to Table of Content](#table-of-contents)
@@ -3348,11 +3991,11 @@ See [Create and manage device tags](https://learn.microsoft.com/defender-endpoin
 <a name='org-devices-rename-devices-by-group-tag-(scheduled)'></a>
 
 ### Rename Devices By Group Tag (Scheduled)
-#### Name Autopilot devices after their group tag and serial number
+#### Name Autopilot devices by group tag and serial number or random digits
 
 #### Description
 
-Builds the computer name of every Windows Autopilot device from a template of group tag and serial number, for example SITE01-7ABCD12. The name goes into the Autopilot record for the next Autopilot deployment. Enrolled devices whose Intune name differs are renamed through Intune and take the new name after a restart. Hybrid joined and personal devices are only reported. A dry run lists all changes without writing anything.
+Builds the computer name of every Autopilot device from a template of group tag and serial number or random digits, for example SITE01-7ABCD12. The new name goes into the Autopilot record for the next deployment, and enrolled devices are renamed through Intune and take it after a restart. Names that fit the template or a keep pattern stay. Hybrid joined and personal devices are only reported. A dry run lists all changes without writing anything.
 
 #### Where to find
 
@@ -3363,21 +4006,32 @@ Org \ Devices \ Rename Devices By Group Tag_Scheduled
 - Replace Autopilot deployment profiles that only exist to give one location its own device name template. One deployment profile without a location prefix is enough: the location comes from the group tag of each Autopilot device, and this runbook writes the resulting name into the Autopilot record before the device is deployed.
 - Give devices that were enrolled before the naming scheme existed, or that were registered with a different group tag, the name that matches their current group tag.
 - Schedule the runbook daily so that newly registered Autopilot devices carry the right name before their first deployment and group tag changes are picked up automatically.
+- Switch a location to a new scheme with random digits, for example `%GROUPTAG%LTP9%RAND:3%`, while devices that carry a name of the old scheme keep it (see *Keeping existing names* below).
 
 ## Name template and placeholders
 
-The name is built from `NameTemplate`. Two placeholders are replaced, case-insensitive:
+The name is built from `NameTemplate`. These placeholders are replaced, case-insensitive:
 
 | Placeholder | Replaced by |
 |---|---|
 | `%GROUPTAG%` (or `%ORDERID%`) | the Autopilot group tag of the device |
+| `%GROUPTAG:x%` (or `%ORDERID:x%`) | the first x characters of the group tag, for example `%GROUPTAG:3%` for `BER` from the group tag `BER01`; x is 1 to 14 |
 | `%SERIAL%` | the serial number of the Autopilot record |
+| `%RAND:x%` | x random digits, for example `%RAND:3%` for three digits (the same syntax as in the naming template of an Autopilot deployment profile) |
 
-Every other character of the template is used as typed, for example `%GROUPTAG%-%SERIAL%` or `PC-%GROUPTAG%%SERIAL%`. Each placeholder must appear exactly once: without the serial number all devices of a location would share one name, and without the group tag there is nothing to derive the location from. A random part is deliberately not supported, because the runbook compares the current name with the expected name on every run and a random part would rename every device on every run.
+Every other character of the template is used as typed, at the start, in the middle or at the end, for example `%GROUPTAG%-%SERIAL%`, `PC-%GROUPTAG%%SERIAL%` or `%GROUPTAG%LTP9%RAND:3%`. `%GROUPTAG%` or `%GROUPTAG:x%` must appear exactly once, because there is nothing else to derive the location from. At least one of `%SERIAL%` and `%RAND:x%` is required and each may appear once: without them all devices of a location would share one name.
 
-Group tag and serial number are cleaned before they are inserted: characters other than letters, digits and hyphens are removed, so a group tag `SITE_01` becomes `SITE01` and a serial number `VMware-42 1a 2b` becomes `VMware-421a2b`. Repeated hyphens are collapsed into one, and hyphens at the start or end of a cleaned value or of the shortened serial number are dropped, so the virtual machine serial number `1234-5678-9012-3456-7890-1234-56` with the template `%GROUPTAG%-%SERIAL%` and group tag `SITE01` becomes `SITE01-1234-56` and not `SITE01--1234-56`. The finished name must follow the Windows computer name rules: 15 characters at most, letters, digits and hyphens only, starting and ending with a letter or digit, not digits only. A device whose name would break these rules is reported and skipped.
+### Random digits
 
-When the assembled name is longer than 15 characters, only the serial number is shortened; the template text and the group tag stay intact. `SerialTruncation` decides which end of the serial number survives:
+The runbook compares the current name of every device with the template on every run. With `%RAND:x%` a current name fits when it matches the template with any digits in the random part, so `BERLTP9518` fits `%GROUPTAG%LTP9%RAND:3%` for a device with group tag `BER`. A device whose Intune name or Autopilot display name already fits keeps it; the Intune name is checked first. New digits are drawn only for a device where neither name fits, and the drawn name is never one that an Intune device or Autopilot record already carries. Because the drawn name is written to the Autopilot record, the next run finds it there and keeps it, also while the Intune rename is still pending.
+
+When two devices fit the template with the same name, for example because a deployment profile with `%RAND:x%` drew the same digits twice, only one of them keeps it: the device that carries the name in Intune, otherwise the first by group tag and serial number. The other devices get newly drawn digits.
+
+A dry run stores nothing, so every dry run shows newly drawn digits for the devices that would change. When all numbers of a location are taken, for example 100 devices with `%RAND:2%`, the remaining devices are skipped with the reason `NoFreeName`; choose enough digits for the number of devices per location.
+
+Group tag and serial number are cleaned before they are inserted: characters other than letters, digits and hyphens are removed, so a group tag `SITE_01` becomes `SITE01` and a serial number `VMware-42 1a 2b` becomes `VMware-421a2b`. Repeated hyphens are collapsed into one, and hyphens at the start or end of a cleaned value or of the shortened serial number are dropped, so the virtual machine serial number `1234-5678-9012-3456-7890-1234-56` with the template `%GROUPTAG%-%SERIAL%` and group tag `SITE01` becomes `SITE01-1234-56` and not `SITE01--1234-56`. `%GROUPTAG:x%` counts the characters of the cleaned group tag; a group tag with x characters or fewer is used whole, and a hyphen at the end of the shortened group tag is dropped, so `%GROUPTAG:4%` turns `BER-SALES` into `BER` and `HH` into `HH`. The finished name must follow the Windows computer name rules: 15 characters at most, letters, digits and hyphens only, starting and ending with a letter or digit, not digits only. A device whose name would break these rules is reported and skipped.
+
+When the assembled name is longer than 15 characters, only the serial number is shortened; the template text, the group tag (as far as `%GROUPTAG:x%` lets it through) and the random digits stay intact. A template without `%SERIAL%` whose name would be longer than 15 characters for a group tag is skipped for those devices with the reason `NameTooLong`. `SerialTruncation` decides which end of the serial number survives:
 
 | Serial number | `%GROUPTAG%-%SERIAL%` with tag `SITE01` | Keep the end | Keep the start |
 |---|---|---|---|
@@ -3387,9 +4041,27 @@ When the assembled name is longer than 15 characters, only the serial number is 
 
 The `%SERIAL%` macro of an Autopilot deployment profile truncates the serial number from the beginning as well, so the default *Keep the end of the serial number* reproduces the names that devices deployed with such a profile already have. Choose *Keep the start of the serial number* only when an existing naming scheme requires it.
 
+## Keeping existing names
+
+*Keep names matching* (`KeepNamePattern`) protects devices that already carry a name of an earlier scheme. Without it, every device whose name does not fit the template is renamed, which after a change from `%GROUPTAG%LTP7%RAND:3%` to `%GROUPTAG%LTP9%RAND:3%` would rename every existing device of the location. The value is a comma-separated list of patterns: `*` stands for any characters, `%GROUPTAG%` (or `%ORDERID%`) for the cleaned group tag of the device and `%GROUPTAG:x%` for its first x characters, with the same rules as in the template. The x of a pattern does not have to match the template, so with group tag `BER01` the pattern `%GROUPTAG:3%LTP*` keeps `BERLTP7234` under any template. A pattern covers the whole name, case-insensitive, so end it with `*` to allow anything after the fixed part.
+
+A device keeps its current name when its Intune name, or else its Autopilot display name, matches one of the patterns and is a valid computer name. This also applies when no valid name can be built from the template for that device, for example because of a placeholder serial number. The device is not renamed in Intune. Its Autopilot record is set to the kept name if it differs, so the device gets the same name again after a reset.
+
+A name protected by a pattern is never taken away. It wins over a device that only fits the template with the same name, and when several protected devices carry the same name, all of them are skipped with the reason `NameCollision` and have to be resolved by hand.
+
+| Name template | Keep names matching | Device with group tag `BER` | Result |
+|---|---|---|---|
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%LTP*` | Intune name `BERLTP7234` | keeps `BERLTP7234` |
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%LTP*` | Intune name `DESKTOP-4F2K9QX` | renamed, for example to `BERLTP9518` |
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%LTP*` | not enrolled, no Autopilot name | Autopilot name set, for example to `BERLTP9062` |
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%*` | Intune name `BER-PC-0815` | keeps `BER-PC-0815` |
+| `%GROUPTAG%LTP9%RAND:3%` | `%GROUPTAG%*` | Intune name `HAMLTP7234` | renamed, the name belongs to another location |
+
+The last row shows why the group tag placeholder is useful: a device that moved to another location no longer matches and gets a name of its new location. The Output Data summary counts the devices that kept their name through a pattern. To use different templates per location, schedule the runbook once per template with a matching *Group tag filter*.
+
 ## Which devices are changed and which are skipped
 
-Only Autopilot devices with a group tag are considered; `GroupTagFilter` narrows them further (comma-separated list, exact match, `*` as wildcard, for example `SITE1*` for every location whose tag starts with SITE1). `GroupTagExcludeFilter` removes devices from that scope with the same syntax and is applied after the group tag filter, for example `MTR,SHARED,KIOSK*` to leave meeting room, shared and kiosk devices alone. For each device in scope the runbook compares the expected name with two places:
+Only Autopilot devices with a group tag are considered; `GroupTagFilter` narrows them further (comma-separated list, exact match, `*` as wildcard, for example `SITE1*` for every location whose tag starts with SITE1). `GroupTagExcludeFilter` removes devices from that scope with the same syntax and is applied after the group tag filter, for example `MTR,SHARED,KIOSK*` to leave meeting room, shared and kiosk devices alone. The expected name of a device in scope is its current Intune name or Autopilot display name when one of them fits the template or a keep pattern, otherwise the name built from the template. The runbook compares the expected name with two places:
 
 - The display name of the Autopilot record. It is updated whenever it differs, also for devices that are not enrolled yet and independent of *Rename enrolled devices*. Autopilot uses this name as the computer name at the next deployment of an Entra joined device. For a device that is already running, the field has no effect until the device is reset, so the Autopilot list may show the target name while Intune still shows the old one.
 - The device name in Intune, if the device is enrolled. When it differs and *Rename enrolled devices* is on, the runbook queues the Intune rename action. The device picks the new name up at its next check-in and applies it after a restart.
@@ -3409,7 +4081,7 @@ The Output Data tab of the job shows up to four tables: *Summary* with the count
 | `RenameFailed` / `UpdateFailed` | The Graph call failed; the error is in the job log. |
 | `MaxChangesReached` | *Maximum changes per run* was reached before this device; it is processed in a later run. |
 
-The `Reason` column of the skipped devices names the problem when no valid name could be built: `GroupTagUnusable` or `SerialUnusable` (nothing left after cleaning), `NameTooLong` (template text and group tag alone already fill 15 characters), `NameInvalid` (the finished name breaks the computer name rules, for example digits only) and `NameCollision` (two or more Autopilot records would get the same name, for example placeholder serial numbers such as `Default string` or a collision after truncation). None of these devices is changed. For a device with a valid name the column repeats the action that blocked the change, for example `NotEntraJoined` or `MaxChangesReached`.
+The `Reason` column of the skipped devices names the problem when no valid name could be built: `GroupTagUnusable` or `SerialUnusable` (nothing left after cleaning), `NameTooLong` (template text and group tag alone already fill 15 characters), `NameInvalid` (the finished name breaks the computer name rules, for example digits only), `NoFreeName` (every number of `%RAND:x%` is taken for this location) and `NameCollision` (two or more Autopilot records would get the same name, for example placeholder serial numbers such as `Default string` or a collision after truncation). None of these devices is changed. For a device with a valid name the column repeats the action that blocked the change, for example `NotEntraJoined` or `MaxChangesReached`.
 
 ## Interplay with Dedup Device Names
 
@@ -4122,7 +4794,7 @@ Org \ General \ Add Office365 Group
 
 <a name='org-general-add-or-remove-safelinks-exclusion'></a>
 
-### Add Or Remove Safelinks Exclusion
+### Add Or Remove SafeLinks Exclusion
 #### Allow a URL pattern in a Safe Links policy or remove it
 
 #### Description
@@ -4131,7 +4803,7 @@ Adds a URL pattern to the exclusions of a Microsoft Defender Safe Links policy s
 
 #### Where to find
 
-Org \ General \ Add Or Remove Safelinks Exclusion
+Org \ General \ Add Or Remove SafeLinks Exclusion
 
 
 [Back to Table of Content](#table-of-contents)
@@ -4653,9 +5325,11 @@ The report starts from the Windows Autopilot device identities in Intune, so it 
 - **Date of Autopilot profile assignment** counts a device from the day its Autopilot profile was assigned.
 - **Date of Intune enrollment** counts a device from the day it enrolled in Intune. An Autopilot device without an Intune object is not listed.
 
+The date column follows the chosen criterion: `APAssignmentDate` for the date of Autopilot profile assignment, `IntuneEnrolledDate` for the date of Intune enrollment. Within each group the devices are sorted by this date.
+
 ## Attribute to group by
 
-The attribute is a property of the object chosen under **Group by data from**, for example `country` or `department` of the Entra ID user, `manufacturer` of the Intune device or `groupTag` of the Autopilot device. It must not be empty, and `apDevice`, `intuneDevice`, `APAssignmentDate` and `IntuneEnrolledDate` are names the report uses itself. With one of these values the run stops with an error before it reads any data.
+The attribute is a property of the object chosen under **Group by data from**, for example `country` or `department` of the Entra ID user, `manufacturer` of the Intune device or `groupTag` of the Autopilot device. It must not be empty, and `apDevice`, `intuneDevice`, `APAssignmentDate` and `IntuneEnrolledDate` are names the report uses itself. With one of these values the run stops with an error before it reads any data. An attribute named like one of the fixed columns `Serial`, `User` or `Model`, for example `model` of the Entra ID or Intune device, is shown in a column of its own named `<attribute> (group)`, so the report keeps both values.
 
 ## Failed lookups
 
@@ -4895,6 +5569,10 @@ Org \ General \ Monitor Service Health_Scheduled
 ## Run output
 
 Every run writes a summary of the filter stages and the list of new issues, including whether the alert email for each issue was sent, to the **Output Data** tab of the job. No report files are created.
+
+## Alert email
+
+Each alert email lists the details of the issue and its impact, followed by a button that opens the issue in the Microsoft 365 admin center (admin.cloud.microsoft). Below it, the update history shows every update Microsoft posted for the issue in full, newest first, with each section of an update (such as user impact, current status and next update) on its own line.
 
 ## Setup regarding email sending
 
@@ -5629,7 +6307,7 @@ Org \ Mail \ Add Or Remove Public Folder
 
 <a name='org-mail-add-or-remove-teams-mailcontact'></a>
 
-### Add Or Remove Teams Mailcontact
+### Add Or Remove Teams MailContact
 #### Give a Teams channel a friendly email address or remove it
 
 #### Description
@@ -5638,7 +6316,7 @@ Creates a mail contact that forwards a friendly email address to the long addres
 
 #### Where to find
 
-Org \ Mail \ Add Or Remove Teams Mailcontact
+Org \ Mail \ Add Or Remove Teams MailContact
 
 
 [Back to Table of Content](#table-of-contents)
@@ -6097,6 +6775,65 @@ Org \ Security \ Backup Conditional Access Policies
  
  
 
+<a name='org-security-cleanup-inactive-guests-(scheduled)'></a>
+
+### Cleanup Inactive Guests (Scheduled)
+#### Disable and delete guest accounts without recent sign-in
+
+#### Description
+
+Evaluates every guest account in Entra ID by its last sign-in. Guests without a sign-in for the configured number of days are disabled; guests that are already disabled and have no sign-in for a longer period are deleted. Guests that never signed in are measured from their creation date. Members of the ignore groups are never touched. A dry run lists all actions without changing anything. All actions are written to a CSV report that can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Security \ Cleanup Inactive Guests_Scheduled
+
+## Guest lifecycle
+
+This runbook works together with **Remove Inactive Guests From SharePoint** (Org/Collab). With the default values a guest without sign-in goes through these stages:
+
+| Days without sign-in | Runbook | Action |
+| --- | --- | --- |
+| 14 (`DisableAfterDays`) | Cleanup Inactive Guests | Account is disabled |
+| 90 (`RemoveAfterDays`) | Remove Inactive Guests From SharePoint | Guest is removed from all SharePoint sites and OneDrives |
+| 180 (`DeleteAfterDays`) | Cleanup Inactive Guests | Disabled account is deleted |
+
+Deleting a guest without the SharePoint cleanup leads to a *site user ID mismatch* when the same person is invited again later. See [Fix site user ID mismatch in SharePoint or OneDrive](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/sharing-and-permissions/fix-site-user-id-mismatch).
+
+The two runbooks do not exchange any state; the order follows only from the configured days. Keep `RemoveAfterDays` of Remove Inactive Guests From SharePoint well below `DeleteAfterDays`, so the SharePoint cleanup has run at least once before the account is deleted.
+
+Recommended schedule: this runbook daily, Remove Inactive Guests From SharePoint weekly. Use the same `IgnoreGroupIds` in both runbooks. In large tenants where a full scan of all sites exceeds the runtime limit, schedule Remove Inactive Guests From SharePoint twice, once with `Scope` = `SharePoint` and once with `Scope` = `OneDrive`.
+
+## How the last sign-in is determined
+
+- The most recent of the interactive, non-interactive and last successful sign-in (`signInActivity`) is used.
+- Guests that never signed in (for example invitations that were never redeemed) are measured from their creation date, so a newly invited guest is not disabled right away.
+- Reading `signInActivity` requires an Entra ID P1 license in the tenant.
+
+## Behavior
+
+- Only accounts with `userType` *Guest* are evaluated.
+- A guest is only deleted when it is already disabled. An enabled guest that exceeds `DeleteAfterDays` is disabled first and deleted in a later run.
+- A guest who was re-enabled manually but still has no new sign-in is disabled again in the next run. Add such guests to an ignore group instead.
+- If an ignore group cannot be read, the run is aborted so that no protected guest is processed.
+- Deleted guests are moved to the Entra ID recycle bin and can be restored for 30 days.
+## Recommended first run
+
+1. Run with *Dry run* enabled (default) and a download link or email recipient.
+2. Review the CSV report.
+3. Disable the dry run only after the list has been reviewed.
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting. See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings, including the optional email branding.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org-security-find-sms-auth-phone-number'></a>
 
 ### Find SMS Auth Phone Number
@@ -6346,6 +7083,125 @@ Org \ Security \ Notify Changed CA Policies
  
  
 
+<a name='org-security-notify-users-about-expiring-passwords-(scheduled)'></a>
+
+### Notify Users About Expiring Passwords (Scheduled)
+#### Email users before their Entra ID password expires
+
+#### Description
+
+Emails enabled member users on the chosen days before their password expires, calculated from the last password change and the expiry policy of their domain. Users synced from an on-premises Active Directory are skipped by default, because their password usually expires by the on-premises policy, which Entra ID does not know. If they are included, only the Entra ID policy counts and an earlier on-premises expiry is missed. External users, users of federated domains and passwords that never expire are skipped as well.
+
+#### Where to find
+
+Org \ Security \ Notify Users About Expiring Passwords_Scheduled
+
+## How it works
+
+The runbook reads the password expiry policy of every domain and all enabled member users (no guests). For each user it takes the domain of the user principal name and calculates the expiry date as the last password change plus the password validity of that domain. Users whose password expires in exactly one of the configured numbers of days get an email at their `mail` address.
+
+Schedule the runbook once a day. With the default `14,7,3,1`, every user then receives up to four reminders, each exactly once. A run on another cadence misses the days in between.
+
+Passwords that have already expired are listed in the Output Data tab but not emailed: the user has to set a new password at the next sign-in anyway.
+
+## Which users are skipped
+
+| Situation | Reason |
+| --- | --- |
+| External user (user principal name contains `#EXT#`, also with the user type Member) | The password belongs to the home tenant |
+| User synced from on-premises Active Directory | Skipped by default, see below |
+| Domain is federated | The identity provider enforces the password policy |
+| User password set to never expire (`DisablePasswordExpiration`) | No expiry date |
+| Domain password set to never expire | No expiry date |
+| Domain without a password expiry value | Unclear whether passwords expire, see below |
+| User has no email address | Listed with "No email address" when a notification is due, also when all emails are redirected |
+
+### Hybrid identities
+
+For users synced from an on-premises Active Directory, the password usually expires according to the on-premises policy (default domain policy or fine-grained password policies). Entra ID does not know that policy. With password hash sync, Entra Connect even marks these users with `DisablePasswordExpiration`, so Entra ID never expires their cloud password. The runbook therefore skips synced users by default. Use an on-premises solution for them.
+
+When the tenant enforces the cloud password policy for synced users (`CloudPasswordPolicyForPasswordSyncedUsersEnabled`), Entra ID removes `DisablePasswordExpiration` at the next password change of each user. Enable **Include users synced from on-premises AD?** to check those users as well. Their expiry date is calculated from the Entra ID policy only. If the on-premises policy expires the password earlier, the runbook does not notice.
+
+### Domains without a password expiry value
+
+According to the Microsoft Graph documentation, a domain without a password validity value uses 90 days. According to the Entra ID documentation, passwords in newer tenants do not expire by default. Because both cases are possible, the runbook skips such domains and says so in the job output. Set the password expiration policy explicitly in the Microsoft 365 admin center (Settings > Org settings > Security & privacy > Password expiration policy) to have the users checked.
+
+## First run
+
+Run the runbook once with **Dry run?** enabled. It calculates everything and lists in the **Expiring passwords** table who would get an email and at which address, but sends nothing. Check that table and the **Domain policies** and **Summary** tables in the Output Data tab.
+
+To see the actual emails, run it again with **Redirect all emails to** set to your own address. All emails then go to that address, with the affected user in the subject and in the text. Users without an email address are skipped here as well, so the redirected run sends exactly the emails a live run would send. A value that is not a valid address stops the run before any email is sent; separate several addresses with commas. Schedule the runbook for all users only after both checks.
+
+## Email language and text
+
+**Email language** selects the built-in English or German email. The language also sets the date format (`yyyy-MM-dd` or `dd.MM.yyyy`), the wording of the days left, the service desk block, the redirect note and the footer. The German email addresses users formally.
+
+The built-in email links to the Microsoft My Sign-ins page (`https://mysignins.microsoft.com/security-info`), where users select **Password** to change it. Set `AccountSecurityUrl` to another page, for example an on-premises password portal, or leave it empty to omit the link and the steps.
+
+`CustomMailSubject` and `CustomMailBody` replace the built-in subject and text, for example to word the email differently or to write it in another language. The body is Markdown. The service desk block and the automatic footer are always appended in the selected language. These placeholders are filled in per user:
+
+- `{DisplayName}` - display name of the user
+- `{UserPrincipalName}` - user principal name
+- `{ExpiryDate}` - expiry date (UTC) in the date format of the selected language
+- `{DaysLeft}` - number of days until expiry
+- `{DaysLeftText}` - "today", "tomorrow" or "in N days" in the selected language
+- `{PasswordChangeUrl}` - value of `AccountSecurityUrl`
+
+The example preselects German for the run dialog and replaces subject and text:
+
+```json
+{
+    "Runbooks": {
+        "rjgit-org_security_notify-users-about-expiring-passwords_scheduled": {
+            "Parameters": {
+                "MailLanguage": {
+                    "Default": "German"
+                },
+                "CustomMailSubject": {
+                    "Default": "Action required: your password expires {DaysLeftText}"
+                },
+                "CustomMailBody": {
+                    "Default": "# Time for a new password\n\nHello {DisplayName},\n\nthe password of **{UserPrincipalName}** expires on {ExpiryDate}.\n\nChange it at [{PasswordChangeUrl}]({PasswordChangeUrl}) or press Ctrl+Alt+Del on your company PC."
+                }
+            }
+        }
+    }
+}
+```
+
+See the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization) for details.
+
+## Setup regarding email sending
+
+The sender address is taken from the `RJReport.EmailSender` tenant setting.
+
+This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.
+
+### Service desk contact information
+
+The optional `RJReport.ServiceDesk_DisplayName`, `RJReport.ServiceDesk_EMail`, `RJReport.ServiceDesk_Phone` and `RJReport.ServiceDesk_PortalUrl` tenant settings add a contact block to the end of every notification email.
+
+### Email branding
+
+The notification email honors the optional `RJReport.Branding.*` tenant settings:
+
+- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each
+- **Footer link** - target of the footer image
+- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`
+
+When these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the email - the corresponding default is used instead.
+
+Setup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
 <a name='org-security-report-access-package-assignments-(scheduled)'></a>
 
 ### Report Access Package Assignments (Scheduled)
@@ -6461,6 +7317,85 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 - Group memberships the package delivers are not expanded: the report lists who is assigned to the package and which resource roles it grants, not every member of those groups.
 - Incompatible access packages and groups, custom extensions and the answers to requestor questions are not part of the report.
 - All dates and times are in UTC.
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='org-security-report-ca-excluded-users-(scheduled)'></a>
+
+### Report CA Excluded Users (Scheduled)
+#### List users excluded from Conditional Access and the policies involved
+
+#### Description
+
+Lists every user who is excluded from at least one Conditional Access policy that is switched on or in report-only mode. Users count when they are excluded directly or as a member of an excluded group, including nested groups. Each user appears once, with the policies and groups involved. A second table shows the exclusions per policy, including excluded roles and guest types. Nothing is changed. The report can be sent by email or provided as a download link.
+
+#### Where to find
+
+Org \ Security \ Report CA Excluded Users_Scheduled
+
+## How it works
+
+The runbook reads all Conditional Access policies that are switched on or in report-only mode and lists the users they exclude. Policies that are switched off are left out, because they protect nobody. Policies that use a preview feature are included.
+
+A user counts as excluded when at least one of these policies excludes the user
+
+- directly, in the list of excluded users, or
+- as a member of an excluded group. Conditional Access applies to nested groups as well, so their members count too.
+
+Every user appears once, no matter how many policies and groups are involved. Members and guests are both included, disabled accounts too.
+
+The results are split into separate tables:
+
+- **Summary** - counts for the whole report.
+- **Excluded users** - one row per user with user type, account status, the groups that lead to the exclusion and the policies the user is excluded from. **ExcludedAs** tells whether the user is named in a policy (*User*), is excluded through a group (*Group member*) or both.
+- **Policy exclusions** - one row per policy with at least one exclusion: the number of excluded users, how many of them are named directly, and the excluded groups, roles and guest types.
+- **Deleted exclusions** - users and groups that no longer exist but are still listed in a policy. They have no effect and can be removed from the policy.
+
+### Roles and guest types
+
+A policy can also exclude Entra ID roles and types of guests or external users. These exclusions do not name single users, so the report shows them per policy and does not add role holders or guests to the excluded users.
+
+### What an exclusion does not tell
+
+An exclusion is not a finding by itself: emergency access accounts and service accounts are usually excluded on purpose. The report also lists users who are excluded from a policy that would not apply to them anyway, for example because the policy covers other users only. A user can be excluded from one policy and still be protected by another one.
+
+## Report delivery
+
+The results always appear as named tables in the Output Data tab of the run in the RealmJoin portal. Report files are only generated when the **Report delivery** option includes an email and/or a download link; *Output Data only* creates no report files. Email delivery and download link generation are independent and can be combined.
+
+The Excel workbook holds one worksheet per table plus a cover sheet with the summary. With CSV, each table is written to its own CSV file. When the CSV files and the workbook together exceed the email attachment limit, the email carries the workbook only.
+
+For the download link, the report files are uploaded to the Azure storage account configured in the `RJReport.StorageAccount.*` tenant settings, and time-limited SAS download links are returned. The storage upload authenticates with the Automation account's managed identity; that identity needs the **Reader and Data Access** RBAC role on the target storage account (this is an Azure RBAC assignment, not a Graph application permission).
+
+## Setup regarding email sending
+
+Sending an email report is optional and only happens when *Also email the report* or *Also email & download link* is selected as report delivery; a recipient is then required. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+
+This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.
+
+### Email branding
+
+The report email honors the optional `RJReport.Branding.*` tenant settings:
+
+- **Header and footer image** - public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each
+- **Footer link** - target of the footer image
+- **Accent and text color** - 6-digit hex values, e.g. `#0052cc`
+
+When these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email - the corresponding default is used instead.
+
+Setup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).
+
+## Notes and limitations
+
+- The report is read-only. Exclusions are changed in the Entra admin center under Conditional Access.
+- The report shows the current state. Memberships that are only eligible in Privileged Identity Management for Groups count once they are active.
 
 
 
@@ -6615,7 +7550,7 @@ Transitive user members of the configured group are excluded — intended for ac
 
 ### Individually excluded users (`ExcludeUserIds`, optional)
 
-Individual users can be excluded directly via the multi-user picker — for one-off exclusions where a dedicated exclusion group is not worth maintaining. The list accepts user **object IDs** and **user principal names** (UPNs). Unresolvable entries (e.g. a deleted account) log a warning and are ignored, so a stale entry never breaks a scheduled sync.
+Individual users can be excluded directly via the multi-user picker — for one-off exclusions where a dedicated exclusion group is not worth maintaining. The list accepts user **object IDs** and **user principal names** (UPNs). Unresolvable entries (e.g. a deleted account) log a warning and are ignored, so a stale entry never breaks a scheduled sync. Any other lookup error (for example throttling or a missing permission) fails the job before the group is changed.
 
 ### Maintaining exclusions via Runbook Customization (without the pickers)
 
@@ -6728,7 +7663,8 @@ Setup instructions and image requirements: [Email branding](https://docs.realmjo
 
 - The registration report requires an **Entra ID P1 or P2** license.
 - PIM-eligible role assignments (admin exclusion) require an **Entra ID P2** license — without it, only active role assignments are excluded.
-- If a list read fails (registration report, role assignments, members of a role-assignable group or of the exclusion group, current members of the target group), the job fails before the group is changed, so a sync never runs on incomplete data.
+- If a list read fails (registration report, role assignments, members of a role-assignable group or of the exclusion group, current members of the target group), the job fails before the group is changed, so a sync never runs on incomplete data. The same applies when an admin role holder or an excluded user cannot be looked up.
+- When no user qualifies but the target group has user members, a live run stops before any change, because an empty result is almost always a configuration error (for example a typo in `SecureMethodsOverride`). A dry run lists the members that would be removed; to empty the group on purpose, remove the members manually.
 - The report does not include **disabled** or soft-deleted users — such accounts are removed from the group on the next run.
 - Report data can lag behind recent registration changes; a newly registered method may take one sync cycle to be reflected.
 - The runbook processes large tenants (20k+ users) via paged report reads and batched group writes with automatic throttling retries.
@@ -6777,7 +7713,7 @@ User \ AVD \ User Signout
 ## Collab
 <a name='user-collab-pre-provision-onedrive'></a>
 
-### Pre Provision Onedrive
+### Pre Provision OneDrive
 #### Request the OneDrive of this user before the first sign-in
 
 #### Description
@@ -6786,7 +7722,7 @@ Requests the OneDrive of this user in SharePoint Online so it is available befor
 
 #### Where to find
 
-User \ Collab \ Pre Provision Onedrive
+User \ Collab \ Pre Provision OneDrive
 
 ## How it works
 
@@ -7272,7 +8208,7 @@ For more information on how to customize runbooks, please refer to the [Runbook 
 
 #### Description
 
-Offboards this user for a while, for example for parental leave or a sabbatical. Sign-in is blocked, licenses and groups are adjusted, and the group memberships can be exported before they are changed. Group ownerships, direct reports and sponsorships of guests can be handed over to a replacement. The account itself stays.
+Offboards this user for a while, for example for parental leave or a sabbatical. Sign-in is blocked, licenses and groups are adjusted, and the group memberships can be exported before they are changed. Group ownerships, direct reports and sponsorships of guests can be handed over to a replacement. The mailbox of this user keeps an Exchange Online license, so it is not deleted during the absence. The account itself stays.
 
 #### Where to find
 
@@ -7333,6 +8269,18 @@ Meaning of the settings:
 - `replaceManagerReferences`, `replaceSponsorReferences`: hand the user's direct reports and sponsorships over to the replacement person.
 
 For more information on how to customize runbooks, please refer to the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+## Exchange Online license check
+
+Exchange Online deletes a user mailbox 30 days after its last Exchange Online license is removed. Removing the directly assigned licenses or removing license groups therefore loses the mail of anyone who is away for longer.
+
+Before it changes anything, the runbook checks which licenses the user keeps after the planned changes: the directly assigned licenses, the licenses of the groups that stay and the licenses of "Group to add or keep". When the user has a mailbox and none of these licenses includes an Exchange Online mailbox plan, the run stops without a change and names the licenses that would be removed.
+
+- Set "Group to add or keep" to a group that assigns an Exchange Online license, for example Exchange Online Plan 1, to keep the mailbox during the absence.
+- When the user does not hold the license of that group yet, the runbook reads the tenant's subscriptions to check it. Without the optional permission for this check (see Permissions) the run stops in that case.
+- Shared mailboxes and users without a mailbox are not checked.
+
+When removing a group or the licenses fails, the runbook carries on with the other steps and then ends as failed, listing the steps that need a manual check.
 
 
 
@@ -7486,6 +8434,105 @@ Adds an alias address to the mailbox of this user or removes one. A new or exist
 #### Where to find
 
 User \ Mail \ Add Or Remove Email Address
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='user-mail-add-or-remove-shared-mailbox-access'></a>
+
+### Add Or Remove Shared Mailbox Access
+#### Grant or remove this user's access to several shared mailboxes
+
+#### Description
+
+Gives this user full access, Send As or Send on Behalf on the selected shared mailboxes in one run, or removes that access again. The current access is shown before and after the change, and a failure on one mailbox does not stop the others. Mailboxes that are not shared mailboxes are skipped, and explicit Deny entries are never changed.
+
+#### Where to find
+
+User \ Mail \ Add Or Remove Shared Mailbox Access
+
+## How it works
+
+The runbook starts from the **user**: it answers "which shared mailboxes may this user access". The `delegate-*` runbooks in User/Mail start from the **mailbox** instead ("who may access this mailbox"). Use this runbook when one person needs access to many shared mailboxes, for example a new team member.
+
+On each run the runbook:
+
+1. Connects to Exchange Online with the Automation account's managed identity.
+2. Verifies that the selected user has a mailbox. Without one the run stops before anything is changed.
+3. Resolves every selected mailbox and keeps only shared mailboxes (see below).
+4. Reads and prints the current access of the user on each mailbox for every selected permission (*Access before*).
+5. Grants or removes each selected permission on each mailbox, one at a time.
+6. Reads the access again (*Access after*) and prints a summary.
+
+### Selecting the mailboxes
+
+The **Shared mailboxes** field is a multi-select user picker. Shared mailboxes are user accounts with sign-in disabled, so the picker only offers member accounts whose sign-in is blocked (`accountEnabled eq false`). This list can also contain disabled regular users, for example former employees.
+
+The runbook therefore checks every selected entry in Exchange Online and only processes mailboxes of the type **SharedMailbox**. Everything else is skipped with a reason:
+
+- regular user mailboxes, room and equipment mailboxes
+- entries without a mailbox in Exchange Online
+- entries that match more than one recipient
+- the user's own mailbox
+
+Two picker entries that resolve to the same mailbox are processed once. If no shared mailbox remains, the run stops.
+
+### Permissions
+
+All selected permissions are applied to every selected mailbox with the same action:
+
+- **Full access** - `Add-MailboxPermission` / `Remove-MailboxPermission` with `FullAccess`. When access is granted, **Map the mailboxes in Outlook automatically?** decides whether the mailboxes appear in the user's Outlook on their own.
+- **Send As** - `Add-RecipientPermission` / `Remove-RecipientPermission` with `SendAs`. Mail sent this way shows only the shared mailbox as the sender.
+- **Send on Behalf** - `Set-Mailbox -GrantSendOnBehalfTo @{Add=...}` / `@{Remove=...}`. Other trustees of the mailbox stay untouched. Recipients see "user on behalf of mailbox".
+
+At least one permission must be selected, otherwise the run stops during parameter validation.
+
+### Idempotent by design
+
+Nothing is done twice and nothing fails just because it was already true. Granting a permission the user already holds, or removing one the user does not have, is reported as *unchanged*. When the current state cannot be read, the runbook calls Exchange Online anyway and lets its response decide.
+
+### Results
+
+The Output Data tab shows these tables:
+
+- **Access before** and **Access after** - one row per mailbox with a column per selected permission. The values are `Yes`, `No`, `Inherited`, `Deny` or `Unknown` (the state could not be read).
+- **Changes**, **Unchanged** and **Failed** - one row per mailbox and permission, with the reason for unchanged and failed entries.
+- **Skipped mailboxes** - selected entries that were not processed, with the reason.
+- **Summary** - counts per outcome.
+
+A failure on one mailbox does not stop the others. If any change failed, the job still ends as failed after all mailboxes were processed, so a partial success does not look like a clean run.
+
+## Shared mailboxes that allow sign-in
+
+Some tenants enable sign-in for shared mailboxes. Those mailboxes do not appear in the picker. To offer all member accounts instead, override the picker filter in the runbook customization. The runbook still processes shared mailboxes only.
+
+```json
+{
+    "Runbooks": {
+        "rjgit-user_mail_add-or-remove-shared-mailbox-access": {
+            "Parameters": {
+                "SharedMailboxes": {
+                    "GraphFilter": "userType eq 'Member'"
+                }
+            }
+        }
+    }
+}
+```
+
+See the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization) for details.
+
+## Notes and limitations
+
+- **Explicit Deny entries are never changed.** A grant on a mailbox with a Deny entry for the user is reported as failed, because the Deny entry would still block the access. Remove the Deny entry in the Exchange admin center first.
+- **Inherited access cannot be removed.** Access that comes from a group or role assignment is shown as `Inherited` and has to be removed there.
+- **Access through groups is not shown.** The before and after tables list permissions assigned to the user directly. A user can still have access to a mailbox through a mail-enabled security group.
+- **AutoMapping is set when full access is granted.** For a user who already has full access, the mapping is not changed. Remove the access and grant it again to change it.
+- Outlook can take a while to show newly mapped mailboxes or the new sender options.
+
 
 
 [Back to Table of Content](#table-of-contents)
@@ -7984,6 +9031,113 @@ User \ Phone \ Set Teams Phone
 <a name='user'></a>
 
 # User
+<a name='user-privileged'></a>
+
+## Privileged
+<a name='user-privileged-create-temporary-access-pass'></a>
+
+### Create Temporary Access Pass
+#### Create a Temporary Access Pass for this user, also for admin accounts
+
+#### Description
+
+Creates a Temporary Access Pass (TAP) for this user, also when the user holds an Entra ID admin role or is in a role-assignable group. Only members of the group set for privileged runbooks in the tenant settings can run it; for anyone else it stops without a change. Any existing pass is removed first and the new pass is shown in the runbook output. Optionally the user is emailed the pass.
+
+#### Where to find
+
+User \ Privileged \ Create Temporary Access Pass
+
+## Who can run this runbook
+
+The runbook creates Temporary Access Passes also for admin accounts, which the runbook of the same name in the category Security refuses. Anyone who holds such a pass can sign in as the account, so the runbook checks who started it before it changes anything:
+
+- The tenant setting `RJPrivileged.OperatorGroupId` holds the object ID of the group whose members may run privileged runbooks.
+- The user who started the runbook must be a member of this group, directly or through a nested group. Everyone else gets an error and no pass is created.
+- Without the setting the runbook stops for everyone, so it stays unusable until the tenant sets up an operator group.
+
+Set the group in the tenant settings of the runbook customizations:
+
+```json
+{
+    "Settings": {
+        "RJPrivileged": {
+            "OperatorGroupId": "00000000-0000-0000-0000-000000000000"
+        }
+    }
+}
+```
+
+Use a role-assignable group, so only a Privileged Role Administrator or Global Administrator can change who belongs to it. The check uses the name of the portal user who started the run, so users from outside the tenant, such as partner administrators, cannot run the runbook unless they have an account in this tenant that is a member of the group.
+
+For more information on where to add these settings, please refer to the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+## Show the runbook only to the operators
+
+The operator group decides who can run the runbook. The runbook permissions decide who sees it in the portal. Give the operators a role of their own for all privileged runbooks and keep them out of the patterns of every other role:
+
+```json
+{
+    "Roles": {
+        "PrivilegedOperators": {
+            "Groups": [
+                "00000000-0000-0000-0000-000000000000"
+            ],
+            "AllowedRunbookPatterns": [
+                "rjgit-*_privileged_*"
+            ]
+        }
+    }
+}
+```
+
+A pattern such as `rjgit-user_*` in another role also matches `rjgit-user_privileged_create-temporary-access-pass`; list the categories of that role one by one instead. As soon as the runbook permissions contain `Roles`, users without a role see no runbooks at all, so add roles for every group that runs runbooks today. See [Runbook Permissions](https://docs.realmjoin.com/automation/runbooks/runbook-permissions).
+
+## Activate user notification
+
+The runbook can email the user about the new pass. To enable this, set `NotifyUser` in the runbook customization:
+
+```json
+"rjgit-user_privileged_create-temporary-access-pass": {
+    "Parameters": {
+        "NotifyUser": {
+            "Default": true
+        }
+    }
+}
+```
+
+For more information on how to customize runbooks, please refer to the [Runbook Customization Guide](https://docs.realmjoin.com/automation/runbooks/runbook-customization).
+
+## Setup regarding email sending
+
+The notification email is optional and only sent when `NotifyUser` is enabled. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+
+This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
+
+See the [RealmJoin Report Settings documentation](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings) for details on all available settings.
+
+### Email branding
+
+The report email honors the optional `RJReport.Branding.*` tenant settings:
+
+- **Header and footer image** – public HTTPS URLs, PNG/JPEG/GIF, max. 200 KB each
+- **Footer link** – target of the footer image
+- **Accent and text color** – 6-digit hex values, e.g. `#0052cc`
+
+When these settings are not configured, the default RealmJoin graphics and colors are used. An image that cannot be downloaded or validated, or an invalid color value, never prevents the report email – the corresponding default is used instead.
+
+Setup instructions and image requirements: [Email branding](https://docs.realmjoin.com/automation/runbooks/runbook-report-settings#email-branding-optional).
+
+
+
+[Back to Table of Content](#table-of-contents)
+
+ 
+ 
+
+<a name='user'></a>
+
+# User
 <a name='user-security'></a>
 
 ## Security
@@ -8013,11 +9167,24 @@ User \ Security \ Confirm Or Dismiss Risky User
 
 #### Description
 
-Creates a Temporary Access Pass (TAP) for this user, so they can sign in and set up their authentication methods without a password. Any existing pass is removed first and the new pass is shown in the runbook output. Optionally the user gets an email with the pass, in German for usage location DE and otherwise in English.
+Creates a Temporary Access Pass (TAP) for this user, so they can sign in and set up their authentication methods without a password. Any existing pass is removed first and the new pass is shown in the runbook output. Users with an Entra ID admin role, active or eligible, or in a role-assignable group are refused. For them, use the runbook of the same name in the category Privileged. Optionally the user is emailed the pass.
 
 #### Where to find
 
 User \ Security \ Create Temporary Access Pass
+
+## Admin accounts
+
+The runbook refuses users who count as admin accounts and lists the reasons in the output. A user counts as an admin account when one of these applies:
+
+- An Entra ID role is assigned to the user, active or eligible through Privileged Identity Management, at any scope.
+- The user is a member or owner of a role-assignable group, directly, through a nested group or as eligible through PIM for Groups.
+
+Every role-assignable group counts, whether or not a role is assigned to it, because only a Privileged Role Administrator or Global Administrator can change its members. To protect users without an admin role as well, for example executives, add them to a role-assignable group created for this purpose.
+
+When the roles or group memberships cannot be read, the runbook stops without creating a pass.
+
+Temporary Access Passes for admin accounts are created with the runbook of the same name in the category Privileged (`rjgit-user_privileged_create-temporary-access-pass`). Only members of a group set in the tenant settings can run it; see its [documentation](https://docs.realmjoin.com/automation/runbooks/runbook-references/user/privileged/create-temporary-access-pass).
 
 ## Activate user notification
 
@@ -8064,7 +9231,7 @@ For more information on how to customize runbooks, please refer to the [Runbook 
 
 ## Setup regarding email sending
 
-Sending an email report is optional and only happens when a recipient (`EmailTo`) is provided. The sender address is taken from the `RJReport.EmailSender` tenant setting.
+The notification email is optional and only sent when `NotifyUser` is enabled. The sender address is taken from the `RJReport.EmailSender` tenant setting.
 
 This runbook sends emails using the Microsoft Graph API. To send emails via Graph API, you need to configure an existing email address in the runbook customization.
 

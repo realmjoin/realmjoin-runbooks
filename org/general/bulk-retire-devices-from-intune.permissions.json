@@ -6,8 +6,12 @@
             "Id": "00000003-0000-0000-c000-000000000000",
             "AppRoleAssignments": [
                 {
+                    "Value": "DeviceManagementManagedDevices.PrivilegedOperations.All",
+                    "Reason": "Retires the devices via managedDevices/{id}/retire"
+                },
+                {
                     "Value": "DeviceManagementManagedDevices.ReadWrite.All",
-                    "Reason": "Finds Intune devices by serial number and retires them via managedDevices/{id}/retire"
+                    "Reason": "Finds Intune devices by serial number"
                 }
             ]
         }

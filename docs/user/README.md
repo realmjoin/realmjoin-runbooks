@@ -5,7 +5,7 @@
   - [User Signout](avd/user-signout.md)
 <a name='user-collab'></a>
 ## Collab
-  - [Pre Provision Onedrive](collab/pre-provision-onedrive.md)
+  - [Pre Provision OneDrive](collab/pre-provision-onedrive.md)
 <a name='user-general'></a>
 ## General
   - [Assign Groups By Template](general/assign-groups-by-template.md)
@@ -23,6 +23,7 @@
 <a name='user-mail'></a>
 ## Mail
   - [Add Or Remove Email Address](mail/add-or-remove-email-address.md)
+  - [Add Or Remove Shared Mailbox Access](mail/add-or-remove-shared-mailbox-access.md)
   - [Assign Owa Mailbox Policy](mail/assign-owa-mailbox-policy.md)
   - [Convert To Shared Mailbox](mail/convert-to-shared-mailbox.md)
   - [Delegate Full Access](mail/delegate-full-access.md)
@@ -42,6 +43,9 @@
   - [Grant Teams User Policies](phone/grant-teams-user-policies.md)
   - [Set Teams Permanent Call Forwarding](phone/set-teams-permanent-call-forwarding.md)
   - [Set Teams Phone](phone/set-teams-phone.md)
+<a name='user-privileged'></a>
+## Privileged
+  - [Create Temporary Access Pass](privileged/create-temporary-access-pass.md)
 <a name='user-security'></a>
 ## Security
   - [Confirm Or Dismiss Risky User](security/confirm-or-dismiss-risky-user.md)

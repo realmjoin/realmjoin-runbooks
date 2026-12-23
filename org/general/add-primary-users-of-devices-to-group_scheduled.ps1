@@ -151,7 +151,11 @@
                         {
                             "Display": "No, consider all primary users",
                             "Customization": {
-                                "Hide": ["IncludeGroupId", "ExcludeGroupId"]
+                                "Hide": ["IncludeGroupId", "ExcludeGroupId"],
+                                "Default": {
+                                    "IncludeGroupId": "",
+                                    "ExcludeGroupId": ""
+                                }
                             },
                             "ParameterValue": false
                         }
@@ -217,7 +221,7 @@ if ($CallerName) {
     Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 }
 
-$Version = "1.2.0"
+$Version = "1.3.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 Write-RjRbLog -Message "Submitted parameters:" -Verbose
 Write-RjRbLog -Message "TargetGroupId: $TargetGroupId" -Verbose
@@ -276,9 +280,6 @@ catch {
 
 $tenantDisplayName = "Unknown Tenant"
 if ($ReportOnly) {
-    Write-Output "Graph connection for RJ RunbookHelper..."
-    Connect-RjRbGraph
-
     Write-Output "## Retrieving tenant information..."
     try {
         $organizationResponse = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=displayName" -Method GET -ErrorAction Stop
@@ -337,7 +338,7 @@ if ($ExcludeGroupId) {
 $selectedPlatforms = @()
 if ($Windows) { $selectedPlatforms += "Windows" }
 if ($MacOS) { $selectedPlatforms += "macOS" }
-if ($iOS) { $selectedPlatforms += "iOS" }
+if ($iOS) { $selectedPlatforms += "iOS/iPadOS" }
 if ($Android) { $selectedPlatforms += "Android" }
 Write-RjRbLog -Message "Platforms:       $($selectedPlatforms -join ', ')" -Verbose
 #endregion StatusQuo & Preflight-Check Part
@@ -352,27 +353,50 @@ function Get-GraphPagedResult {
 
         .DESCRIPTION
         Takes an initial Microsoft Graph API URI and retrieves all items across multiple pages
-        by following the @odata.nextLink property in the response.
+        by following the @odata.nextLink property in the response. Logs progress for slow or
+        large pulls and surfaces Graph errors with the failing URI for easier troubleshooting.
 
         .PARAMETER Uri
-        The initial Microsoft Graph API endpoint URI to query.
+        The initial Microsoft Graph API endpoint URI to query. This should be a full URL,
+        e.g., "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/healthOverviews".
+
+        .EXAMPLE
+        PS C:\> $allIssues = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/issues"
     #>
     param(
         [string]$Uri
     )
 
-    $allResults = @()
+    $allResults = [System.Collections.Generic.List[object]]::new()
     $nextLink = $Uri
+    $pageCount = 0
 
     do {
-        $response = Invoke-MgGraphRequest -Uri $nextLink -Method GET
-        if ($response.value) {
-            $allResults += $response.value
+        try {
+            $response = Invoke-MgGraphRequest -Uri $nextLink -Method GET -ErrorAction Stop
         }
+        catch {
+            Write-Error "Failed to retrieve paged data from '$nextLink': $($_.Exception.Message)" -ErrorAction Continue
+            throw
+        }
+
+        $pageCount++
+        if ($response.value) {
+            $allResults.AddRange([object[]]$response.value)
+        }
+
+        if ($pageCount % 5 -eq 0) {
+            Write-RjRbLog -Message "Pagination progress: $pageCount pages, $($allResults.Count) items retrieved so far" -Verbose
+        }
+
         $nextLink = $response.'@odata.nextLink'
     } while ($nextLink)
 
-    return $allResults
+    if ($pageCount -gt 1) {
+        Write-RjRbLog -Message "Pagination complete: $pageCount pages, $($allResults.Count) total items" -Verbose
+    }
+
+    return $allResults.ToArray()
 }
 
 Write-Output ""
@@ -384,7 +408,7 @@ Write-Output "Note: This may take a while depending on the number of devices in 
 $osFilters = @()
 if ($Windows) { $osFilters += "operatingSystem eq 'Windows'" }
 if ($MacOS) { $osFilters += "operatingSystem eq 'macOS'" }
-if ($iOS) { $osFilters += "operatingSystem eq 'iOS'" }
+if ($iOS) { $osFilters += "operatingSystem eq 'iOS'"; $osFilters += "operatingSystem eq 'iPadOS'" }
 if ($Android) { $osFilters += "operatingSystem eq 'Android'" }
 $osFilter = [System.Uri]::EscapeDataString("(" + ($osFilters -join " or ") + ")")
 
@@ -654,6 +678,7 @@ $removeLinesMail
                 MarkdownContent   = $markdownContent
                 TenantDisplayName = $tenantDisplayName
                 ReportVersion     = $Version
+                UseNativeGraphRequest = $true
             }
             if ($reportFiles.Count -gt 0) {
                 $emailParams.Attachments = $reportFiles
@@ -680,6 +705,7 @@ if (-not $ReportOnly) {
     $addFailedCount = 0
     $removedCount = 0
     $removeFailedCount = 0
+    $failedChanges = [System.Collections.Generic.List[object]]::new()
 
     # Add new members via Graph batch API (20 per batch call)
     if ($toAdd.Count -gt 0) {
@@ -696,17 +722,32 @@ if (-not $ReportOnly) {
                 $idx++
             })
 
-        $addResponses = Invoke-RjRbGraphBatch -Requests $addRequests
-        $addedCount = ($addResponses | Where-Object { $_.status -in 200, 201, 204 }).Count
-        $alreadyExisted = ($addResponses | Where-Object { $_.status -eq 400 -and $_.body.error.message -like "*already exist*" }).Count
-        $addFailedCount = $addResponses.Count - $addedCount - $alreadyExisted
+        $addResponses = @(Invoke-RjRbGraphBatch -Requests $addRequests)
+        # @() keeps the counts right for a single match (a lone response hashtable would report its key count)
+        $addedCount = @($addResponses | Where-Object { $_.status -in 200, 201, 204 }).Count
+        $alreadyExisted = @($addResponses | Where-Object { $_.status -eq 400 -and $_.body.error.message -like "*already exist*" }).Count
 
         $addedCount += $alreadyExisted  # already-member is not an error
+        # Every request without a success response failed, also one the batch returned no response for
+        $addFailedCount = $toAdd.Count - $addedCount
 
         Write-RjRbLog -Message "Added: $($addedCount) user(s)$(if ($addFailedCount -gt 0) { ", failed: $($addFailedCount)" })" -Verbose
         if ($addFailedCount -gt 0) {
-            $addResponses | Where-Object { $_.status -notin 200, 201, 204 -and -not ($_.status -eq 400 -and $_.body.error.message -like "*already exist*") } | ForEach-Object {
-                Write-RjRbLog -Message "Add failed (status $($_.status), id $($_.id)): $($_.body.error.message)" -Verbose
+            $addResponseById = @{}
+            foreach ($addResponse in $addResponses) { $addResponseById["$($addResponse.id)"] = $addResponse }
+            for ($requestIndex = 0; $requestIndex -lt $toAdd.Count; $requestIndex++) {
+                $addResponse = $addResponseById["$($requestIndex + 1)"]
+                if ($addResponse -and ($addResponse.status -in 200, 201, 204 -or ($addResponse.status -eq 400 -and $addResponse.body.error.message -like "*already exist*"))) {
+                    continue
+                }
+                $failedChange = [PSCustomObject]@{
+                    Action = "Add"
+                    UserId = $toAdd[$requestIndex]
+                    Status = if ($addResponse) { $addResponse.status } else { "no response" }
+                    Error  = if ($addResponse) { $addResponse.body.error.message } else { "" }
+                }
+                $failedChanges.Add($failedChange)
+                Write-RjRbLog -Message "Add failed (status $($failedChange.Status), id $($requestIndex + 1)): $($failedChange.Error)" -Verbose
             }
         }
     }
@@ -725,20 +766,33 @@ if (-not $ReportOnly) {
                 $idx++
             })
 
-        $removeResponses = Invoke-RjRbGraphBatch -Requests $removeRequests
-        $removedCount = ($removeResponses | Where-Object { $_.status -in 200, 204 }).Count
-        $alreadyGone = ($removeResponses | Where-Object { $_.status -eq 404 }).Count
-        $removeFailedCount = $removeResponses.Count - $removedCount - $alreadyGone
+        $removeResponses = @(Invoke-RjRbGraphBatch -Requests $removeRequests)
+        # @() keeps the counts right for a single match (a lone response hashtable would report its key count)
+        $removedCount = @($removeResponses | Where-Object { $_.status -in 200, 204 }).Count
+        $alreadyGone = @($removeResponses | Where-Object { $_.status -eq 404 }).Count
 
         $removedCount += $alreadyGone  # already-removed is not an error
+        # Every request without a success response failed, also one the batch returned no response for
+        $removeFailedCount = $toRemove.Count - $removedCount
 
         Write-RjRbLog -Message "Removed: $($removedCount) user(s)$(if ($removeFailedCount -gt 0) { ", failed: $($removeFailedCount)" })" -Verbose
         if ($removeFailedCount -gt 0) {
-            $removeResponses | Where-Object { $_.status -notin 200, 204, 404 } | ForEach-Object {
-                $reqIdx = [int]$_.id - 1
-                $uid = if ($reqIdx -ge 0 -and $reqIdx -lt $toRemove.Count) { $toRemove[$reqIdx] } else { "unknown" }
-                $upn = if ($upnLookup.ContainsKey($uid)) { $upnLookup[$uid] } else { $uid }
-                Write-RjRbLog -Message "Remove failed (status $($_.status)): $upn — $($_.body.error.message)" -Verbose
+            $removeResponseById = @{}
+            foreach ($removeResponse in $removeResponses) { $removeResponseById["$($removeResponse.id)"] = $removeResponse }
+            for ($requestIndex = 0; $requestIndex -lt $toRemove.Count; $requestIndex++) {
+                $removeResponse = $removeResponseById["$($requestIndex + 1)"]
+                if ($removeResponse -and $removeResponse.status -in 200, 204, 404) {
+                    continue
+                }
+                $failedChange = [PSCustomObject]@{
+                    Action = "Remove"
+                    UserId = $toRemove[$requestIndex]
+                    Status = if ($removeResponse) { $removeResponse.status } else { "no response" }
+                    Error  = if ($removeResponse) { $removeResponse.body.error.message } else { "" }
+                }
+                $failedChanges.Add($failedChange)
+                $upn = if ($upnLookup.ContainsKey($failedChange.UserId)) { $upnLookup[$failedChange.UserId] } else { $failedChange.UserId }
+                Write-RjRbLog -Message "Remove failed (status $($failedChange.Status)): $upn — $($failedChange.Error)" -Verbose
             }
         }
     }
@@ -746,6 +800,36 @@ if (-not $ReportOnly) {
     if ($toAdd.Count -eq 0 -and $toRemove.Count -eq 0) {
         Write-Output ""
         Write-Output "Group is already up to date. No changes needed."
+    }
+
+    if ($failedChanges.Count -gt 0) {
+        # Users to be added are no members yet, so their names are looked up here (current members carry their UPN)
+        $failedLookupIds = @($failedChanges | Where-Object { -not $upnLookup.ContainsKey($_.UserId) } | ForEach-Object { $_.UserId } | Sort-Object -Unique)
+        if ($failedLookupIds.Count -gt 0) {
+            $failedLookupRequests = @(for ($lookupIndex = 0; $lookupIndex -lt $failedLookupIds.Count; $lookupIndex++) {
+                    @{
+                        id     = "$($lookupIndex + 1)"
+                        method = "GET"
+                        url    = "/users/$($failedLookupIds[$lookupIndex])?`$select=id,displayName,userPrincipalName"
+                    }
+                })
+            try {
+                Invoke-RjRbGraphBatch -Requests $failedLookupRequests | Where-Object { $_.status -eq 200 -and $_.body.id } | ForEach-Object {
+                    $upnLookup[$_.body.id] = $_.body.userPrincipalName
+                }
+            }
+            catch {
+                Write-RjRbLog -Message "Could not resolve the names of the users with failed changes: $($_.Exception.Message)" -Verbose
+            }
+        }
+
+        Write-Output ""
+        Write-Output "Failed changes"
+        Write-Output "---------------------"
+        foreach ($failedChange in $failedChanges) {
+            $failedUser = if ($upnLookup.ContainsKey($failedChange.UserId) -and $upnLookup[$failedChange.UserId]) { "$($upnLookup[$failedChange.UserId]) ($($failedChange.UserId))" } else { $failedChange.UserId }
+            Write-Output "$($failedChange.Action) failed: $failedUser (status $($failedChange.Status)) $($failedChange.Error)"
+        }
     }
 
 }
@@ -764,8 +848,16 @@ if ($ExcludeGroupId) { Write-Output "Exclude Scope:        $($excludeGroup.displ
 Write-Output "Devices evaluated:    $($allDevices.Count)"
 Write-Output "Desired members:      $($desiredUserIds.Count)"
 Write-Output "Previous members:     $($currentMemberIds.Count)"
-Write-Output "Added:                $($toAdd.Count)"
-Write-Output "Removed:              $($toRemove.Count)"
+if ($ReportOnly) {
+    Write-Output "Would add:            $($toAdd.Count) (report only)"
+    Write-Output "Would remove:         $($toRemove.Count) (report only)"
+}
+else {
+    # Real results of the batch calls: a failed add or removal is not counted as done
+    Write-Output "Added:                $addedCount"
+    Write-Output "Removed:              $removedCount"
+    Write-Output "Failed:               $($addFailedCount + $removeFailedCount)"
+}
 Write-Output "Removal enabled:      $($RemoveUsersWhenNoDeviceMatch)"
 
 Disconnect-MgGraph -ErrorAction SilentlyContinue | Out-Null
@@ -792,6 +884,11 @@ foreach ($brandingKey in @('HeaderImage', 'FooterImage')) {
     if ($brandingMailParams -and $brandingMailParams.ContainsKey($brandingKey) -and (Test-Path -LiteralPath $brandingMailParams[$brandingKey])) {
         Remove-Item -LiteralPath $brandingMailParams[$brandingKey] -Force -ErrorAction SilentlyContinue
     }
+}
+
+if (($addFailedCount + $removeFailedCount) -gt 0) {
+    Write-Error "$($addFailedCount) add(s) and $($removeFailedCount) removal(s) failed. The users are listed under 'Failed changes'." -ErrorAction Continue
+    throw "Updating the target group membership failed for $($addFailedCount + $removeFailedCount) user(s)."
 }
 
 Write-Output ""

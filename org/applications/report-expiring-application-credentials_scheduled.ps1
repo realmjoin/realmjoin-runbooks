@@ -1,9 +1,9 @@
 <#
 	.SYNOPSIS
-	Report expiring client secrets and certificates of app registrations
+	Report expiring secrets and certificates of apps, SAML included
 
 	.DESCRIPTION
-	Lists the client secrets and certificates of application registrations with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.
+	Lists the client secrets and certificates of app registrations and the active SAML signing certificates of enterprise applications with their expiry dates. The list can be limited to credentials that expire within a chosen number of days and to certain applications. The results also appear as tables in the Output Data tab of the run. Nothing is changed. The report can be sent by email or provided as a download link.
 
 	.PARAMETER listOnlyExpiring
 	Only credentials that expire within "Days before expiry", or all credentials including expired ones.
@@ -12,7 +12,7 @@
 	Credentials that expire within this many days count as about to expire. Not used when all credentials are listed.
 
 	.PARAMETER CredentialType
-	Client secrets, certificates, or both.
+	Client secrets, certificates, or both. Certificates include the active SAML signing certificates of enterprise applications, which can also be listed on their own.
 
 	.PARAMETER ApplicationIds
 	Limits the report to these application (client) IDs, separated by commas. Leave empty for all applications.
@@ -97,7 +97,8 @@
 				"SelectSimple": {
 					"Client secrets and certificates": "Both",
 					"Client secrets only": "ClientSecrets",
-					"Certificates only": "Certificates"
+					"Certificates only": "Certificates",
+					"SAML signing certificates only": "SamlCertificates"
 				}
 			},
 			"ApplicationIds": {
@@ -211,14 +212,14 @@
 #Requires -Modules @{ModuleName = "Microsoft.Graph.Authentication"; ModuleVersion = "2.41.2" }
 #Requires -Modules @{ModuleName = "Az.Accounts"; ModuleVersion = "5.5.2" }
 
-# Suppress false positive from PSScriptAnalyzer - CredentialType is a type selector (Both/ClientSecrets/Certificates), not a password
+# Suppress false positive from PSScriptAnalyzer - CredentialType is a type selector (Both/ClientSecrets/Certificates/SamlCertificates), not a password
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "CredentialType")]
 param(
     [bool] $listOnlyExpiring = $true,
 
     [int] $Days = 30,
 
-    [ValidateSet("Both", "ClientSecrets", "Certificates")]
+    [ValidateSet("Both", "ClientSecrets", "Certificates", "SamlCertificates")]
     [string] $CredentialType = "Both",
 
     [string] $ApplicationIds,
@@ -270,13 +271,31 @@ param(
     [string] $CallerName
 )
 
+# The RealmJoin API returns the job streams to its caller, not the job exception. PowerShell runs this block for every
+# terminating error that no try/catch handles: it writes the reason to the error stream as well, unless the runbook
+# wrote the same text with Write-Error right before, and 'break' then ends the job with the original error as before.
+trap {
+    $trapError = $_
+    $trapReason = $trapError.Exception.Message
+    # $Error[0] is the error that fired the trap; only the errors before it count as already written
+    $alreadyWritten = @($Error | Select-Object -Skip 1 -First 5 | Where-Object {
+            (-not [object]::ReferenceEquals($_, $trapError)) -and
+            ($_.Exception -is [Microsoft.PowerShell.Commands.WriteErrorException]) -and ($_.Exception.Message -eq $trapReason)
+        }).Count -gt 0
+    if (-not $alreadyWritten) {
+        if ($trapError.ErrorDetails -and $trapError.ErrorDetails.Message) { $trapReason = "$trapReason $($trapError.ErrorDetails.Message)" }
+        Write-Error -Message $trapReason -ErrorAction Continue
+    }
+    break
+}
+
 ########################################################
 #region     RJ Log Part
 ########################################################
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.6.0"
+$Version = "1.7.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 Write-RjRbLog -Message "List Only Expiring: $listOnlyExpiring" -Verbose
 Write-RjRbLog -Message "Days before expiry: $Days" -Verbose
@@ -393,6 +412,49 @@ function Get-GraphPagedResult {
     return $allResults.ToArray()
 }
 
+# Builds the report row of one credential. Returns nothing when only expiring credentials are listed and this one
+# has already expired or expires later.
+function New-CredentialRow {
+    param($Application, $Credential, [string]$Type)
+
+    $enddate = [datetime]$Credential.endDateTime
+    $daysLeft = (New-TimeSpan -Start $date -End $enddate).Days
+    if ($listOnlyExpiring -and ($daysLeft -lt 0 -or $daysLeft -gt $Days)) { return }
+
+    $warningDays = if ($listOnlyExpiring) { $Days } else { 30 }
+    [PSCustomObject]@{
+        AppDisplayName = $Application.displayName
+        AppId          = $Application.appId
+        AppObjectId    = $Application.id
+        CredentialType = $Type
+        CredentialName = $Credential.displayName
+        CredentialId   = $Credential.keyId
+        StartDateTime  = [datetime]$Credential.startDateTime
+        EndDateTime    = $enddate
+        DaysLeft       = $daysLeft
+        IsExpired      = ($daysLeft -lt 0)
+        Status         = if ($daysLeft -lt 0) { "Expired" } elseif ($daysLeft -le 7) { "Critical" } elseif ($daysLeft -le $warningDays) { "Warning" } else { "Valid" }
+    }
+}
+
+# Returns the SAML signing certificate an enterprise application signs with. A certificate that was replaced but not
+# deleted no longer matters. When no certificate is marked as active, all of them are returned.
+function Get-ActiveSamlCertificate {
+    param($ServicePrincipal)
+
+    # Every signing certificate is stored twice, as private key (Sign) and as public key (Verify)
+    $signingKeys = @($ServicePrincipal.keyCredentials | Where-Object { $_.usage -eq 'Sign' })
+    $activeThumbprint = [string]$ServicePrincipal.preferredTokenSigningKeyThumbprint
+    if (-not $activeThumbprint) { return $signingKeys }
+
+    # customKeyIdentifier holds the thumbprint, base64 encoded
+    $activeKeys = @($signingKeys | Where-Object {
+            $_.customKeyIdentifier -and [System.Convert]::ToHexString([System.Convert]::FromBase64String($_.customKeyIdentifier)) -eq $activeThumbprint
+        })
+    if ($activeKeys.Count -gt 0) { return $activeKeys }
+    return $signingKeys
+}
+
 #endregion Function Definitions
 
 ########################################################
@@ -443,15 +505,31 @@ if ($ApplicationIds) {
 
 # Determine which credential types to process
 $processCertificates = ($CredentialType -eq "Both" -or $CredentialType -eq "Certificates")
+$processSamlCertificates = ($processCertificates -or $CredentialType -eq "SamlCertificates")
 $processClientSecrets = ($CredentialType -eq "Both" -or $CredentialType -eq "ClientSecrets")
 
 Write-RjRbLog -Message "Processing Certificates: $processCertificates" -Verbose
+Write-RjRbLog -Message "Processing SAML Signing Certificates: $processSamlCertificates" -Verbose
 Write-RjRbLog -Message "Processing Client Secrets: $processClientSecrets" -Verbose
 
-[array]$apps = @()
-$apps = Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/applications"
+$apps = @()
+if ($processCertificates -or $processClientSecrets) {
+    $apps = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/applications")
+    Write-Output "Found $($apps.Count) app registrations"
+}
 
-Write-Output "Found $((($(($apps) | Measure-Object).Count))) applications/service principals"
+# SAML signing certificates belong to the enterprise application (service principal), not to the app registration.
+# Sign-in to a disabled application is blocked anyway, so its certificate needs no renewal. The application "P2P Server"
+# holds a certificate that Entra ID uses for Remote Desktop between joined devices, not for single sign-on.
+$samlApps = @()
+if ($processSamlCertificates) {
+    $servicePrincipals = @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/servicePrincipals?`$select=id,appId,displayName,accountEnabled,servicePrincipalNames,preferredTokenSigningKeyThumbprint,keyCredentials&`$top=999")
+    $samlApps = @($servicePrincipals | Where-Object {
+            $_.accountEnabled -and ($_.servicePrincipalNames -notcontains 'urn:p2p_cert') -and
+            @($_.keyCredentials | Where-Object { $_.usage -eq 'Sign' }).Count -gt 0
+        })
+    Write-Output "Found $($samlApps.Count) enabled enterprise applications with a SAML signing certificate"
+}
 
 #endregion Data Collection
 
@@ -467,98 +545,22 @@ foreach ($app in $apps) {
         continue
     }
 
-    if (($app.keyCredentials) -or ($app.passwordCredentials)) {
-        # Process Certificate Credentials (only if filter allows)
-        if ($processCertificates) {
-            $app.keyCredentials | ForEach-Object {
-                $enddate = [datetime]$_.endDateTime
-                $startdate = [datetime]$_.startDateTime
-                $daysLeft = (New-TimeSpan -Start $date -End $enddate).days
-
-                if ($listOnlyExpiring) {
-                    # Only include credentials that are expiring (0 to $Days days left), exclude already expired (negative days)
-                    if ($daysLeft -ge 0 -and $daysLeft -le $Days) {
-                        $tempObj = [PSCustomObject]@{
-                            AppDisplayName = $app.displayName
-                            AppId          = $app.appId
-                            AppObjectId    = $app.id
-                            CredentialType = "Certificate"
-                            CredentialName = $_.displayName
-                            CredentialId   = $_.keyId
-                            StartDateTime  = $startdate
-                            EndDateTime    = $enddate
-                            DaysLeft       = $daysLeft
-                            IsExpired      = ($daysLeft -lt 0)
-                            Status         = if ($daysLeft -lt 0) { "Expired" } elseif ($daysLeft -le 7) { "Critical" } elseif ($daysLeft -le $Days) { "Warning" } else { "Valid" }
-                        }
-                        $credentialResults += $tempObj
-                    }
-                }
-                else {
-                    # Include all credentials (expired, expiring, and valid)
-                    $tempObj = [PSCustomObject]@{
-                        AppDisplayName = $app.displayName
-                        AppId          = $app.appId
-                        AppObjectId    = $app.id
-                        CredentialType = "Certificate"
-                        CredentialName = $_.displayName
-                        CredentialId   = $_.keyId
-                        StartDateTime  = $startdate
-                        EndDateTime    = $enddate
-                        DaysLeft       = $daysLeft
-                        IsExpired      = ($daysLeft -lt 0)
-                        Status         = if ($daysLeft -lt 0) { "Expired" } elseif ($daysLeft -le 7) { "Critical" } elseif ($daysLeft -le 30) { "Warning" } else { "Valid" }
-                    }
-                    $credentialResults += $tempObj
-                }
-            }
+    if ($processCertificates) {
+        foreach ($credential in $app.keyCredentials) {
+            $credentialResults += New-CredentialRow -Application $app -Credential $credential -Type "Certificate"
         }
-
-        # Process Client Secret Credentials (only if filter allows)
-        if ($processClientSecrets) {
-            $app.passwordCredentials | ForEach-Object {
-                $enddate = [datetime]$_.endDateTime
-                $startdate = [datetime]$_.startDateTime
-                $daysLeft = (New-TimeSpan -Start $date -End $enddate).days
-
-                if ($listOnlyExpiring) {
-                    # Only include credentials that are expiring (0 to $Days days left), exclude already expired (negative days)
-                    if ($daysLeft -ge 0 -and $daysLeft -le $Days) {
-                        $tempObj = [PSCustomObject]@{
-                            AppDisplayName = $app.displayName
-                            AppId          = $app.appId
-                            AppObjectId    = $app.id
-                            CredentialType = "Client Secret"
-                            CredentialName = $_.displayName
-                            CredentialId   = $_.keyId
-                            StartDateTime  = $startdate
-                            EndDateTime    = $enddate
-                            DaysLeft       = $daysLeft
-                            IsExpired      = ($daysLeft -lt 0)
-                            Status         = if ($daysLeft -lt 0) { "Expired" } elseif ($daysLeft -le 7) { "Critical" } elseif ($daysLeft -le $Days) { "Warning" } else { "Valid" }
-                        }
-                        $credentialResults += $tempObj
-                    }
-                }
-                else {
-                    # Include all credentials (expired, expiring, and valid)
-                    $tempObj = [PSCustomObject]@{
-                        AppDisplayName = $app.displayName
-                        AppId          = $app.appId
-                        AppObjectId    = $app.id
-                        CredentialType = "Client Secret"
-                        CredentialName = $_.displayName
-                        CredentialId   = $_.keyId
-                        StartDateTime  = $startdate
-                        EndDateTime    = $enddate
-                        DaysLeft       = $daysLeft
-                        IsExpired      = ($daysLeft -lt 0)
-                        Status         = if ($daysLeft -lt 0) { "Expired" } elseif ($daysLeft -le 7) { "Critical" } elseif ($daysLeft -le 30) { "Warning" } else { "Valid" }
-                    }
-                    $credentialResults += $tempObj
-                }
-            }
+    }
+    if ($processClientSecrets) {
+        foreach ($credential in $app.passwordCredentials) {
+            $credentialResults += New-CredentialRow -Application $app -Credential $credential -Type "Client Secret"
         }
+    }
+}
+
+$samlApps = @($samlApps | Where-Object { -not $ApplicationIdArray -or ($_.appId -in $ApplicationIdArray) })
+foreach ($samlApp in $samlApps) {
+    foreach ($credential in (Get-ActiveSamlCertificate -ServicePrincipal $samlApp)) {
+        $credentialResults += New-CredentialRow -Application $samlApp -Credential $credential -Type "SAML signing certificate"
     }
 }
 
@@ -576,12 +578,14 @@ $warningCreds = (($(($credentialResults | Where-Object { $_.Status -eq "Warning"
 $validCreds = (($(($credentialResults | Where-Object { $_.Status -eq "Valid" }) | Measure-Object).Count))
 $secrets = (($(($credentialResults | Where-Object { $_.CredentialType -eq "Client Secret" }) | Measure-Object).Count))
 $certs = (($(($credentialResults | Where-Object { $_.CredentialType -eq "Certificate" }) | Measure-Object).Count))
+$samlCerts = @($credentialResults | Where-Object { $_.CredentialType -eq "SAML signing certificate" }).Count
 
 Write-Output ""
 Write-Output "Summary"
 Write-Output "---------------------"
 Write-Output "Applications evaluated: $appsInScope"
-Write-Output "Credentials listed: $totalCreds (client secrets: $secrets, certificates: $certs)"
+Write-Output "SAML applications evaluated: $($samlApps.Count)"
+Write-Output "Credentials listed: $totalCreds (client secrets: $secrets, certificates: $certs, SAML signing certificates: $samlCerts)"
 if ($listOnlyExpiring) {
     Write-Output "Expiring within $Days days - Critical (7 days or less): $criticalCreds | Warning: $warningCreds"
 }
@@ -683,6 +687,46 @@ else {
     Write-Output ""
     Write-Output "## Sending the email report to '$EmailTo'..."
 
+    $credentialTypeText = switch ($CredentialType) {
+        "ClientSecrets" { "Client secrets only" }
+        "Certificates" { "Certificates only" }
+        "SamlCertificates" { "SAML signing certificates only" }
+        default { "Client secrets and certificates" }
+    }
+
+    # Without a matching credential there is no report file to describe
+    $noFilesText = "No file is attached, because no credential matches the filters."
+    $expiringFilesText = if ($reportFiles.Count -eq 0) { $noFilesText } else {
+        @"
+The attached report file(s) contain complete information for all $($totalCreds) credential(s) requiring attention:
+- Application details (Name, ID, Object ID)
+- Credential type and name
+- Exact expiration dates and days remaining
+- Current status classification
+
+**Use the report file(s) to prioritize your renewal tasks and track progress.**
+"@
+    }
+    $inventoryFilesText = if ($reportFiles.Count -eq 0) { $noFilesText } else {
+        @"
+The attached report file(s) contain the complete inventory of all $($totalCreds) credential(s):
+
+- **Credential Type Filter:** $($credentialTypeText)
+- Application Display Name and ID
+- Credential Type (Client Secret, Certificate or SAML signing certificate)
+- Credential Name and ID
+- Start and End DateTime
+- Days remaining until expiry
+- Current status classification (Expired, Critical, Warning, Valid)
+
+**Use this data for:**
+- Credential lifecycle management
+- Compliance reporting
+- Renewal planning and tracking
+- Security audits
+"@
+    }
+
     # Create markdown content for email - different content based on mode
     if ($listOnlyExpiring) {
         # EXPIRING MODE: Focus on urgency and action items (NO EXPIRED CREDENTIALS)
@@ -697,7 +741,7 @@ else {
 |--------|-------|---------------|
 | **Critical (≤7 days)** | $($criticalCreds) | **URGENT** - Renew within 7 days |
 | **Warning (≤$($Days) days)** | $($warningCreds) | **SOON** - Schedule renewal |
-| **Total Requiring Attention** | **$($totalCreds)** | Review attached report file |
+| **Total Requiring Attention** | **$($totalCreds)** | $(if ($reportFiles.Count -gt 0) { "Review attached report file" } else { "None" }) |
 
 $(if ($criticalCreds -gt 0) {
 @"
@@ -746,21 +790,15 @@ $(if ($warningCreds -gt 15) { "*... and $($warningCreds - 15) more (see attached
 
 ### Important Information
 
-- **Credential Type Filter:** $($CredentialType)
-- **Credential Types in Report:** $($secrets) Client Secrets, $($certs) Certificates
+- **Credential Type Filter:** $($credentialTypeText)
+- **Credential Types in Report:** $($secrets) Client Secrets, $($certs) Certificates, $($samlCerts) SAML Signing Certificates
 - **Filter Applied:** Showing only credentials expiring within $($Days) days (excluding already expired)
 $(if ($ApplicationIdArray -and ($ApplicationIdArray.Count -gt 0)) { "- **Application Filter:** Limited to $($ApplicationIdArray.Count) specific application(s)" })
 - **Note:** Already expired credentials are not included in this report
 
 ### Report File Details
 
-The attached report file(s) contain complete information for all $($totalCreds) credentials requiring attention:
-- Application details (Name, ID, Object ID)
-- Credential type and name
-- Exact expiration dates and days remaining
-- Current status classification
-
-**Use the report file(s) to prioritize your renewal tasks and track progress.**
+$($expiringFilesText)
 
 ---
 
@@ -772,7 +810,7 @@ The attached report file(s) contain complete information for all $($totalCreds) 
         $markdownContent = @"
 # Application Credentials Overview Report
 
-This is a comprehensive inventory of **all** Application Registration credentials in your tenant.
+This report lists **all** credentials of the app registrations in your tenant and the active SAML signing certificates of the enterprise applications.
 
 ## Summary Statistics
 
@@ -781,6 +819,7 @@ This is a comprehensive inventory of **all** Application Registration credential
 | **Total Credentials** | $($totalCreds) |
 | **Client Secrets** | $($secrets) |
 | **Certificates** | $($certs) |
+| **SAML Signing Certificates** | $($samlCerts) |
 |  **Expired** | $($expiredCreds) |
 |  **Critical (≤7 days)** | $($criticalCreds) |
 |  **Warning (≤30 days)** | $($warningCreds) |
@@ -854,6 +893,10 @@ $(if ($warningCreds -gt 10) { "*... and $($warningCreds - 10) more (see attached
   - Expired: $(($(($credentialResults | Where-Object { $_.CredentialType -eq "Certificate" -and $_.IsExpired }) | Measure-Object).Count))
   - Expiring Soon: $(($(($credentialResults | Where-Object { $_.CredentialType -eq "Certificate" -and ($_.Status -eq "Critical" -or $_.Status -eq "Warning") }) | Measure-Object).Count))
 
+- **SAML Signing Certificates:** $($samlCerts) total
+  - Expired: $(@($credentialResults | Where-Object { $_.CredentialType -eq "SAML signing certificate" -and $_.IsExpired }).Count)
+  - Expiring Soon: $(@($credentialResults | Where-Object { $_.CredentialType -eq "SAML signing certificate" -and $_.Status -in "Critical", "Warning" }).Count)
+
 ## Recommendations
 
 ### Immediate Actions
@@ -883,21 +926,7 @@ $(if ($warningCreds -gt 0) {
 
 ## Data Export Information
 
-The attached report file(s) contain the complete inventory of all $($totalCreds) credentials:
-
-- **Credential Type Filter:** $($CredentialType)
-- Application Display Name and ID
-- Credential Type (Client Secret or Certificate)
-- Credential Name and ID
-- Start and End DateTime
-- Days remaining until expiry
-- Current status classification (Expired, Critical, Warning, Valid)
-
-**Use this data for:**
-- Credential lifecycle management
-- Compliance reporting
-- Renewal planning and tracking
-- Security audits
+$($inventoryFilesText)
 
 ---
 
@@ -939,6 +968,7 @@ The attached report file(s) contain the complete inventory of all $($totalCreds)
 | **Total Credentials** | $($totalCreds) |
 | **Client Secrets** | $($secrets) |
 | **Certificates** | $($certs) |
+| **SAML Signing Certificates** | $($samlCerts) |
 | **Critical (≤7 days)** | $($criticalCreds) |
 | **Warning** | $($warningCreds) |
 
@@ -984,9 +1014,11 @@ Write-Output ""
 $warningLabel = if (-not $listOnlyExpiring) { "Warning (8 to 30 days)" } elseif ($Days -ge 8) { "Warning (8 to $Days days)" } else { "Warning" }
 $summaryRows = [System.Collections.Generic.List[object]]::new()
 $summaryRows.Add([PSCustomObject]@{ Metric = "Applications evaluated"; Value = [int]$appsInScope })
+$summaryRows.Add([PSCustomObject]@{ Metric = "SAML applications evaluated"; Value = [int]$samlApps.Count })
 $summaryRows.Add([PSCustomObject]@{ Metric = "Credentials listed"; Value = [int]$totalCreds })
 $summaryRows.Add([PSCustomObject]@{ Metric = "Client secrets"; Value = [int]$secrets })
 $summaryRows.Add([PSCustomObject]@{ Metric = "Certificates"; Value = [int]$certs })
+$summaryRows.Add([PSCustomObject]@{ Metric = "SAML signing certificates"; Value = [int]$samlCerts })
 if (-not $listOnlyExpiring) {
     $summaryRows.Add([PSCustomObject]@{ Metric = "Expired"; Value = [int]$expiredCreds })
 }

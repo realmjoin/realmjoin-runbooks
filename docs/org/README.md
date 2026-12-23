@@ -1,7 +1,7 @@
 # Org Overview
 
 <a name='org-agent-identity'></a>
-## Agent-Identity
+## Agent Identity
   - [Add Or Remove Sponsor Owner](agent-identity/add-or-remove-sponsor-owner.md)
   - [Create Blueprint](agent-identity/create-blueprint.md)
   - [Create Identity](agent-identity/create-identity.md)
@@ -17,17 +17,27 @@
   - [Delete Application Registration](applications/delete-application-registration.md)
   - [Delete GSA Application Registration](applications/delete-gsa-application-registration.md)
   - [Export Enterprise Application Users](applications/export-enterprise-application-users.md)
+  - [List Inactive Applications (Scheduled)](applications/list-inactive-applications_scheduled.md)
   - [List Inactive Enterprise Applications](applications/list-inactive-enterprise-applications.md)
   - [Report Application Registration](applications/report-application-registration.md)
   - [Report Expiring Application Credentials (Scheduled)](applications/report-expiring-application-credentials_scheduled.md)
   - [Update Application Registration](applications/update-application-registration.md)
 <a name='org-collab'></a>
 ## Collab
-  - [Check Onedrive Status](collab/check-onedrive-status.md)
-  - [List Sharepoint Sitecollection Permission](collab/list-sharepoint-sitecollection-permission.md)
+  - [Add Or Remove SharePoint SiteCollection App Permission](collab/add-or-remove-sharepoint-sitecollection-app-permission.md)
+  - [Check OneDrive Status](collab/check-onedrive-status.md)
+  - [Fix SharePoint User Id Mismatch](collab/fix-sharepoint-user-id-mismatch.md)
+  - [Get SharePoint SiteCollection Settings](collab/get-sharepoint-sitecollection-settings.md)
+  - [Get SharePoint Tenant Settings](collab/get-sharepoint-tenant-settings.md)
+  - [List SharePoint SiteCollection App Permission](collab/list-sharepoint-sitecollection-app-permission.md)
+  - [List SharePoint SiteCollection Permission](collab/list-sharepoint-sitecollection-permission.md)
+  - [List SharePoint SiteCollections](collab/list-sharepoint-sitecollections.md)
+  - [Remove Inactive Guests From SharePoint (Scheduled)](collab/remove-inactive-guests-from-sharepoint_scheduled.md)
   - [Report Shared Channel Members (Scheduled)](collab/report-shared-channel-members_scheduled.md)
-  - [Report Sharepoint Tenant Storage (Scheduled)](collab/report-sharepoint-tenant-storage_scheduled.md)
+  - [Report SharePoint Retention Storage (Scheduled)](collab/report-sharepoint-retention-storage_scheduled.md)
+  - [Report SharePoint Tenant Storage (Scheduled)](collab/report-sharepoint-tenant-storage_scheduled.md)
   - [Report Teams Channels (Scheduled)](collab/report-teams-channels_scheduled.md)
+  - [Set SharePoint SiteCollection Settings](collab/set-sharepoint-sitecollection-settings.md)
 <a name='org-devices'></a>
 ## Devices
   - [Add Autopilot Device](devices/add-autopilot-device.md)
@@ -58,7 +68,7 @@
   - [Add Management Partner](general/add-management-partner.md)
   - [Add Microsoft Store App Logos](general/add-microsoft-store-app-logos.md)
   - [Add Office365 Group](general/add-office365-group.md)
-  - [Add Or Remove Safelinks Exclusion](general/add-or-remove-safelinks-exclusion.md)
+  - [Add Or Remove SafeLinks Exclusion](general/add-or-remove-safelinks-exclusion.md)
   - [Add Or Remove Smartscreen Exclusion](general/add-or-remove-smartscreen-exclusion.md)
   - [Add Or Remove Trusted Site](general/add-or-remove-trusted-site.md)
   - [Add Primary Users Of Devices To Group (Scheduled)](general/add-primary-users-of-devices-to-group_scheduled.md)
@@ -99,7 +109,7 @@
   - [Add Equipment Mailbox](mail/add-equipment-mailbox.md)
   - [Add Mail Contact](mail/add-mail-contact.md)
   - [Add Or Remove Public Folder](mail/add-or-remove-public-folder.md)
-  - [Add Or Remove Teams Mailcontact](mail/add-or-remove-teams-mailcontact.md)
+  - [Add Or Remove Teams MailContact](mail/add-or-remove-teams-mailcontact.md)
   - [Add Or Remove Tenant Allow Block List](mail/add-or-remove-tenant-allow-block-list.md)
   - [Add Room Mailbox](mail/add-room-mailbox.md)
   - [Add Shared Mailbox](mail/add-shared-mailbox.md)
@@ -115,6 +125,7 @@
 ## Security
   - [Add Defender Indicator](security/add-defender-indicator.md)
   - [Backup Conditional Access Policies](security/backup-conditional-access-policies.md)
+  - [Cleanup Inactive Guests (Scheduled)](security/cleanup-inactive-guests_scheduled.md)
   - [Find SMS Auth Phone Number](security/find-sms-auth-phone-number.md)
   - [List Admin Users](security/list-admin-users.md)
   - [List Expiring Role Assignments](security/list-expiring-role-assignments.md)
@@ -126,7 +137,9 @@
   - [List Vulnerable App Regs](security/list-vulnerable-app-regs.md)
   - [Monitor Pending EPM Requests (Scheduled)](security/monitor-pending-epm-requests_scheduled.md)
   - [Notify Changed CA Policies](security/notify-changed-ca-policies.md)
+  - [Notify Users About Expiring Passwords (Scheduled)](security/notify-users-about-expiring-passwords_scheduled.md)
   - [Report Access Package Assignments (Scheduled)](security/report-access-package-assignments_scheduled.md)
+  - [Report CA Excluded Users (Scheduled)](security/report-ca-excluded-users_scheduled.md)
   - [Report EPM Elevation Requests (Scheduled)](security/report-epm-elevation-requests_scheduled.md)
   - [Sync MFA Secure Users To Group (Scheduled)](security/sync-mfa-secure-users-to-group_scheduled.md)
 

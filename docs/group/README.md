@@ -6,6 +6,7 @@
   - [Unenroll Updatable Assets (Scheduled)](devices/unenroll-updatable-assets_scheduled.md)
 <a name='group-general'></a>
 ## General
+  - [Add Or Remove Multiple Users](general/add-or-remove-multiple-users.md)
   - [Add Or Remove Nested Group](general/add-or-remove-nested-group.md)
   - [Add Or Remove Owner](general/add-or-remove-owner.md)
   - [Add Or Remove User](general/add-or-remove-user.md)

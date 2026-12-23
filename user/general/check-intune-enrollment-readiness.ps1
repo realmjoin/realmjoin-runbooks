@@ -88,12 +88,30 @@ param(
     [string]$CallerName
 )
 
+# The RealmJoin API returns the job streams to its caller, not the job exception. PowerShell runs this block for every
+# terminating error that no try/catch handles: it writes the reason to the error stream as well, unless the runbook
+# wrote the same text with Write-Error right before, and 'break' then ends the job with the original error as before.
+trap {
+    $trapError = $_
+    $trapReason = $trapError.Exception.Message
+    # $Error[0] is the error that fired the trap; only the errors before it count as already written
+    $alreadyWritten = @($Error | Select-Object -Skip 1 -First 5 | Where-Object {
+            (-not [object]::ReferenceEquals($_, $trapError)) -and
+            ($_.Exception -is [Microsoft.PowerShell.Commands.WriteErrorException]) -and ($_.Exception.Message -eq $trapReason)
+        }).Count -gt 0
+    if (-not $alreadyWritten) {
+        if ($trapError.ErrorDetails -and $trapError.ErrorDetails.Message) { $trapReason = "$trapReason $($trapError.ErrorDetails.Message)" }
+        Write-Error -Message $trapReason -ErrorAction Continue
+    }
+    break
+}
+
 ########################################################
 #region     RJ Log Part
 ########################################################
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.1"
+$Version = "1.0.2"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "UserName: $UserName" -Verbose
@@ -300,7 +318,8 @@ if ($CurrentMdmAuthority -ne "intune" -and $CurrentMdmAuthority -ne "office365")
 
 # 4. Enabled Conditional Access policies
 try {
-    $caResult = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies?`$top=999" -Method GET -ErrorAction Stop
+    # The beta endpoint, because v1.0 leaves out policies that use a preview feature without saying so
+    $caResult = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/beta/identity/conditionalAccess/policies?`$top=999" -Method GET -ErrorAction Stop
     $StatusQuoCaPolicies = @($caResult.value | Where-Object { $_.state -eq 'enabled' })
 }
 catch {
@@ -342,7 +361,7 @@ Write-Output "---------------------"
 # cannot find, so any failure here (including a 404-shaped "not found") stops the run.
 Write-Output "Resolving target user '$UserName'..."
 try {
-    $targetUser = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$UserName`?`$select=id,userPrincipalName,displayName,accountEnabled,assignedLicenses,usageLocation" -Method GET -ErrorAction Stop
+    $targetUser = Invoke-MgGraphRequest -Uri "https://graph.microsoft.com/v1.0/users/$UserName`?`$select=id,userPrincipalName,displayName,accountEnabled,userType,assignedLicenses,usageLocation" -Method GET -ErrorAction Stop
 }
 catch {
     $errorMessage = $_.Exception.Message
@@ -694,7 +713,7 @@ function Test-CaPolicyAppliesToEnrollment {
     $intuneEnrollmentAppIds = @('d4ebce55-015a-49b5-a083-c84d1797ae8c', '0000000a-0000-0000-c000-000000000000')
     $includeApps = @($conditions.applications.includeApplications)
     $excludeApps = @($conditions.applications.excludeApplications)
-    $includeUserActions = @($conditions.applications.includeUserActions)
+    $includeUserActions = @($conditions.applications.includeUserActions | Where-Object { $_ })
 
     # A policy that names the enrollment surface directly is deliberate gating; one that merely
     # catches it via 'All' resources is subject to Entra's built-in enrollment exemptions.
@@ -742,8 +761,8 @@ function Test-CaPolicyAppliesToEnrollment {
     # The platform being enrolled is known, so the include AND exclude lists are evaluated for real.
     # The Where-Object filter matters: a policy without a platform condition yields $null here, and
     # @($null).Count is 1 - filtering keeps the count honest.
-    $includePlatforms = @($conditions.devicePlatforms.includePlatforms | Where-Object { $_ })
-    $excludePlatforms = @($conditions.devicePlatforms.excludePlatforms | Where-Object { $_ })
+    $includePlatforms = @($conditions.platforms.includePlatforms | Where-Object { $_ })
+    $excludePlatforms = @($conditions.platforms.excludePlatforms | Where-Object { $_ })
     $platformScoped = ($includePlatforms.Count -gt 0 -or $excludePlatforms.Count -gt 0)
     if ($includePlatforms.Count -gt 0 -and $includePlatforms -notcontains 'all' -and $includePlatforms -notcontains $EnrollmentPlatform) {
         return & $notApplicable "is limited to the device platform(s) $($includePlatforms -join ', ') and does not apply when enrolling $EnrollmentPlatform"
@@ -793,15 +812,17 @@ function Test-CaPolicyAppliesToEnrollment {
     # --- Risk conditions --------------------------------------------------------------------------
     # A risk-gated policy only fires when Entra actually rates the sign-in or the user as risky, which
     # is not the baseline enrollment case. Keep it, but flag it so it is reported as informational.
-    $userRiskLevels = @($conditions.userRiskLevels)
-    $signInRiskLevels = @($conditions.signInRiskLevels)
-    $riskGated = ($userRiskLevels.Count -gt 0) -or ($signInRiskLevels.Count -gt 0)
+    $userRiskLevels = @($conditions.userRiskLevels | Where-Object { $_ })
+    $signInRiskLevels = @($conditions.signInRiskLevels | Where-Object { $_ })
+    # Insider risk (Microsoft Purview) is a flags value: one string, several levels separated by commas
+    $insiderRiskLevels = @([string]$conditions.insiderRiskLevels -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $riskGated = ($userRiskLevels.Count -gt 0) -or ($signInRiskLevels.Count -gt 0) -or ($insiderRiskLevels.Count -gt 0)
 
     [PSCustomObject]@{
         Applies                  = $true
         Reason                   = if ($platformScoped) { "in scope for a $EnrollmentPlatform enrollment (the policy is platform-scoped)" } else { "in scope" }
         RiskGated                = $riskGated
-        RiskLevels               = @($userRiskLevels + $signInRiskLevels | Sort-Object -Unique)
+        RiskLevels               = @($userRiskLevels + $signInRiskLevels + $insiderRiskLevels | Sort-Object -Unique)
         PlatformScoped           = $platformScoped
         Platforms                = $includePlatforms
         ExcludedPlatforms        = $excludePlatforms
@@ -834,7 +855,7 @@ function Get-CaEnrollmentAssessment {
     # A risk-gated policy does not fire for a baseline enrollment; downgrade it to informational.
     $riskNote = ""
     if ($Scope.RiskGated) {
-        $riskNote = " This policy only applies when the user or sign-in risk is $($Scope.RiskLevels -join '/'), which is not the case for a normal enrollment."
+        $riskNote = " This policy only applies when the user, sign-in or insider risk is $($Scope.RiskLevels -join '/'), which is not the case for a normal enrollment."
     }
     $platformNote = if ($Scope.PlatformScoped) { " The policy is platform-scoped and applies when enrolling $($Scope.EnrollmentPlatform)." } else { "" }
 

@@ -26,6 +26,10 @@ Devices supplied by serial number that are not found in Intune have no Entra ID 
 
 See [Create and manage device tags](https://learn.microsoft.com/defender-endpoint/machine-tags#create-tags) for details.
 
+## Wipe status
+
+Intune only queues a wipe: each device runs it at its next contact with Intune, and Intune shows the result in the device's action status (pending, done or failed). The runbook counts a wipe as sent as soon as Intune accepts it. When the Entra ID devices are deleted or disabled in the same run, that happens before the wipes have run, so a wipe that fails on a device, for example because its recovery environment is missing, is only visible in Intune. Check the action status of outphased devices that have not reset.
+
 
 ## Permissions
 ### Application permissions

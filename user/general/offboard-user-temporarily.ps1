@@ -3,7 +3,7 @@
 	Temporarily offboard this user
 
 	.DESCRIPTION
-	Offboards this user for a while, for example for parental leave or a sabbatical. Sign-in is blocked, licenses and groups are adjusted, and the group memberships can be exported before they are changed. Group ownerships, direct reports and sponsorships of guests can be handed over to a replacement. The account itself stays.
+	Offboards this user for a while, for example for parental leave or a sabbatical. Sign-in is blocked, licenses and groups are adjusted, and the group memberships can be exported before they are changed. Group ownerships, direct reports and sponsorships of guests can be handed over to a replacement. The mailbox of this user keeps an Exchange Online license, so it is not deleted during the absence. The account itself stays.
 
 	.PARAMETER UserName
 	User principal name of the user the runbook acts on. Set by the portal from the selected user.
@@ -36,7 +36,7 @@
 	Number of days a download link stays valid. Taken from the tenant setting RJReport.StorageAccount.LinkExpiryDays.
 
 	.PARAMETER ChangeLicensesSelector
-	Remove all takes away every directly assigned license; licenses inherited from groups stay.
+	Remove all takes away every directly assigned license; licenses inherited from groups stay. The run stops before any change when a user mailbox would be left without an Exchange Online license.
 
 	.PARAMETER ChangeGroupsSelector
 	Remove groups with the prefix removes the groups named by the prefix, Remove all groups removes every group. Both add or keep the group under "Group to add or keep". Dynamic, role-assignable and on-premises groups are skipped and listed.
@@ -249,7 +249,7 @@ param (
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.2.0"
+$Version = "1.3.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 # Sanity checks
@@ -299,6 +299,22 @@ function Get-GraphPagedResult {
     return $allResults
 }
 
+# Service plans that give a user an Exchange Online mailbox (not the Exchange foundation, archive or analytics plans)
+function Test-ExchangeMailboxPlan {
+    param([string]$ServicePlanName)
+    return (($ServicePlanName -match '^EXCHANGE_') -and ($ServicePlanName -notmatch 'FOUNDATION|ARCHIVE|ANALYTICS'))
+}
+
+# Whether the group removal below would take the user out of this group (same rules as the removal itself)
+function Test-GroupWouldBeRemoved {
+    param($Group)
+    if ($ChangeGroupsSelector -eq 0) { return $false }
+    if ($GroupToAdd -and ($GroupToAdd -eq $Group.displayName)) { return $false }
+    if (($Group.groupTypes -contains "DynamicMembership") -or $Group.isAssignableToRole -or $Group.onPremisesSyncEnabled) { return $false }
+    if ($ChangeGroupsSelector -eq 1) { return [bool]($GroupsToRemovePrefix -and "$($Group.displayName)".StartsWith($GroupsToRemovePrefix)) }
+    return ($ChangeGroupsSelector -eq 2)
+}
+
 Write-RjRbLog "Connecting to Microsoft Graph"
 try {
     $VerbosePreference = "SilentlyContinue"
@@ -337,6 +353,105 @@ if ($UserTypeSelector -ne 0) {
         throw ("User type '$targetUserType' does not match the configured restriction '$allowedUserType'. Aborting.")
     }
 }
+
+# A user mailbox without an Exchange Online license is deleted 30 days later. Before anything changes, check that the
+# planned license and group changes leave such a mailbox at least one license with an Exchange Online mailbox plan.
+if (($ChangeLicensesSelector -eq 2) -or ($ChangeGroupsSelector -ne 0)) {
+    $hasUserMailbox = $false
+    try {
+        $mailbox = Get-EXOMailbox -Identity $targetUser.userPrincipalName -PropertySets Minimum -ErrorAction Stop
+        $hasUserMailbox = ($mailbox.RecipientTypeDetails -eq 'UserMailbox')
+    }
+    catch {
+        if (($_.CategoryInfo.Category -ne 'ObjectNotFound') -and ("$($_.Exception.Message)" -notmatch "couldn't be found|could not be found|not ?found")) {
+            Write-Error "Could not check the mailbox of '$UserName' in Exchange Online: $($_.Exception.Message) Nothing was changed." -ErrorAction Continue
+            throw
+        }
+    }
+
+    if ($hasUserMailbox) {
+        try {
+            $licenseStates = @((Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/v1.0/users/$($targetUser.id)?`$select=licenseAssignmentStates" -ErrorAction Stop).licenseAssignmentStates |
+                    Where-Object { $_ -and ($_.state -in @('Active', 'ActiveWithError')) })
+            # skuId -> service plan ids that give a mailbox, for every license the user holds
+            $exchangePlanIds = @{}
+            foreach ($licenseDetail in @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/users/$($targetUser.id)/licenseDetails")) {
+                $exchangePlanIds[[string]$licenseDetail.skuId] = @($licenseDetail.servicePlans | Where-Object { Test-ExchangeMailboxPlan -ServicePlanName $_.servicePlanName } | ForEach-Object { [string]$_.servicePlanId })
+            }
+        }
+        catch {
+            Write-Error "Could not read the licenses of '$UserName' to check its Exchange Online license: $($_.Exception.Message) Nothing was changed." -ErrorAction Continue
+            throw
+        }
+
+        $subscribedSkusRead = $false
+        $keptSources = [System.Collections.Generic.List[string]]::new()
+        $lostSources = [System.Collections.Generic.List[string]]::new()
+        $unknownSources = [System.Collections.Generic.List[string]]::new()
+        foreach ($licenseState in $licenseStates) {
+            $planIds = @($exchangePlanIds[[string]$licenseState.skuId])
+            if (@($planIds | Where-Object { $_ -notin @($licenseState.disabledPlans) }).Count -eq 0) { continue }
+            if (-not $licenseState.assignedByGroup) {
+                if ($ChangeLicensesSelector -eq 2) { $lostSources.Add("a directly assigned license") } else { $keptSources.Add("a directly assigned license") }
+                continue
+            }
+            $licenseGroup = $null
+            try {
+                $licenseGroup = Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/v1.0/groups/$($licenseState.assignedByGroup)?`$select=id,displayName,groupTypes,isAssignableToRole,onPremisesSyncEnabled" -ErrorAction Stop
+            }
+            catch {
+                Write-Error "Could not read the license group $($licenseState.assignedByGroup) of '$UserName': $($_.Exception.Message) Nothing was changed." -ErrorAction Continue
+                throw
+            }
+            if (Test-GroupWouldBeRemoved -Group $licenseGroup) { $lostSources.Add("the group '$($licenseGroup.displayName)'") } else { $keptSources.Add("the group '$($licenseGroup.displayName)'") }
+        }
+
+        # Licenses the group to add brings along; a license the user does not hold yet is looked up in the tenant's subscriptions
+        if ($keptSources.Count -eq 0 -and $lostSources.Count -gt 0 -and ($ChangeGroupsSelector -ne 0) -and $GroupToAdd) {
+            $groupFilter = [uri]::EscapeDataString("displayName eq '$($GroupToAdd -replace "'", "''")'")
+            $addGroups = @((Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/v1.0/groups?`$filter=$groupFilter&`$select=id,displayName,assignedLicenses").value)
+            if ($addGroups.Count -eq 1) {
+                foreach ($groupLicense in @($addGroups[0].assignedLicenses)) {
+                    $skuKey = [string]$groupLicense.skuId
+                    if (-not $exchangePlanIds.ContainsKey($skuKey) -and -not $subscribedSkusRead) {
+                        try {
+                            foreach ($sku in @(Get-GraphPagedResult -Uri "https://graph.microsoft.com/v1.0/subscribedSkus")) {
+                                if (-not $exchangePlanIds.ContainsKey([string]$sku.skuId)) {
+                                    $exchangePlanIds[[string]$sku.skuId] = @($sku.servicePlans | Where-Object { Test-ExchangeMailboxPlan -ServicePlanName $_.servicePlanName } | ForEach-Object { [string]$_.servicePlanId })
+                                }
+                            }
+                        }
+                        catch {
+                            Write-RjRbLog -Message "Could not read the tenant's subscribed SKUs: $($_.Exception.Message)" -Verbose
+                        }
+                        $subscribedSkusRead = $true
+                    }
+                    if (-not $exchangePlanIds.ContainsKey($skuKey)) {
+                        $unknownSources.Add("the group '$GroupToAdd'")
+                    }
+                    elseif (@($exchangePlanIds[$skuKey] | Where-Object { $_ -notin @($groupLicense.disabledPlans) }).Count -gt 0) {
+                        $keptSources.Add("the group '$GroupToAdd'")
+                    }
+                }
+            }
+        }
+
+        if ($keptSources.Count -gt 0) {
+            "## Exchange Online license check: the mailbox keeps an Exchange Online license from $($keptSources[0])."
+        }
+        elseif ($lostSources.Count -gt 0) {
+            if ($unknownSources.Count -gt 0) {
+                Write-Error "'$UserName' has a mailbox, and the planned changes remove its Exchange Online license ($($lostSources -join ', ')). Whether the license of $($unknownSources[0]) includes Exchange Online cannot be checked without the Graph permission Organization.Read.All. Nothing was changed." -ErrorAction Continue
+                throw "The Exchange Online license of the mailbox could not be checked."
+            }
+            Write-Error "'$UserName' has a mailbox, and the planned changes remove its last Exchange Online license ($($lostSources -join ', ')). Exchange Online deletes a mailbox 30 days after its license is gone. Set 'Group to add or keep' to a group that assigns an Exchange Online license, or keep the licenses and groups that assign it. Nothing was changed." -ErrorAction Continue
+            throw "The mailbox of '$UserName' would lose its last Exchange Online license."
+        }
+    }
+}
+
+# Group and license changes that fail are collected; the run ends as failed after all other steps
+$failedSteps = [System.Collections.Generic.List[string]]::new()
 
 if ($DisableUser) {
     "## Blocking user sign in for '$UserName'"
@@ -547,11 +662,13 @@ if ($ChangeGroupsSelector -ne 0) {
 
     # Remove group memberships
     $groupsToRemove | ForEach-Object {
+        # Inside a catch block $_ is the error, so the group is kept here for the failure list
+        $currentGroup = $_
         if ($GroupToAdd -ne $_.DisplayName) {
             if ($_.groupTypes -contains "DynamicMembership") {
                 "## Group '$($_.DisplayName)' is a dynamic group - skipping."
             }
-            elseif ($_.isAssignableToRoles) {
+            elseif ($_.isAssignableToRole) {
                 # this would require RoleManagement.ReadWrite.Directory permission and "Privileged Role Administrator" Role for RJ
                 "## Skipping role group '$($_.displayName)'"
                 "## - Role assignable groups can not be managed via RJ - Privileged Role Management permission required"
@@ -565,20 +682,22 @@ if ($ChangeGroupsSelector -ne 0) {
                 if (($_.GroupTypes -contains "Unified") -or (-not $_.MailEnabled)) {
                     # group is AAD group
                     try {
-                        Invoke-MgGraphRequest -Method DELETE -Uri "https://graph.microsoft.com/v1.0/groups/$($_.id)/members/$($targetUser.id)/`$ref" | Out-Null
+                        Invoke-MgGraphRequest -Method DELETE -Uri "https://graph.microsoft.com/v1.0/groups/$($_.id)/members/$($targetUser.id)/`$ref" -ErrorAction Stop | Out-Null
                     }
                     catch {
-                        "## ... group removal failed. Please check."
+                        "## ... group removal failed: $($_.Exception.Message)"
+                        $failedSteps.Add("removing the group '$($currentGroup.DisplayName)'")
                     }
                 }
                 else {
                     # Handle Exchange Distr. Lists etc.
                     if ($_.mail) {
                         try {
-                            Remove-DistributionGroupMember -Identity $_.mail -Member $UserName -BypassSecurityGroupManagerCheck -Confirm:$false
+                            Remove-DistributionGroupMember -Identity $_.mail -Member $UserName -BypassSecurityGroupManagerCheck -Confirm:$false -ErrorAction Stop
                         }
                         catch {
-                            "## ... group removal failed. Please check."
+                            "## ... group removal failed: $($_.Exception.Message)"
+                            $failedSteps.Add("removing the group '$($currentGroup.DisplayName)'")
                         }
                     }
                     else {
@@ -607,15 +726,21 @@ if ($ChangeLicensesSelector -ne 0) {
             }
             "## Removing license assignments $licsToRemove"
             try {
-                Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/users/$($targetUser.id)/assignLicense" -Body ($body | ConvertTo-Json -Depth 5) -ContentType "application/json" | Out-Null
+                Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/users/$($targetUser.id)/assignLicense" -Body ($body | ConvertTo-Json -Depth 5) -ContentType "application/json" -ErrorAction Stop | Out-Null
             }
             catch {
-                "## ... removing licenses failed. Please check."
+                "## ... removing licenses failed: $($_.Exception.Message)"
+                $failedSteps.Add("removing the directly assigned licenses")
             }
         }
     }
 }
 
 Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue | Out-Null
+
+if ($failedSteps.Count -gt 0) {
+    Write-Error "Temporary offboarding of '$UserName' is incomplete. These steps failed and need a manual check: $($failedSteps -join '; ')." -ErrorAction Continue
+    throw "Temporary offboarding of '$UserName' is incomplete."
+}
 
 "## Temporary offboarding of $($UserName) successful."

@@ -3,7 +3,7 @@
 	Monitor SharePoint storage and alert when limits are exceeded
 
 	.DESCRIPTION
-	Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.
+	Checks the storage of the SharePoint Online tenant on every run: the quota, how much is used, and the site collections that use the most. Active and archived (Microsoft 365 Archive) site collections are listed separately, because archived sites do not count against the tenant storage quota. The full inventory is written to the run output. An alert email is sent only when the free storage drops below the low-storage limit or the licensed but unused storage exceeds the reclaimable limit.
 
 	.PARAMETER AlertLowStorageLimitInGB
 	Send an alert when the free tenant storage drops below this many gigabytes.
@@ -12,7 +12,7 @@
 	Send an alert when the licensed storage that no site uses exceeds this many gigabytes. That storage could be reclaimed.
 
 	.PARAMETER TopSiteCount
-	How many of the largest site collections are listed.
+	How many of the largest site collections are listed, separately for active and archived sites.
 
 	.PARAMETER EmailFrom
 	Sender address of the alert email. Taken from the tenant setting RJReport.EmailSender.
@@ -133,7 +133,7 @@ param(
 ########################################################
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.5.0"
+$Version = "1.6.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "AlertLowStorageLimitInGB: $AlertLowStorageLimitInGB" -Verbose
@@ -306,41 +306,67 @@ if ($AlertUnusedStorageLimitInGB -gt 0 -and $freeGB -gt $AlertUnusedStorageLimit
     $unusedStorageResult = "Breached"
 }
 
+# ===== Split active and archived sites =====
+# Sites archived with Microsoft 365 Archive no longer consume the active tenant storage quota - their
+# storage is metered as archive storage instead (billed only once active + archived storage exceeds the
+# licensed capacity). They are therefore reported separately and never measured against the quota.
+# ArchiveStatus is "NotArchived" (or empty) for active sites; "RecentlyArchived", "FullyArchived" and
+# "Reactivating" mean the content still sits in archive storage.
+function Test-SiteArchived {
+    param($Site)
+    $status = [string]$Site.ArchiveStatus
+    return -not ([string]::IsNullOrWhiteSpace($status) -or $status -eq "NotArchived")
+}
+
+function Get-SiteStorageMB {
+    param($Site)
+    if ($null -eq $Site.StorageUsageCurrent) { return [double]0 }
+    return [double]$Site.StorageUsageCurrent
+}
+
+$activeSites = @($allSites | Where-Object { -not (Test-SiteArchived -Site $_) })
+$archivedSites = @($allSites | Where-Object { Test-SiteArchived -Site $_ })
+
+$archivedStorageMB = [double](($archivedSites | ForEach-Object { Get-SiteStorageMB -Site $_ } | Measure-Object -Sum).Sum ?? 0)
+$archivedStorageGB = [Math]::Round($archivedStorageMB / 1024, 2)
+# Archive storage becomes billable once active + archived storage exceeds the licensed capacity
+$combinedStorageGB = [Math]::Round(($usedMB + $archivedStorageMB) / 1024, 2)
+
 # ===== Top sites processing =====
-# Sort by storage descending, shape in a single pass with null-safe storage and date handling
-$topSites = @()
-if ($allSites.Count -gt 0) {
-    $topSites = @($allSites | Sort-Object -Property { [double]($_.StorageUsageCurrent ?? 0) } -Descending | Select-Object -First $TopSiteCount | ForEach-Object {
-        # Treat null storage as 0; normalize to GB
-        $siteStorageMB = if ($null -eq $_.StorageUsageCurrent) { 0 } else { [double]$_.StorageUsageCurrent }
-        $siteStorageGB = [Math]::Round($siteStorageMB / 1024, 2)
-        $sitePercent = if ($quotaMB -gt 0) { [Math]::Round(($siteStorageMB / $quotaMB) * 100, 2) } else { 0 }
-
-
-        # Handle empty title
-        $displayTitle = if ([string]::IsNullOrEmpty($_.Title)) { $_.Url } else { $_.Title }
-
+# Active sites: share of the tenant quota they consume
+$topActiveSites = @($activeSites | Sort-Object -Property { Get-SiteStorageMB -Site $_ } -Descending | Select-Object -First $TopSiteCount | ForEach-Object {
+        $siteStorageMB = Get-SiteStorageMB -Site $_
         [PSCustomObject]@{
-            Title                = $displayTitle
-            Url                  = $_.Url
-            StorageUsedGB        = $siteStorageGB
-            PercentOfTenantStorage = $sitePercent
+            Title                  = if ([string]::IsNullOrEmpty($_.Title)) { $_.Url } else { $_.Title }
+            Url                    = $_.Url
+            StorageUsedGB          = [Math]::Round($siteStorageMB / 1024, 2)
+            PercentOfTenantStorage = if ($quotaMB -gt 0) { [Math]::Round(($siteStorageMB / $quotaMB) * 100, 2) } else { 0 }
         }
     })
-}
+
+# Archived sites: share of the total archive storage, together with their archive status
+$topArchivedSites = @($archivedSites | Sort-Object -Property { Get-SiteStorageMB -Site $_ } -Descending | Select-Object -First $TopSiteCount | ForEach-Object {
+        $siteStorageMB = Get-SiteStorageMB -Site $_
+        [PSCustomObject]@{
+            Title                   = if ([string]::IsNullOrEmpty($_.Title)) { $_.Url } else { $_.Title }
+            Url                     = $_.Url
+            ArchiveStatus           = [string]$_.ArchiveStatus
+            StorageUsedGB           = [Math]::Round($siteStorageMB / 1024, 2)
+            PercentOfArchiveStorage = if ($archivedStorageMB -gt 0) { [Math]::Round(($siteStorageMB / $archivedStorageMB) * 100, 2) } else { 0 }
+        }
+    })
 
 # ===== Display to runbook output =====
 Write-Output "Total Quota: $quotaGB GB"
 Write-Output "Used: $usedGB GB ($usedPercent%)"
 Write-Output "Free: $freeGB GB"
 Write-Output ""
-
-if ($topSites.Count -gt 0) {
-    Write-Output "Site collections: $($allSites.Count) (the largest $($topSites.Count) are listed in the Output Data tab)"
+Write-Output "Active site collections: $($activeSites.Count)"
+Write-Output "Archived site collections: $($archivedSites.Count) ($archivedStorageGB GB in Microsoft 365 Archive, not counted against the quota)"
+if ($archivedSites.Count -gt 0) {
+    Write-Output "Active + archived storage: $combinedStorageGB GB (archive storage is billed once this exceeds the quota of $quotaGB GB)"
 }
-else {
-    Write-Output "Site collections: 0"
-}
+Write-Output "The largest active and archived site collections are listed in the Output Data tab."
 Write-Output ""
 
 if ($alertTriggered) {
@@ -354,18 +380,25 @@ else {
 }
 
 # ===== Build Markdown email content =====
-# Construct the markdown table rows from top sites, guarding pipes in titles
-$tableRows = @()
-foreach ($site in $topSites) {
-    # Escape pipe characters that could appear in site titles
-    $escapedTitle = $site.Title -replace '\|', '\|'
-    $tableRows += "| $escapedTitle | $($site.Url) | $($site.StorageUsedGB) GB |"
+# Construct the markdown tables from the top sites, escaping pipe characters in titles
+$activeTableContent = if ($topActiveSites.Count -gt 0) {
+    $rows = foreach ($site in $topActiveSites) {
+        "| $($site.Title -replace '\|', '\|') | $($site.Url) | $($site.StorageUsedGB) GB | $($site.PercentOfTenantStorage)% |"
+    }
+    "| Site Title | URL | Storage Used | % of Quota |`n| --- | --- | --- | --- |`n$($rows -join "`n")"
+}
+else {
+    "(No active site collections found)"
 }
 
-$tableContent = if ($tableRows.Count -gt 0) {
-    "| Site Title | URL | Storage Used |`n| --- | --- | --- |`n$($tableRows -join "`n")"
-} else {
-    "(No site collections found)"
+$archivedTableContent = if ($topArchivedSites.Count -gt 0) {
+    $rows = foreach ($site in $topArchivedSites) {
+        "| $($site.Title -replace '\|', '\|') | $($site.Url) | $($site.ArchiveStatus) | $($site.StorageUsedGB) GB |"
+    }
+    "| Site Title | URL | Archive Status | Storage Used |`n| --- | --- | --- | --- |`n$($rows -join "`n")"
+}
+else {
+    "(No archived site collections found)"
 }
 
 $markdownContent = @"
@@ -382,17 +415,27 @@ $($alertReasons | ForEach-Object { "- $_" } | Out-String)
 - **Total Quota:** $quotaGB GB
 - **Used:** $usedGB GB ($usedPercent%)
 - **Free:** $freeGB GB
+- **Archived (Microsoft 365 Archive):** $archivedStorageGB GB in $($archivedSites.Count) site collection(s), not counted against the quota
+- **Active + archived:** $combinedStorageGB GB (archive storage is billed once this exceeds the quota)
 
-## Top Site Collections
+## Top Site Collections (Active)
 
-$tableContent
+Active sites consume the tenant storage quota.
+
+$activeTableContent
+
+## Top Site Collections (Archived)
+
+Archived sites are stored in Microsoft 365 Archive and do not consume the tenant storage quota. Reactivating a site moves its storage back into the quota.
+
+$archivedTableContent
 
 ---
 
 *This email was automatically generated. Please do not reply to this email.*
 "@
 
-Write-RjRbLog -Message "Data processing completed. Alert triggered: $alertTriggered. Top sites processed: $($topSites.Count)" -Verbose
+Write-RjRbLog -Message "Data processing completed. Alert triggered: $alertTriggered. Active sites: $($activeSites.Count), archived sites: $($archivedSites.Count)" -Verbose
 #endregion Data Processing
 
 ########################################################
@@ -469,7 +512,10 @@ $storageValues = [ordered]@{
     "Used (GB)"        = $usedGB
     "Used (%)"         = $usedPercent
     "Free (GB)"        = $freeGB
-    "Site collections" = $allSites.Count
+    "Active site collections"   = $activeSites.Count
+    "Archived site collections" = $archivedSites.Count
+    "Archived storage (GB)"     = $archivedStorageGB
+    "Active + archived (GB)"    = $combinedStorageGB
 }
 $storageRows = @(foreach ($metric in $storageValues.Keys) {
         [PSCustomObject]@{ Metric = $metric; Value = [double]$storageValues[$metric] }
@@ -484,13 +530,22 @@ $thresholdRows = @(
 Write-Output ([PSCustomObject]@{ RjTableTitle = "Threshold checks" })
 Write-Output $thresholdRows
 
-if ($topSites.Count -gt 0) {
-    Write-Output "Top $($topSites.Count) site collection(s) by storage used:"
-    Write-Output ([PSCustomObject]@{ RjTableTitle = "Top site collections" })
-    Write-Output @($topSites | Select-Object -Property Title, Url, StorageUsedGB, PercentOfTenantStorage)
+if ($topActiveSites.Count -gt 0) {
+    Write-Output "Top $($topActiveSites.Count) active site collection(s) by storage used:"
+    Write-Output ([PSCustomObject]@{ RjTableTitle = "Top active site collections" })
+    Write-Output $topActiveSites
 }
 else {
-    Write-Output "No site collections found."
+    Write-Output "No active site collections found."
+}
+
+if ($topArchivedSites.Count -gt 0) {
+    Write-Output "Top $($topArchivedSites.Count) archived site collection(s) by storage used (Microsoft 365 Archive, not counted against the quota):"
+    Write-Output ([PSCustomObject]@{ RjTableTitle = "Top archived site collections" })
+    Write-Output $topArchivedSites
+}
+else {
+    Write-Output "No archived site collections found."
 }
 
 #endregion Structured Output (Output Data)

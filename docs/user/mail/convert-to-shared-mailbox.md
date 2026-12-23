@@ -59,7 +59,7 @@ Makes the shared mailbox appear automatically in the delegate's Outlook.
 | Type | Boolean |
 
 ### RemoveGroups
-Takes the user out of all groups, including license groups, when converting to shared. This happens only once Exchange Online reports the mailbox as shared.
+Takes the user out of all groups, including license groups, once Exchange Online reports the mailbox as shared. License groups stay when the mailbox needs a license and no Exchange Online Plan 2 license group is assigned.
 
 | Property | Value |
 |----------|-------|
