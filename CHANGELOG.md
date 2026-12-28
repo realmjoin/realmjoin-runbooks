@@ -1,5 +1,11 @@
 # RealmJoin Runbooks Changelog
 
+## 2026-12-28
+
+- Update **Set SharePoint SiteCollection Settings** Runbook in Org/Collab (v1.1.0)
+  - Add `DenyAddAndCustomizePages` to allow or block custom script (NoScript) on a site; SharePoint resets an allowed site to blocked within 24 hours.
+  - Allowing custom script on a user's OneDrive is rejected, because SharePoint does not support it.
+
 ## 2026-12-22
 
 - Add **Add Or Remove Multiple Users** Runbook in Group/General (v1.0.0)

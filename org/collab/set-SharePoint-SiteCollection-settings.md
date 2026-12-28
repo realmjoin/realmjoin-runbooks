@@ -5,6 +5,7 @@
 - Replace the primary site collection administrator or add further administrators.
 - Set or remove the sensitivity label of a site.
 - Exclude a site from organization-wide search and Copilot.
+- Allow custom script on a site for up to 24 hours, e.g. for a migration or a customization, or block it again.
 - Remove the Microsoft 365 group ID of a site whose group was permanently deleted.
 
 ## Parameter behaviour
@@ -15,6 +16,17 @@
 - `Owners` adds site collection administrators; existing administrators stay. `PrimarySiteCollectionAdmin` replaces the primary administrator.
 - `SensitivityLabel` expects the ID (GUID) of the label.
 - The following combinations are rejected before anything is changed: `SensitivityLabel` with `RemoveLabel`, `StorageQuotaReset` with `StorageQuota` or `StorageQuotaWarningLevel`, and a `StorageQuotaWarningLevel` above `StorageQuota`.
+
+## Custom script (NoScript)
+
+`DenyAddAndCustomizePages` controls whether custom script is blocked on the site:
+
+- *Allow custom script* sets the value to false. SharePoint resets the site to blocked within 24 hours. This is enforced by Microsoft and cannot be turned off; run the runbook again if custom script is needed for longer.
+- *Block custom script* sets the value to true, e.g. to end the exception before the 24 hours are over.
+- Custom script cannot be allowed on a user's OneDrive. The runbook rejects this before anything is changed.
+- SharePoint also blocks custom script again when a locked site is unlocked. If both are selected in one run, the runbook unlocks the site first and allows custom script afterwards.
+
+In the output, *Enabled* means custom script is blocked and *Disabled* means it is allowed.
 
 ## Lock state
 

@@ -17,6 +17,9 @@
 	.PARAMETER ClearGroupId
 	Removes the Microsoft 365 group ID from the site after the group has been permanently deleted.
 
+	.PARAMETER DenyAddAndCustomizePages
+	Blocks or allows custom script (NoScript) on the site. True blocks custom script, False allows it. SharePoint automatically resets an allowed site to blocked within 24 hours, so run the runbook again if custom script is needed for longer. Custom script cannot be allowed on a user's OneDrive. Leave on "Keep current value" to not change it.
+
 	.PARAMETER DisableCompanyWideSharingLinks
 	Determines whether company-wide sharing links are disabled in collection. Leave on "Keep current value" to not change it.
 
@@ -99,6 +102,14 @@
 				"SelectSimple": {
 					"No": false,
 					"Yes - remove the ID of a permanently deleted group": true
+				}
+			},
+			"DenyAddAndCustomizePages": {
+				"DisplayName": "Custom script (NoScript)",
+				"SelectSimple": {
+					"Keep current value": "Keep",
+					"Allow custom script (reset by Microsoft within 24 hours)": "False",
+					"Block custom script": "True"
 				}
 			},
 			"DisableCompanyWideSharingLinks": {
@@ -241,6 +252,9 @@ param(
 
     [bool]$ClearGroupId = $false,
 
+    [ValidateSet("Keep", "True", "False")]
+    [string]$DenyAddAndCustomizePages = "Keep",
+
     [ValidateSet("Keep", "Disabled", "NotDisabled")]
     [string]$DisableCompanyWideSharingLinks = "Keep",
 
@@ -329,13 +343,14 @@ function Get-SiteSettingValue {
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.0.0"
+$Version = "1.1.0"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "SiteUrl: $SiteUrl" -Verbose
 Write-RjRbLog -Message "AllowFileArchive: $AllowFileArchive" -Verbose
 Write-RjRbLog -Message "AnonymousLinkExpirationInDays: $AnonymousLinkExpirationInDays" -Verbose
 Write-RjRbLog -Message "ClearGroupId: $ClearGroupId" -Verbose
+Write-RjRbLog -Message "DenyAddAndCustomizePages: $DenyAddAndCustomizePages" -Verbose
 Write-RjRbLog -Message "DisableCompanyWideSharingLinks: $DisableCompanyWideSharingLinks" -Verbose
 Write-RjRbLog -Message "DisableFlows: $DisableFlows" -Verbose
 Write-RjRbLog -Message "ExternalUserExpirationInDays: $ExternalUserExpirationInDays" -Verbose
@@ -379,6 +394,11 @@ $Title = $Title.Trim()
 
 $ownerList = @($Owners -split '[,;]' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
 
+if ($DenyAddAndCustomizePages -eq "False" -and $SiteUrl -match '-my\.sharepoint\.com/personal/') {
+    Write-Error "Custom script cannot be allowed on a user's OneDrive ('$SiteUrl'). This is a SharePoint Online limitation." -ErrorAction Continue
+    throw "Custom script cannot be allowed on OneDrive"
+}
+
 if ($SensitivityLabel -ne "" -and $RemoveLabel) {
     Write-Error "SensitivityLabel and RemoveLabel cannot be combined. Either set a label or remove the assigned label." -ErrorAction Continue
     throw "Conflicting parameters: SensitivityLabel and RemoveLabel"
@@ -413,6 +433,7 @@ if ($AnonymousLinkExpirationInDays -ge 0) {
     $propertyParams["AnonymousLinkExpirationInDays"] = $AnonymousLinkExpirationInDays
 }
 if ($ClearGroupId) { $propertyParams["ClearGroupId"] = $true }
+if ($DenyAddAndCustomizePages -ne "Keep") { $propertyParams["DenyAddAndCustomizePages"] = [bool]::Parse($DenyAddAndCustomizePages) }
 if ($DisableCompanyWideSharingLinks -ne "Keep") { $propertyParams["DisableCompanyWideSharingLinks"] = $DisableCompanyWideSharingLinks }
 if ($DisableFlows -ne "Keep") { $propertyParams["DisableFlows"] = $DisableFlows }
 if ($ExternalUserExpirationInDays -ge 0) {
@@ -510,6 +531,7 @@ $readBackProperties = @{
     AllowFileArchive                              = @("AllowFileArchive")
     AnonymousLinkExpirationInDays                 = @("AnonymousLinkExpirationInDays")
     ClearGroupId                                  = @("GroupId")
+    DenyAddAndCustomizePages                      = @("DenyAddAndCustomizePages")
     DisableCompanyWideSharingLinks                = @("DisableCompanyWideSharingLinks")
     DisableFlows                                  = @("DisableFlows")
     ExternalUserExpirationInDays                  = @("ExternalUserExpirationInDays")
@@ -633,6 +655,13 @@ $result | Format-Table -AutoSize -Wrap | Out-String -Width 4096 | Write-Output
 
 if ($siteAfter) {
     Write-Output "Values shown as '(not readable)' are not returned by Get-PnPTenantSite; '-' means the setting has no single value to compare (e.g. added owners)."
+}
+
+if ($DenyAddAndCustomizePages -ne "Keep") {
+    Write-Output "DenyAddAndCustomizePages: 'Enabled' means custom script is blocked, 'Disabled' means custom script is allowed."
+    if ($DenyAddAndCustomizePages -eq "False" -and -not $failed) {
+        Write-Output "Note: SharePoint resets custom script to blocked within 24 hours. Run this runbook again if it is needed for longer."
+    }
 }
 
 #endregion Report Part
