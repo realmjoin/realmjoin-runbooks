@@ -5,6 +5,8 @@
 - Update **Set SharePoint SiteCollection Settings** Runbook in Org/Collab (v1.1.0)
   - Add `DenyAddAndCustomizePages` to allow or block custom script (NoScript) on a site; SharePoint resets an allowed site to blocked within 24 hours.
   - Allowing custom script on a user's OneDrive is rejected, because SharePoint does not support it.
+- Update **Remove Inactive Guests From SharePoint (Scheduled)** Runbook in Org/Collab (v1.2.1)
+  - Scans large tenants faster: only the guests of each site are read instead of all users with their groups and alerts.
 
 ## 2026-12-22
 

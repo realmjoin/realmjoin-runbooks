@@ -288,6 +288,29 @@ function Get-SiteSkipReason {
     return $null
 }
 
+# Reads only the guests of a site. The filter is case-sensitive: Entra writes #EXT# in the UPN, SharePoint stores #ext# in the login name.
+# siteusers never returns a nextLink, not even for a truncated result. Pages are read with $top/$skip until one is empty, so a
+# lower page limit of the server does not lose guests. Sites without guests need a single request.
+function Get-SiteGuestUser {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SiteUrl,
+        [Parameter(Mandatory = $true)]
+        $Connection,
+        [int]$PageSize = 1000
+    )
+    $baseUrl = $SiteUrl.TrimEnd('/') + '/_api/web/siteusers?$select=Id,LoginName&$filter=substringof(''%23ext%23@'',LoginName) or substringof(''%23EXT%23@'',LoginName)&$orderby=Id'
+    $seenIds = [System.Collections.Generic.HashSet[int]]::new()
+    do {
+        $response = Invoke-PnPSPRestMethod -Method Get -Url ($baseUrl + '&$top=' + $PageSize + '&$skip=' + $seenIds.Count) -Raw -Connection $Connection -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+        $page = @($response.value)
+        foreach ($user in $page) {
+            if (-not $seenIds.Add([int]$user.Id)) { throw "Paging of the site users returned user ID $($user.Id) twice" }
+            $user
+        }
+    } while ($page.Count -gt 0)
+}
+
 #endregion Function Definitions
 
 ########################################################
@@ -296,7 +319,7 @@ function Get-SiteSkipReason {
 
 Write-RjRbLog -Message "Caller: '$CallerName'" -Verbose
 
-$Version = "1.2.0"
+$Version = "1.2.1"
 Write-RjRbLog -Message "Version: $Version" -Verbose
 
 Write-RjRbLog -Message "RemoveAfterDays: $RemoveAfterDays" -Verbose
@@ -562,12 +585,12 @@ else {
             continue
         }
 
-        # One read of the user information list per site, matched against all guests at once.
+        # One read of the guests per site, matched against all candidates at once.
         $siteUsers = $null
         try {
             $VerbosePreference = "SilentlyContinue"
             $siteConnection = Connect-PnPOnline -Url $siteUrl -ManagedIdentity -ReturnConnection -ErrorAction Stop
-            $siteUsers = @(Get-PnPUser -Connection $siteConnection -ErrorAction Stop)
+            $siteUsers = @(Get-SiteGuestUser -SiteUrl $siteUrl -Connection $siteConnection)
             $VerbosePreference = "Continue"
         }
         catch {
